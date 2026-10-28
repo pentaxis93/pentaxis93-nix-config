@@ -3,8 +3,11 @@
 
 from collections.abc import MutableMapping
 import json
+import os
 from pathlib import Path
+import stat
 import sys
+import tempfile
 
 import tomlkit
 from tomlkit.exceptions import ParseError
@@ -25,8 +28,10 @@ def main():
     declared = json.loads(declared_path.read_text(encoding="utf-8"))
     try:
         content = config_path.read_bytes()
+        mode = stat.S_IMODE(config_path.stat().st_mode)
     except FileNotFoundError:
         content = b""
+        mode = 0o600
     try:
         settings = tomlkit.parse(content.decode("utf-8"))
     except (UnicodeDecodeError, ParseError):
@@ -35,7 +40,14 @@ def main():
         return
     merge(settings, declared)
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(tomlkit.dumps(settings), encoding="utf-8")
+    fd, temporary_path = tempfile.mkstemp(dir=config_path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as temporary:
+            temporary.write(tomlkit.dumps(settings))
+            os.fchmod(temporary.fileno(), mode)
+        os.replace(temporary_path, config_path)
+    finally:
+        Path(temporary_path).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

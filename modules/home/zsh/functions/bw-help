@@ -8,7 +8,7 @@ cat <<'EOF'
 │ Vault Management:                               │
 │   bwu  (bw-unlock)    Unlock vault              │
 │   bwl  (bw-lock)      Lock vault                │
-│   bws  (bw sync)      Sync with cloud           │
+│   bw sync             Sync with cloud           │
 ├─────────────────────────────────────────────────┤
 │ Password Operations:                            │
 │   bwc  (bw-copy)      Copy password (fuzzy)     │

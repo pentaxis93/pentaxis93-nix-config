@@ -1,5 +1,10 @@
 inputs:
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   playwrightCli = pkgs.callPackage ./terminal/playwright-cli { };
   sessionVariables = {
@@ -10,6 +15,12 @@ let
 in
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
+
+  # On first boot the lingering manager can start before Home Manager links
+  # the login environment. Finish activation before starting that manager.
+  systemd.services.home-manager-pentaxis93.before = [
+    "user@${toString config.users.users.pentaxis93.uid}.service"
+  ];
 
   home-manager = {
     useGlobalPkgs = true;

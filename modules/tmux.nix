@@ -1,11 +1,5 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
-  # On first boot the lingering manager can start before Home Manager links
-  # the login environment. Finish activation before starting that manager.
-  systemd.services.home-manager-pentaxis93.before = [
-    "user@${toString config.users.users.pentaxis93.uid}.service"
-  ];
-
   systemd.user.services.tmux = {
     description = "The account's tmux seat";
     unitConfig.ConditionUser = "pentaxis93";

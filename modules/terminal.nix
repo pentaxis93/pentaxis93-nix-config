@@ -25,7 +25,10 @@ in
 
   config = {
     programs = {
-      zsh.enable = true;
+      zsh = {
+        enable = true;
+        enableGlobalCompInit = false;
+      };
       direnv = {
         enable = true;
         nix-direnv.enable = true;

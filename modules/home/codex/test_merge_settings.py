@@ -59,6 +59,17 @@ class MergeSettingsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIs(self.read()["check_for_update_on_startup"], False)
 
+    def test_replace_keeps_existing_readers_and_file_mode(self):
+        original = 'check_for_update_on_startup = true\n'
+        self.existing(original)
+        self.config.chmod(0o640)
+        with self.config.open() as reader:
+            result = self.merge()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(reader.read(), original)
+        self.assertIs(self.read()["check_for_update_on_startup"], False)
+        self.assertEqual(self.config.stat().st_mode & 0o7777, 0o640)
+
     def test_comments_survive(self):
         self.existing('# Operator choices\nmodel = "gpt-6.1-sol" # selected model\n'
                       'check_for_update_on_startup = true # managed\n'

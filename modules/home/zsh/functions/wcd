@@ -75,7 +75,7 @@ case "${1:-}" in
         echo "  open, o    - Open downloads directory"
         echo ""
         echo "Downloads directory: ~/Downloads"
-        echo "DCC auto-accept limit: 10MB"
+        echo "DCC files are auto-accepted only from nicks added with /trust"
         ;;
 esac
 

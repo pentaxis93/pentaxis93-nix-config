@@ -17,7 +17,7 @@ if [ ! -d ~/.config/weechat ]; then
     echo "  /help       - Show help"
     echo "  /quit       - Exit WeeChat"
     echo ""
-    echo "DCC auto-accept is enabled for files up to 10MB"
+    echo "DCC files are auto-accepted only from nicks added with /trust"
     echo "Downloads will be saved to ~/Downloads"
     echo ""
     sleep 2

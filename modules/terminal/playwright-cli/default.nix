@@ -36,6 +36,7 @@ buildNpmPackage {
     mkdir -p "$out/lib/playwright-cli" "$out/bin"
     cp -r node_modules "$out/lib/playwright-cli/"
     makeWrapper ${nodejs}/bin/node "$out/bin/playwright-cli" \
+      --set-default PLAYWRIGHT_BROWSERS_PATH ${playwright-driver.browsers} \
       --add-flags "$out/lib/playwright-cli/node_modules/@playwright/cli/playwright-cli.js"
     runHook postInstall
   '';
