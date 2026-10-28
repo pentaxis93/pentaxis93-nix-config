@@ -52,6 +52,7 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     babbie.succeed("su - pentaxis93 -c 'test \"$EDITOR\" = hx && command -v \"$EDITOR\"'")
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
+    babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w compdef\"' | grep -qx 'compdef: function'")
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"alias lg\"' | grep -q lazygit")
     # The focused helper regression uses only a local bw stub, never a real vault.
     babbie.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
@@ -85,6 +86,7 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("test -x /var/home/pentaxis93/.config/lf/cleaner")
     babbie.succeed("bash ${../tests/lf-cleaner.sh} /var/home/pentaxis93/.config/lf/cleaner")
     babbie.succeed("grep -qx 'save_config_on_exit = off' /var/home/pentaxis93/.config/weechat/weechat.conf")
+    babbie.succeed("grep -qx 'auto_accept_files = off' /var/home/pentaxis93/.config/weechat/xfer.conf")
     babbie.succeed("sed -n '/^[[]key_cursor[]]$/,/^[[]key_mouse[]]$/p' /var/home/pentaxis93/.config/weechat/weechat.conf | grep -qx 'meta-left = \"/cursor move area_left\"'")
     babbie.fail("test -e /var/home/pentaxis93/.config/weechat/keys.conf")
     babbie.succeed("jq -e '.browser.launchOptions.channel == \"chromium\"' /var/home/pentaxis93/.playwright/cli.config.json")
@@ -110,7 +112,7 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c " + shlex.quote(create_command) + " | grep -qx /var/mnt/worktrees/demo/vm")
 
     # playwright-cli uses nixpkgs' Playwright browsers.
-    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank'")
+    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && env -u PLAYWRIGHT_BROWSERS_PATH playwright-cli -s=vm-check open about:blank'")
 
     # The Radicle node runs as the account's own service.
     # This snake-oil fixture key is public by design and is never a real identity.
@@ -132,10 +134,15 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'rad config get node.alias' | grep -qx babbie")
     babbie.succeed("su - pentaxis93 -c 'rad config get node.seedingPolicy.default' | grep -qx block")
     babbie.succeed("test \"$(stat -c %a /var/home/pentaxis93/.radicle/config.json)\" = 644")
+    node_pid = babbie.succeed(as_user("systemctl --user show radicle-node -p MainPID --value")).strip()
+    assert int(node_pid) > 0
     babbie.succeed(as_user("systemctl --user kill -s KILL radicle-node"))
-    babbie.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
-    babbie.succeed("su - pentaxis93 -c 'rad node status'")
-    babbie.succeed("su - admin -c true; sleep 2; ! pgrep -u admin radicle-node")
+    babbie.wait_until_succeeds(as_user("sh -c " + shlex.quote(
+        f"pid=$(systemctl --user show radicle-node -p MainPID --value); "
+        f"test \"$pid\" -gt 0 && test \"$pid\" != {node_pid} && systemctl --user is-active radicle-node"
+    )), timeout=60)
+    babbie.wait_until_succeeds("su - pentaxis93 -c 'rad node status'", timeout=60)
+    babbie.succeed(as_user("systemctl --user cat radicle-node") + " | grep -qx ConditionUser=pentaxis93")
 
     # The seat starts at boot with the login environment and survives a pane's death.
     babbie.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
@@ -149,10 +156,14 @@ pkgs.testers.runNixOSTest {
     babbie.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/cl /tmp/tmux-seat-cl")
     babbie.succeed("su - pentaxis93 -c 'tmux show -gv destroy-unattached' | grep -qx off")
     babbie.succeed("loginctl enable-linger admin && sleep 3 && ! pgrep -u admin -x tmux")
+    tmux_pid = babbie.succeed(as_user("tmux display -p '#{pid}'")).strip()
     babbie.succeed("su - pentaxis93 -c 'tmux new-window -d -t main \"sleep 600\"'")
     babbie.wait_until_succeeds("pgrep -u pentaxis93 -f '^sleep 600$'")
+    # Killing one process in the cgroup leaves the server and session up.
+    # The OOMPolicy assertion above pins the policy for an actual OOM event.
     babbie.succeed("pkill -KILL -u pentaxis93 -f 'sleep 600'")
     babbie.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
+    assert babbie.succeed(as_user("tmux display -p '#{pid}'")).strip() == tmux_pid
 
     # Rootless Podman runs containers with its storage on the local volume.
     babbie.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
