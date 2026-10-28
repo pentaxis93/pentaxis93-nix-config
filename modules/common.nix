@@ -6,6 +6,8 @@ inputs:
   ...
 }:
 {
+  imports = [ (lib.modules.importApply ./terminal.nix inputs) ];
+
   options.pentaxis93.local = lib.mkOption {
     type = lib.types.str;
     description = "Mount point of one local, non-virtiofs filesystem for every writable upper layer.";
@@ -30,7 +32,6 @@ inputs:
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhBMUeIzDqGBMRaz8OP7dnSv1xXZS4145xRLx0a7BCI"
       ];
     };
-    programs.zsh.enable = true;
     security.sudo.wheelNeedsPassword = false;
 
     services.openssh = {
