@@ -8,6 +8,7 @@ inputs:
 let
   json = pkgs.formats.json { };
   harnesses = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  playwrightCli = pkgs.callPackage ./terminal/playwright-cli { };
   # clang-tools omits compilers; expose these without clang's competing cc/binutils.
   clangCompilers = pkgs.runCommand "clang-compiler-commands" { } ''
     mkdir -p "$out/bin"
@@ -104,6 +105,7 @@ in
       ])
       ++ [
         clangCompilers
+        playwrightCli
         harnesses.claude-code
         harnesses.codex
       ];
@@ -132,6 +134,7 @@ in
     };
 
     environment.etc = {
+      "pentaxis93/playwright-browsers".text = "${playwrightCli.browsers}\n";
       "claude-code/managed-settings.d/pentaxis93.json".source =
         json.generate "pentaxis93.json" config.pentaxis93.claudeCode.settings;
       "claude-code/managed-settings.d/weforge-method.json".source = json.generate "weforge-method.json" {

@@ -50,5 +50,9 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("jq -e '.extraKnownMarketplaces[\"weforge-method\"].source.path == \"/var/home/pentaxis93/.local/share/weforge/method\" and .enabledPlugins[\"weforge@weforge-method\"]' /etc/claude-code/managed-settings.d/weforge-method.json")
     babbie.succeed("nix config show substituters | grep -qF https://cache.numtide.com")
     babbie.succeed("test -e /lib64/ld-linux-x86-64.so.2")
+
+    # playwright-cli uses nixpkgs' Playwright browsers.
+    # Task 7's home config will select the chromium channel.
+    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && PLAYWRIGHT_BROWSERS_PATH=$(cat /etc/pentaxis93/playwright-browsers) playwright-cli -s=vm-check open about:blank --browser=chromium'")
   '';
 }
