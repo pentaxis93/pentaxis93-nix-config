@@ -145,3 +145,13 @@ Oreb and Mani are planned for December, with their own host facts and
 imports of `common` and a new desktop module; their desktop configuration,
 node addresses, builder use and retirement of `pentaxis93-dotfiles` remain
 December's decisions.
+
+## Contributing
+
+The decisions that bind more than one WeForge repository, this one included,
+are recorded in WeForge Commons, a public Radicle repository
+(`rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY`): clone it with `rad clone
+rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY` or read it at
+<https://weforge.build/nodes/seed.weforge.build/rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY>.
+Anyone may propose a decision, or a change to one, there by opening an issue or
+a patch.
