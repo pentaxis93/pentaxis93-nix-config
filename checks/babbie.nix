@@ -16,6 +16,8 @@ pkgs.testers.runNixOSTest {
     };
   };
   testScript = ''
+    import shlex
+
     babbie.wait_for_unit("multi-user.target")
     babbie.succeed("test \"$(id -u pentaxis93)\" = 1000")
     babbie.succeed("test \"$(getent passwd pentaxis93 | cut -d: -f6)\" = /var/home/pentaxis93")
@@ -55,7 +57,10 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
     # machinectl shell kept its PTY open after the remote command exited in this VM.
     # su preserves command status and avoids terminal CRLF in the manager environment.
-    babbie.succeed("su - pentaxis93 -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user show-environment' | grep '^PATH=' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    def as_user(command):
+        return "su - pentaxis93 -c " + shlex.quote("XDG_RUNTIME_DIR=/run/user/1000 " + command)
+
+    babbie.succeed(as_user("systemctl --user show-environment") + " | grep '^PATH=' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     babbie.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
@@ -100,12 +105,36 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("grep -qx 'scratch = \"/var/mnt/scratch\"' /var/home/pentaxis93/.config/weforge/workspace.toml")
     babbie.succeed("grep -qx 'format_version = 1' /var/home/pentaxis93/.config/weforge/workspace.toml")
     babbie.succeed("jq -e '.hooks.WorktreeCreate[0].hooks[0].type == \"command\" and .hooks.WorktreeRemove[0].hooks[0].type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
-    import shlex
     create_hook = babbie.succeed("jq -r '.hooks.WorktreeCreate[0].hooks[0].command' /etc/claude-code/managed-settings.d/pentaxis93.json").strip()
     create_command = "mkdir -p ~/src/demo && cd ~/src/demo && git init -q && git commit -q --allow-empty -m x && " + "jq -n --arg cwd \"$PWD\" '{name: \"vm\", cwd: $cwd}' | " + shlex.quote(create_hook)
     babbie.succeed("su - pentaxis93 -c " + shlex.quote(create_command) + " | grep -qx /var/mnt/worktrees/demo/vm")
 
     # playwright-cli uses nixpkgs' Playwright browsers.
     babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank'")
+
+    # The Radicle node runs as the account's own service.
+    # This snake-oil fixture key is public by design and is never a real identity.
+    FIXTURE_DID = "did:key:z6MkjTDLa4SnnqpU9Ajx6MCXJNiz7oFb4Fa1QsBykgWFegQm"
+    babbie.succeed(as_user("systemctl --user is-system-running --wait") + " || true")
+    babbie.fail(as_user("systemctl --user is-failed radicle-node"))
+    babbie.succeed(as_user("systemctl --user show radicle-node -p ConditionResult") + " | grep -qx ConditionResult=no")
+    babbie.succeed("install -d -o pentaxis93 -m 0700 /var/home/pentaxis93/.radicle/keys")
+    babbie.copy_from_host("${./fixtures/radicle/radicle}", "/var/home/pentaxis93/.radicle/keys/radicle")
+    babbie.copy_from_host("${./fixtures/radicle/radicle.pub}", "/var/home/pentaxis93/.radicle/keys/radicle.pub")
+    babbie.succeed("chown -R pentaxis93 /var/home/pentaxis93/.radicle && chmod 0600 /var/home/pentaxis93/.radicle/keys/radicle")
+    babbie.succeed(as_user("systemctl --user start --no-block radicle-node"))
+    babbie.sleep(10)
+    babbie.fail(as_user("systemctl --user is-failed radicle-node"))
+    babbie.succeed("test \"$(" + as_user("systemctl --user show radicle-node -p NRestarts --value") + " | tr -d '\\r')\" -gt 0")
+    babbie.succeed("ip addr add 192.0.2.10/32 dev lo")
+    babbie.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
+    babbie.succeed(f"su - pentaxis93 -c 'rad self --did' | grep -qx {FIXTURE_DID}")
+    babbie.succeed("su - pentaxis93 -c 'rad config get node.alias' | grep -qx babbie")
+    babbie.succeed("su - pentaxis93 -c 'rad config get node.seedingPolicy.default' | grep -qx block")
+    babbie.succeed("test \"$(stat -c %a /var/home/pentaxis93/.radicle/config.json)\" = 644")
+    babbie.succeed(as_user("systemctl --user kill -s KILL radicle-node"))
+    babbie.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
+    babbie.succeed("su - pentaxis93 -c 'rad node status'")
+    babbie.succeed("su - admin -c true; sleep 2; ! pgrep -u admin radicle-node")
   '';
 }
