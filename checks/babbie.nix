@@ -153,5 +153,11 @@ pkgs.testers.runNixOSTest {
     babbie.wait_until_succeeds("pgrep -u pentaxis93 -f '^sleep 600$'")
     babbie.succeed("pkill -KILL -u pentaxis93 -f 'sleep 600'")
     babbie.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
+
+    # Rootless Podman runs containers with its storage on the local volume.
+    babbie.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
+    babbie.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
+    babbie.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -q '^/var/lib/pentaxis93-local/containers/pentaxis93'")
+    babbie.succeed("su - pentaxis93 -c 'docker --version'")
   '';
 }
