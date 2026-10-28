@@ -73,8 +73,20 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("nix config show substituters | grep -qF https://cache.numtide.com")
     babbie.succeed("test -e /lib64/ld-linux-x86-64.so.2")
 
+    # The editors' and tools' configurations in the operator's home.
+    for f in ["helix/config.toml", "helix/languages.toml", "lazygit/config.yml", "lf/lfrc", "lf/preview", "lf/cleaner", "lf/icons", "weechat/alias.conf", "weechat/irc.conf", "weechat/weechat.conf", "weechat/xfer.conf"]:
+        babbie.succeed(f"test -s /var/home/pentaxis93/.config/{f}")
+    babbie.succeed("test -x /var/home/pentaxis93/.config/lf/preview")
+    babbie.succeed("test -x /var/home/pentaxis93/.config/lf/cleaner")
+    babbie.succeed("bash ${../tests/lf-cleaner.sh} /var/home/pentaxis93/.config/lf/cleaner")
+    babbie.succeed("grep -qx 'save_config_on_exit = off' /var/home/pentaxis93/.config/weechat/weechat.conf")
+    babbie.succeed("sed -n '/^[[]key_cursor[]]$/,/^[[]key_mouse[]]$/p' /var/home/pentaxis93/.config/weechat/weechat.conf | grep -qx 'meta-left = \"/cursor move area_left\"'")
+    babbie.fail("test -e /var/home/pentaxis93/.config/weechat/keys.conf")
+    babbie.succeed("jq -e '.browser.launchOptions.channel == \"chromium\"' /var/home/pentaxis93/.playwright/cli.config.json")
+    babbie.fail("grep -rqi chezmoi /var/home/pentaxis93/.config/lf/lfrc")
+    babbie.succeed("su - pentaxis93 -c 'hx --health >/dev/null'")
+
     # playwright-cli uses nixpkgs' Playwright browsers.
-    # Task 7's home config will select the chromium channel.
-    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank --browser=chromium'")
+    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank'")
   '';
 }

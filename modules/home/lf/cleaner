@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# lf passes pane coordinates, so this hook only clears external image previews.
+
+# If using ueberzug for image previews
+if [ -n "$FIFO_UEBERZUG" ]; then
+    printf '{"action":"remove","identifier":"preview"}\n' > "$FIFO_UEBERZUG"
+fi
