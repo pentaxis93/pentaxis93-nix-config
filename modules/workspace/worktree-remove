@@ -12,4 +12,13 @@ esac
 
 common=$(git -C "$path" rev-parse --path-format=absolute --git-common-dir)
 repository=$(dirname "$common")
+ref=$(git -C "$path" symbolic-ref --quiet HEAD || true)
 git -C "$repository" worktree remove --force -- "$path"
+
+# Delete the branch worktree-create made, unless it holds the only copy of its commits.
+if [[ "$ref" == refs/heads/worktree-* ]]; then
+    holders=$(git -C "$repository" for-each-ref --contains "$ref" --format='%(refname)')
+    if grep -qvxF -- "$ref" <<< "$holders"; then
+        git -C "$repository" branch -D -- "${ref#refs/heads/}" >&2
+    fi
+fi

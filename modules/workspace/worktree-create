@@ -34,6 +34,8 @@ if git -C "$repository" show-ref --verify --quiet "refs/heads/$branch"; then
     echo 'worktree-create: branch already exists' >&2
     exit 1
 fi
+# Start from the requesting checkout, so a tree made from a worktree has its commits.
+start=$(git -C "$cwd" rev-parse --verify HEAD)
 
 parent=$root/$repository_name
 parent_created=0
@@ -69,7 +71,7 @@ mkdir -- "$target"
 target_created=1
 # A separate branch creation tells us whether this invocation owns the ref,
 # even if another invocation creates the same branch after the check above.
-git -C "$repository" branch -- "$branch" HEAD >&2
+git -C "$repository" branch -- "$branch" "$start" >&2
 branch_created=1
 git -C "$repository" worktree add -- "$target" "$branch" >&2
 printf '%s\n' "$target"

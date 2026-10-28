@@ -80,12 +80,55 @@ stdout_is_only_the_path() {
     cmp "$sandbox/expected" "$sandbox/stdout"
 }
 
+starts_from_the_requesting_worktree() {
+    create_tree parent "$repo" > /dev/null
+    git -C "$root/demo/parent" commit -q --allow-empty -m 'work in progress'
+    test "$(create_tree child "$root/demo/parent")" = "$root/demo/child"
+    test "$(git -C "$root/demo/child" rev-parse HEAD)" = "$(git -C "$root/demo/parent" rev-parse HEAD)"
+}
+
 removes_inside_root() {
     # The marker is untracked: removal must use --force.
     remove_tree "$target"
     test ! -e "$target"
     if git -C "$repo" worktree list --porcelain | grep -Fx "worktree $target"; then return 1; fi
-    git -C "$repo" show-ref --verify --quiet refs/heads/worktree-bold-oak
+    # The branch has no commits of its own, so main already holds its work.
+    test -z "$(git -C "$repo" branch --list worktree-bold-oak)"
+}
+
+keeps_branch_holding_the_only_copy() {
+    create_tree unsaved "$repo" > /dev/null
+    git -C "$root/demo/unsaved" commit -q --allow-empty -m 'unsaved work'
+    remove_tree "$root/demo/unsaved"
+    test ! -e "$root/demo/unsaved"
+    git -C "$repo" show-ref --verify --quiet refs/heads/worktree-unsaved
+}
+
+removes_branch_once_a_patch_holds_its_work() {
+    create_tree proposed "$repo" > /dev/null
+    git -C "$root/demo/proposed" commit -q --allow-empty -m 'proposed work'
+    git -C "$repo" update-ref refs/remotes/rad/patches/0123 "$(git -C "$root/demo/proposed" rev-parse HEAD)"
+    remove_tree "$root/demo/proposed"
+    test -z "$(git -C "$repo" branch --list worktree-proposed)"
+}
+
+reuses_a_name_after_removal() {
+    create_tree again "$repo" > /dev/null
+    remove_tree "$root/demo/again"
+    test "$(create_tree again "$repo")" = "$root/demo/again"
+    remove_tree "$root/demo/again"
+}
+
+keeps_branches_it_did_not_create() {
+    git -C "$repo" worktree add -q -b feature "$root/demo/feature" HEAD
+    remove_tree "$root/demo/feature"
+    git -C "$repo" show-ref --verify --quiet refs/heads/feature
+}
+
+removes_detached_tree() {
+    git -C "$repo" worktree add -q --detach "$root/demo/detached" HEAD
+    remove_tree "$root/demo/detached"
+    test ! -e "$root/demo/detached"
 }
 
 refuses_removal_outside_root() {
@@ -161,10 +204,9 @@ accepts_unknown_json_fields() {
     cmp "$sandbox/expected" "$sandbox/stdout"
     jq -n --arg path "$root/demo/extra" '{worktree_path: $path, unknown: ["future"]}' | "$remove"
     test ! -e "$root/demo/extra"
-    git -C "$repo" show-ref --verify --quiet refs/heads/worktree-extra
 }
 
-for case in cleans_up_after_obstructed_parent cleans_up_after_checkout_failure refuses_existing_branch_without_changes creates_under_repository_name names_the_main_repository_from_a_worktree refuses_unsafe_names accepts_leading_hyphen_literally accepts_unknown_json_fields refuses_existing_target refuses_outside_git stdout_is_only_the_path removes_inside_root refuses_removal_outside_root; do
+for case in cleans_up_after_obstructed_parent cleans_up_after_checkout_failure refuses_existing_branch_without_changes creates_under_repository_name names_the_main_repository_from_a_worktree refuses_unsafe_names accepts_leading_hyphen_literally accepts_unknown_json_fields refuses_existing_target refuses_outside_git stdout_is_only_the_path starts_from_the_requesting_worktree removes_inside_root keeps_branch_holding_the_only_copy removes_branch_once_a_patch_holds_its_work reuses_a_name_after_removal keeps_branches_it_did_not_create removes_detached_tree refuses_removal_outside_root; do
     echo "== $case"
     "$case"
 done
