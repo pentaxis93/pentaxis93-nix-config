@@ -1,21 +1,51 @@
 # Project instructions
 
 This public repository holds the Nix configuration of the operator's machines.
-`hosts/<name>` holds a machine's own facts; `modules/` holds what hosts share,
-with `modules/common.nix` as what every host gets.
+`hosts/<name>` holds a machine's own facts and imports. `modules/common.nix`
+is what every host gets; everything else is a module a host imports by name.
 
-Decisions that bind more than one WeForge repository are recorded in weforge-ecosystem (`rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY`), a private repository; a change that touches such a decision cites the record there or proposes one.
+Decisions that bind more than one WeForge repository are recorded in
+weforge-commons (`rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY`), a public repository;
+a change that touches such a decision cites the record there or proposes one.
 
-Checks: tests/run
+Repository: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`, fetched publicly from
+https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git.
+
+`nixosModules.babbie` and `nixosModules.common` are `lib.modules.importApply`
+values carrying this flake's inputs. Babbie imports `common`, `server` and
+`builder` itself. Modules use the consumer's packages and set no
+`nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options;
+they import no sops-nix or microvm.nix modules. The consumer permits
+`radicle-node-1.10.3` (insecure) and `bws` (unfree) in its own
+`nixpkgs.config`, as `checks/fixture.nix` does for the checks.
+
+Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
+`codex-settings`, `worktree-hooks` and Nix formatting. `tests/run --quick`
+skips the VM; `tests/run --check NAME...` runs selected checks only.
 
 The checks build on whatever Nix the machine has. On a controller without Nix,
 `NIX`, `WEFORGE_INFRA_EXTRA_CHECKOUT` and `NIX_CHECK_STORE` point them at
-weforge-infra's `bin/nix`, as the README shows.
+weforge-infra's `bin/nix`, as the README shows. Run from the checkout being
+checked (the canonical checkout or any worktree of it), with
+`export WEFORGE_INFRA_EXTRA_CHECKOUT="$PWD"`. Run one Nix command at a time;
+check `free -m` before heavy evaluation and stop below 1 GiB available.
 
-Delivery: Radicle patches to main. A change is done once its patch is merged to main; weforge-infra deploys it by bumping its input.
+Delivery: Radicle patches to main. A change is done once its patch is merged
+to main; weforge-infra deploys it by bumping its input.
 
-Nothing private is committed here; anything only the deploying side knows is a
-`pentaxis93.*` option with no default.
+Nothing private is committed here. The consumer supplies `pentaxis93.local`
+for local writable storage, `pentaxis93.radicle.listen` and
+`pentaxis93.radicle.externalAddresses` for node addresses, and
+`pentaxis93.builder.{enable,hostName,sshUser,publicHostKey,keyFile}` for build
+delegation and SSH access. These options have no defaults; their meanings
+are documented in the README. `hosts/babbie` sets
+`pentaxis93.workspace.{scratch,worktrees}`. weforge-infra owns secrets,
+deployment listen addresses and the guest's shell: grant, volumes, backup,
+health checks and secret provisioning.
+
+Oreb and Mani join in December through their own host facts and imports of
+`common` and a desktop module, with desktop, node and builder choices and
+retirement of `pentaxis93-dotfiles` left to that work.
 
 ## WeForge Method
 

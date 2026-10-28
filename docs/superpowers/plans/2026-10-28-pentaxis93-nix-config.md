@@ -87,7 +87,7 @@ git add -A && git commit -m "Start the operator's Nix configuration with its des
 - [ ] **Step 4: Initialise the public repository on WeForge**
 
 Run: `weforge init --name pentaxis93-nix-config --description "The Nix configuration of the operator's machines" --json` in the checkout.
-Expected: a JSON report with the repository's RID and registration succeeded. Record the RID as `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`.
+Expected: a JSON report with the repository's RID and registration succeeded. The RID is `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`.
 
 - [ ] **Step 5: Add the workstation delegates**
 
@@ -111,13 +111,13 @@ Expected: the hash of Step 3's commit. Project 5's flake input depends on this U
 2. pentaxis93-nix-config: the `babbie` host module (Tasks 3–14).
 3. weforge-ecosystem: the member row, and the spec's copy removed from branch `nix-config-design` (Task 15).
 
-Record its full ID as `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d`.
+The home issue is `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d`.
 
 - [ ] **Step 8: Create the worktree and record the IDs**
 
 Run: `git -C /var/home/core/src/pentaxis93-nix-config worktree add -b babbie-host /var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host main`
 
-In the worktree's copy of this plan, replace every `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` and `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d` with the recorded values. Commit: `git commit -am "Record the repository's ID and home issue in the plan"`.
+The plan's copy in the worktree carries both IDs: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` and `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d`. Commit: `git commit -am "Record the repository's ID and home issue in the plan"`.
 
 - [ ] **Step 9: Ask the operator to seed the repository on Mani and Oreb**
 

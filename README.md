@@ -1,27 +1,147 @@
 # pentaxis93-nix-config
 
-NixOS configuration for the operator's machines. This first commit holds the
+This public repository declares the NixOS environment of the operator's
+machines: the `pentaxis93` account, its terminal tools and Home Manager
+configuration, a Radicle node, a persistent tmux seat and rootless Podman.
+Its first host, Babbie, is a development guest on `metal-1`; weforge-infra
+imports the host module and supplies the infrastructure around it.
+
+The Radicle repository ID is `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`. Its
+[public seed](https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git)
+provides an HTTPS Git URL that can be fetched without credentials or the
+tailnet.
+
+## Repository layout
+
+`hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
+is what every host gets; everything else is a module a host imports by name.
+Babbie imports `common`, `server` and `builder` itself.
+
+| Path | Responsibility |
+| --- | --- |
+| `hosts/babbie/default.nix` | Babbie's imports, host name, state version and workspace locations |
+| `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
+| `modules/terminal.nix` | Terminal packages, pinned agent harnesses and managed Claude Code settings |
+| `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts and writable Codex settings |
+| `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
+| `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
+| `modules/server.nix` | Headless defaults |
+| `modules/builder.nix` | Nix daemon settings and remote build delegation |
+| `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
+
+`common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
+`podman`, so hosts receive those together. The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
-and [implementation plan](docs/superpowers/plans/2026-10-28-pentaxis93-nix-config.md);
-the host modules follow in later tasks.
+explains the architecture and its decisions.
 
-| Planned host | Role | Deployment |
-| --- | --- | --- |
-| `babbie` | Development machine and Radicle node | NixOS guest of `metal-1`, deployed by weforge-infra |
+## Consumption by weforge-infra
 
-The check runner is added in a later task. Checks are run with:
+Add this flake as an input using the public seed, with its `nixpkgs` following
+the consumer's input:
 
-```sh
-tests/run                  # all checks
-tests/run --quick          # skip VM tests
-tests/run --check NAME     # a named check
+```nix
+inputs.pentaxis93-nix-config = {
+  url = "git+https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
 ```
 
-On a controller without Nix, after the wrapper support and worktree are in
-place, set these variables before running checks:
+The flake pins `nixpkgs` to `nixos-26.05` and Home Manager to
+`release-26.05`, with Home Manager following `nixpkgs`. The `llm-agents`
+input keeps its own unstable pin so its harness packages use the revision
+tested upstream.
+
+weforge-infra imports `inputs.pentaxis93-nix-config.nixosModules.babbie`
+into its guest configuration. Both `nixosModules.babbie` and
+`nixosModules.common` are `lib.modules.importApply` values carrying this
+flake's Home Manager and `llm-agents` inputs. The consumer imports Babbie
+once; it does not need to supply those inputs through module arguments or
+import `common`, `server` or `builder` separately.
+
+The modules use the importing system's `pkgs`. They set no
+`nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options
+and import no sops-nix or microvm.nix modules. The consumer must permit
+the insecure package `radicle-node-1.10.3` and the unfree package `bws` in
+its own `nixpkgs.config`; [checks/fixture.nix](checks/fixture.nix) shows
+both permissions for this flake's checks.
+
+The consumer admits the node's listen port through its firewall wherever
+it exposes the node.
+
+The consumer supplies the following options, which have no defaults:
+
+| Option | Meaning |
+| --- | --- |
+| `pentaxis93.local` | Mount point of a local, non-virtiofs filesystem for writable upper layers, including container storage and Nix build directories |
+| `pentaxis93.radicle.listen` | Addresses on which the account's Radicle node listens |
+| `pentaxis93.radicle.externalAddresses` | Addresses the node advertises to peers |
+| `pentaxis93.builder.enable` | Whether the guest delegates builds to the remote builder |
+| `pentaxis93.builder.hostName` | SSH host name of the remote builder |
+| `pentaxis93.builder.sshUser` | SSH user for the remote builder |
+| `pentaxis93.builder.publicHostKey` | Base64 encoding of the builder's complete SSH public host key line |
+| `pentaxis93.builder.keyFile` | Root-readable SSH private key path outside the Nix store |
+
+`hosts/babbie` sets `pentaxis93.workspace.scratch` and
+`pentaxis93.workspace.worktrees`, the locations for temporary work and Git
+worktrees. These are host facts rather than inputs weforge-infra must supply.
+
+`nixosConfigurations.babbie` is a standalone fixture configuration for
+evaluation and builds. It uses the exported module with `checks/fixture.nix`
+and a root filesystem declaration; the deployed Babbie belongs to
+weforge-infra. Delivery here uses Radicle patches to `main`; weforge-infra
+deploys a merged change by bumping its flake input.
+
+## Checking a change
+
+Run checks from the repository root:
+
+```sh
+tests/run                       # all checks and Nix formatting
+tests/run --quick               # skip the Babbie VM test
+tests/run --check NAME...        # selected checks only
+```
+
+For selected checks, pass each name as a separate argument, for example
+`tests/run --check agent-scripts codex-settings`. The runner stops at the
+first failure and prints `tests/run: all passed` on success.
+
+The flake exports five checks under `checks.x86_64-linux`:
+
+| Check | What it verifies |
+| --- | --- |
+| `toplevel` | Builds the fixture's NixOS system closure |
+| `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers and builder configuration with fixtures |
+| `agent-scripts` | Agent shortcuts and Claude Code status line behavior, plus status line shell linting |
+| `codex-settings` | Merging declared settings into a writable Codex configuration |
+| `worktree-hooks` | Worktree creation and removal hooks |
+
+The runner uses the installed Nix, or the executable named by `NIX`. On a
+controller without Nix, use weforge-infra's wrapper with these exports in
+the same shell:
 
 ```sh
 export NIX=/var/home/core/src/weforge-infra/bin/nix
-export WEFORGE_INFRA_EXTRA_CHECKOUT=/var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host
+export WEFORGE_INFRA_EXTRA_CHECKOUT="$PWD"
 export NIX_CHECK_STORE=$(root=/var/home/core/src/weforge-infra; . "$root/bootstrap/builder"; printf %s "$builder_store")
 ```
+
+Run from the checkout being checked: the canonical checkout or any worktree
+of it. The wrapper evaluates locally and sends
+builds and VM tests to `metal-1` through `NIX_CHECK_STORE`. Run one Nix
+command at a time, check `free -m` before heavy evaluation, and stop if
+less than 1 GiB is available. To format tracked Nix files, run
+`$NIX fmt -- $(git ls-files '*.nix')` with the wrapper exports above.
+
+## Deployment boundary
+
+Secrets and deployment listen addresses do not belong in this public
+repository. weforge-infra supplies them through the consumer options and
+owns the guest's shell: its grant, volumes, backup, health checks and
+secret provisioning. This repository declares the environment inside that
+shell; its fixture checks exercise that environment without deployment
+credentials.
+
+Oreb and Mani are planned for December, with their own host facts and
+imports of `common` and a new desktop module; their desktop configuration,
+node addresses, builder use and retirement of `pentaxis93-dotfiles` remain
+December's decisions.
