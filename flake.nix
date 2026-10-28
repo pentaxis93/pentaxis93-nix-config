@@ -46,6 +46,34 @@
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
         in
         {
+          worktree-hooks =
+            let
+              hook =
+                name:
+                pkgs.writeShellApplication {
+                  inherit name;
+                  runtimeInputs = [
+                    pkgs.git
+                    pkgs.jq
+                  ];
+                  text = builtins.replaceStrings [ "@root@" ] [ ''"$TMPDIR/worktrees"'' ] (
+                    builtins.readFile (./modules/workspace + "/${name}")
+                  );
+                };
+              create = hook "worktree-create";
+              remove = hook "worktree-remove";
+            in
+            pkgs.runCommand "worktree-hooks"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  pkgs.jq
+                ];
+              }
+              ''
+                bash ${./modules/workspace/test-hooks.sh} ${create}/bin/worktree-create ${remove}/bin/worktree-remove "$TMPDIR/worktrees"
+                touch "$out"
+              '';
           toplevel = self.nixosConfigurations.babbie.config.system.build.toplevel;
           babbie = import ./checks/babbie.nix {
             pkgs = nixpkgs.legacyPackages.x86_64-linux;

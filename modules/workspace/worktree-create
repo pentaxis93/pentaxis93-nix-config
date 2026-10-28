@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=@root@
+
+input=$(cat)
+# Validate before command substitution can strip trailing newlines.
+name=$(jq -er '.name | strings | select(test("[[:space:]]") | not)' <<< "$input")
+cwd=$(jq -er '.cwd | strings | select(length > 0)' <<< "$input")
+case "$name" in
+    ''|.|*/*|*..*)
+        echo 'worktree-create: unsafe name' >&2
+        exit 1
+        ;;
+esac
+
+common=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir)
+repository=$(dirname "$common")
+repository_name=$(basename "$repository")
+root=$(realpath -m -- "$root")
+target=$root/$repository_name/$name
+if [[ -e "$target" || -L "$target" ]]; then
+    echo 'worktree-create: target already exists' >&2
+    exit 1
+fi
+# Resolve existing symlinks before allowing Git to create any directories.
+resolved=$(realpath -m -- "$target")
+case "$resolved" in
+    "$root"/*) ;;
+    *) echo 'worktree-create: target escapes root' >&2; exit 1 ;;
+esac
+
+branch=worktree-$name
+if git -C "$repository" show-ref --verify --quiet "refs/heads/$branch"; then
+    echo 'worktree-create: branch already exists' >&2
+    exit 1
+fi
+
+parent=$root/$repository_name
+parent_created=0
+target_created=0
+branch_created=0
+cleanup() {
+    local status=$?
+    if (( status != 0 )); then
+        if (( target_created )); then
+            if (( branch_created )); then
+                git -C "$repository" worktree remove --force -- "$target" >&2 || rm -rf -- "$target"
+            else
+                rmdir -- "$target"
+            fi
+        fi
+        if (( branch_created )); then
+            git -C "$repository" branch -D -- "$branch" >&2
+        fi
+        if (( parent_created )); then
+            rmdir -- "$parent"
+        fi
+    fi
+    return "$status"
+}
+trap cleanup EXIT
+
+# Reserve directories atomically so cleanup cannot remove a pre-existing tree.
+if [[ ! -d "$parent" ]]; then
+    mkdir -- "$parent"
+    parent_created=1
+fi
+mkdir -- "$target"
+target_created=1
+# A separate branch creation tells us whether this invocation owns the ref,
+# even if another invocation creates the same branch after the check above.
+git -C "$repository" branch -- "$branch" HEAD >&2
+branch_created=1
+git -C "$repository" worktree add -- "$target" "$branch" >&2
+printf '%s\n' "$target"

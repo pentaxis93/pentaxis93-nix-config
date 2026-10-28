@@ -93,6 +93,18 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'grep -qx \"check_for_update_on_startup = false\" ~/.codex/config.toml'")
     babbie.succeed("test ! -L /var/home/pentaxis93/.codex/config.toml")
 
+    # The workspace and Claude Code worktree hooks use the bounded datasets.
+    for d in ["/var/mnt/scratch", "/var/mnt/worktrees"]:
+        babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
+    babbie.succeed("grep -qx 'worktrees = \"/var/mnt/worktrees\"' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    babbie.succeed("grep -qx 'scratch = \"/var/mnt/scratch\"' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    babbie.succeed("grep -qx 'format_version = 1' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    babbie.succeed("jq -e '.hooks.WorktreeCreate[0].hooks[0].type == \"command\" and .hooks.WorktreeRemove[0].hooks[0].type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    import shlex
+    create_hook = babbie.succeed("jq -r '.hooks.WorktreeCreate[0].hooks[0].command' /etc/claude-code/managed-settings.d/pentaxis93.json").strip()
+    create_command = "mkdir -p ~/src/demo && cd ~/src/demo && git init -q && git commit -q --allow-empty -m x && " + "jq -n --arg cwd \"$PWD\" '{name: \"vm\", cwd: $cwd}' | " + shlex.quote(create_hook)
+    babbie.succeed("su - pentaxis93 -c " + shlex.quote(create_command) + " | grep -qx /var/mnt/worktrees/demo/vm")
+
     # playwright-cli uses nixpkgs' Playwright browsers.
     babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank'")
   '';
