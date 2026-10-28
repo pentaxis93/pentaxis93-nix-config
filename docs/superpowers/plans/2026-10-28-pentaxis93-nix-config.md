@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- The repository is **public**, named `pentaxis93-nix-config`, created with `weforge init` so that the seed serves it. Its delegates are babbie `did:key:z6Mkj8Xj5E73628Jhxv2JgTkhWqPod7LNqZsiw9JP5kC6JBD`, mani `did:key:z6MkjhPJfa5NTXyCzafzYns8BgQVois3BDxjPm8oJhbduf5F` and oreb `did:key:z6MkvmyaPn1RRY3T2CcRxRWQjCgkapnVbQSdyzKRpAiMZgjh`, with threshold 1. Its RID is `<RID>` (Task 1 fills it in), and its seed URL is `https://seed.weforge.build/<RID without rad:>.git`.
+- The repository is **public**, named `pentaxis93-nix-config`, created with `weforge init` so that the seed serves it. Its delegates are babbie `did:key:z6Mkj8Xj5E73628Jhxv2JgTkhWqPod7LNqZsiw9JP5kC6JBD`, mani `did:key:z6MkjhPJfa5NTXyCzafzYns8BgQVois3BDxjPm8oJhbduf5F` and oreb `did:key:z6MkvmyaPn1RRY3T2CcRxRWQjCgkapnVbQSdyzKRpAiMZgjh`, with threshold 1. Its RID is `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` (Task 1 fills it in), and its seed URL is `https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git`.
 - Canonical checkout: `/var/home/core/src/pentaxis93-nix-config`. Tasks 3–14 work in the worktree `/var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host`, on branch `babbie-host`.
 - Inputs: `nixpkgs` = `github:NixOS/nixpkgs/nixos-26.05`; `home-manager` = `github:nix-community/home-manager/release-26.05`, following `nixpkgs`; `llm-agents` = `github:numtide/llm-agents.nix`, following nothing. Every input is locked.
 - The exported modules use only `config`, `lib`, `pkgs` and `options`. They set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` and no `microvm.*` option, and they import nothing from sops-nix or microvm.nix. The harnesses come from `llm-agents.packages.x86_64-linux.{claude-code,codex}`, never from `llm-agents.overlays`.
@@ -35,7 +35,7 @@
 
   Run one Nix command at a time. Check `free -m` before each heavy evaluation, and stop if less than 1 GiB is available.
 - Commit subjects: in pentaxis93-nix-config and weforge-ecosystem, an imperative sentence with no prefix; in weforge-infra, `<area>: <imperative summary>`.
-- Documentation follows the `weforge:documentation` skill. Patches follow ADR 0003 and ADR 0004. A part in another repository is a sub-issue labelled `sub-issue`, whose body begins `Part of pentaxis93-nix-config (<RID>) issue <HOME>.`. It is worked from the home, as a Radicle patch to that repository's `main` whose description says `Resolves issue <sub-issue id>.`. It is opened with `superpowers:finishing-a-development-branch` and merged with `weforge:ship`.
+- Documentation follows the `weforge:documentation` skill. Patches follow ADR 0003 and ADR 0004. A part in another repository is a sub-issue labelled `sub-issue`, whose body begins `Part of pentaxis93-nix-config (rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s) issue 8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d.`. It is worked from the home, as a Radicle patch to that repository's `main` whose description says `Resolves issue <sub-issue id>.`. It is opened with `superpowers:finishing-a-development-branch` and merged with `weforge:ship`.
 
 ## Review Focus
 
@@ -61,7 +61,7 @@ The spec's Library section holds the layout's citations, from *Mastering Terrafo
 - Create in `/var/home/core/src/pentaxis93-nix-config`: `README.md`, `AGENTS.md`, `CLAUDE.md`, `.weforge/method.toml`, `.gitignore`, `docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md` (copied), `docs/superpowers/plans/2026-10-28-pentaxis93-nix-config.md` (copied)
 
 **Interfaces:**
-- Produces: `<RID>`, the repository's Radicle ID; `<HOME>`, the full ID of the home issue; and the worktree at `/var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host` on branch `babbie-host`. Every later task uses these.
+- Produces: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`, the repository's Radicle ID; `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d`, the full ID of the home issue; and the worktree at `/var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host` on branch `babbie-host`. Every later task uses these.
 
 - [ ] **Step 1: Confirm that the repository does not exist**
 
@@ -87,7 +87,7 @@ git add -A && git commit -m "Start the operator's Nix configuration with its des
 - [ ] **Step 4: Initialise the public repository on WeForge**
 
 Run: `weforge init --name pentaxis93-nix-config --description "The Nix configuration of the operator's machines" --json` in the checkout.
-Expected: a JSON report with the repository's RID and registration succeeded. Record the RID as `<RID>`.
+Expected: a JSON report with the repository's RID and registration succeeded. Record the RID as `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`.
 
 - [ ] **Step 5: Add the workstation delegates**
 
@@ -101,7 +101,7 @@ rad id update --title "Add the workstation delegates" \
 
 - [ ] **Step 6: Prove that the seed serves the repository over HTTPS**
 
-Run: `git ls-remote https://seed.weforge.build/<RID without rad:>.git refs/heads/main`
+Run: `git ls-remote https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git refs/heads/main`
 Expected: the hash of Step 3's commit. Project 5's flake input depends on this URL form.
 
 - [ ] **Step 7: Open the home issue**
@@ -111,17 +111,17 @@ Expected: the hash of Step 3's commit. Project 5's flake input depends on this U
 2. pentaxis93-nix-config: the `babbie` host module (Tasks 3–14).
 3. weforge-ecosystem: the member row, and the spec's copy removed from branch `nix-config-design` (Task 15).
 
-Record its full ID as `<HOME>`.
+Record its full ID as `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d`.
 
 - [ ] **Step 8: Create the worktree and record the IDs**
 
 Run: `git -C /var/home/core/src/pentaxis93-nix-config worktree add -b babbie-host /var/mnt/scratch/worktrees/pentaxis93-nix-config/babbie-host main`
 
-In the worktree's copy of this plan, replace every `<RID>` and `<HOME>` with the recorded values. Commit: `git commit -am "Record the repository's ID and home issue in the plan"`.
+In the worktree's copy of this plan, replace every `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` and `8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d` with the recorded values. Commit: `git commit -am "Record the repository's ID and home issue in the plan"`.
 
 - [ ] **Step 9: Ask the operator to seed the repository on Mani and Oreb**
 
-Report: "Run `rad seed <RID>` on mani and on oreb." This is the operator's act, and the plan does not wait on it. Task 16 records whether it was done.
+Report: "Run `rad seed rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` on mani and on oreb." This is the operator's act, and the plan does not wait on it. Task 16 records whether it was done.
 
 ### Task 2: weforge-infra — `bin/nix` binds a second checkout
 
@@ -135,7 +135,7 @@ Report: "Run `rad seed <RID>` on mani and on oreb." This is the operator's act, 
 
 - [ ] **Step 1: Open the sub-issue**
 
-In weforge-infra, `rad issue open --title "bin/nix: evaluate a second checkout named by the caller" --label sub-issue`. Its body's first line is `Part of pentaxis93-nix-config (<RID>) issue <HOME>.`. The body then states the Interfaces block above and what completes the part: the isolation probe's new section passes, and the canary is still unreachable. It is written for a reader who cannot read the home. Record its ID as `<SUB-INFRA>`.
+In weforge-infra, `rad issue open --title "bin/nix: evaluate a second checkout named by the caller" --label sub-issue`. Its body's first line is `Part of pentaxis93-nix-config (rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s) issue 8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d.`. The body then states the Interfaces block above and what completes the part: the isolation probe's new section passes, and the canary is still unreachable. It is written for a reader who cannot read the home. Record its ID as `<SUB-INFRA>`.
 
 - [ ] **Step 2: Write the failing probe section**
 
@@ -820,7 +820,7 @@ Expected: `tests/run: all passed`.
 git add -A && git commit -m "Describe the repository and how weforge-infra consumes it"
 ```
 
-Open the patch from `babbie-host` with `superpowers:finishing-a-development-branch`; its description lists the checks run and their results. Merge it with `weforge:ship`. Record the merged commit as `<MERGED>`. Run `git ls-remote https://seed.weforge.build/<RID without rad:>.git refs/heads/main` and expect `<MERGED>`. Mark part 2 solved in the home issue.
+Open the patch from `babbie-host` with `superpowers:finishing-a-development-branch`; its description lists the checks run and their results. Merge it with `weforge:ship`. Record the merged commit as `<MERGED>`. Run `git ls-remote https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git refs/heads/main` and expect `<MERGED>`. Mark part 2 solved in the home issue.
 
 ---
 
@@ -832,15 +832,15 @@ Open the patch from `babbie-host` with `superpowers:finishing-a-development-bran
 - Modify: `README.md` (Members table)
 
 **Interfaces:**
-- Consumes: `<RID>`.
+- Consumes: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`.
 
 - [ ] **Step 1: Open the sub-issue**
 
-In weforge-ecosystem, `rad issue open --title "List pentaxis93-nix-config as a member" --label sub-issue`. Its body's first line is `Part of pentaxis93-nix-config (<RID>) issue <HOME>.`. The body says: add the member row; delete branch `nix-config-design`, whose spec and plan now live in the home. Record its ID as `<SUB-ECO>`.
+In weforge-ecosystem, `rad issue open --title "List pentaxis93-nix-config as a member" --label sub-issue`. Its body's first line is `Part of pentaxis93-nix-config (rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s) issue 8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d.`. The body says: add the member row; delete branch `nix-config-design`, whose spec and plan now live in the home. Record its ID as `<SUB-ECO>`.
 
 - [ ] **Step 2: Add the row and run the check**
 
-Add `| pentaxis93-nix-config | The Nix configuration of the operator's machines | \`<RID>\` |` after the `weforge-internal` row.
+Add `| pentaxis93-nix-config | The Nix configuration of the operator's machines | \`rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s\` |` after the `weforge-internal` row.
 Run: `python3 checks/check.py`
 Expected: exit 0.
 
@@ -869,7 +869,7 @@ In the form weforge-infra's evidence takes: a heading, the plan and spec it belo
 - `<MERGED>`, with `tests/run`'s full output summary and the VM test's duration;
 - every decision this plan made beyond the spec: the importApply values for the "paths"; the login-zsh tmux start; the TEST-NET listen fixture; the Codex merge fallback; playwright-cli's version; fontconfig, if changed; `clang`, if changed;
 - the weforge-ecosystem patch and the retired branch;
-- what project 5 needs to know: the flake input `git+https://seed.weforge.build/<RID without rad:>.git?ref=main&rev=<MERGED>`; the six `pentaxis93.*` options and `pentaxis93.local`; that `nixosModules.babbie` imports `builder` itself; and that the module needs `radicle-node-1.10.3` permitted.
+- what project 5 needs to know: the flake input `git+https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git?ref=main&rev=<MERGED>`; the six `pentaxis93.*` options and `pentaxis93.local`; that `nixosModules.babbie` imports `builder` itself; and that the module needs `radicle-node-1.10.3` permitted.
 
 - [ ] **Step 2: Commit, open the patch and ship**
 
@@ -881,8 +881,8 @@ Open the patch with `superpowers:finishing-a-development-branch` and merge it wi
 
 - [ ] **Step 3: Close the home issue**
 
-Check that all three parts are marked solved, that `tests/run` passed on `<MERGED>`, and that the evidence file is on `main`. Then `rad issue state <HOME> --solved`.
+Check that all three parts are marked solved, that `tests/run` passed on `<MERGED>`, and that the evidence file is on `main`. Then `rad issue state 8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d --solved`.
 
 - [ ] **Step 4: Rewrite the outline's status line and report**
 
-Rewrite node `bbdccf89-e441-4242-80c9-837189e7f1c6` (the item's status line under "Create the configuration repository with Babbie as its first host") to: "Done <date>: pentaxis93-nix-config `<RID>` at `<MERGED>`; evidence `docs/evidence/2026-10-babbie-host.md`. Project 5 pins it next." Follow the outline's branch "How we use this outline" for releasing the focus slot. Report to the operator: the RID, the seed request, `<MERGED>` and its input URL for project 5, and the decisions listed in the evidence.
+Rewrite node `bbdccf89-e441-4242-80c9-837189e7f1c6` (the item's status line under "Create the configuration repository with Babbie as its first host") to: "Done <date>: pentaxis93-nix-config `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` at `<MERGED>`; evidence `docs/evidence/2026-10-babbie-host.md`. Project 5 pins it next." Follow the outline's branch "How we use this outline" for releasing the focus slot. Report to the operator: the RID, the seed request, `<MERGED>` and its input URL for project 5, and the decisions listed in the evidence.
