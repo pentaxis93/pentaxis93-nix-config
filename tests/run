@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Run checks one at a time; stop at the first failure.
+set -uo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+nix=${NIX:-nix}
+
+usage() {
+    echo "usage: tests/run [--quick | --check NAME [NAME ...]]" >&2
+    exit 2
+}
+
+mode=full
+checks=()
+vm_checks=(babbie)
+case "${1:-}" in
+    "") [ "$#" -eq 0 ] || usage ;;
+    --quick) [ "$#" -eq 1 ] || usage; mode=quick ;;
+    --check)
+        mode=selected
+        shift
+        while [ "$#" -gt 0 ] && [[ "$1" != -* ]]; do
+            [ -n "$1" ] || usage
+            checks+=("$1")
+            shift
+        done
+        [ "${#checks[@]}" -gt 0 ] || usage
+        [ "$#" -eq 0 ] || usage
+        ;;
+    *) usage ;;
+esac
+
+step() {
+    local name=$1
+    shift
+    echo "== $name"
+    local status
+    if "$@"; then
+        return 0
+    else
+        status=$?
+        echo "tests/run: FAILED: $name" >&2
+        exit "$status"
+    fi
+}
+
+check_store=()
+if [ -n "${NIX_CHECK_STORE:-}" ]; then
+    check_store=(--eval-store auto --store "$NIX_CHECK_STORE")
+fi
+
+check_names() {
+    names=$("$nix" eval --raw .#checks.x86_64-linux --apply 'c: builtins.concatStringsSep "\n" (builtins.attrNames c)')
+}
+
+step "list flake checks" check_names
+if [ "$mode" = selected ]; then
+    # Validate the entire selection before building anything.
+    for name in "${checks[@]}"; do
+        found=0
+        while IFS= read -r available; do
+            if [ "$name" = "$available" ]; then found=1; break; fi
+        done <<< "$names"
+        if [ "$found" -eq 0 ]; then
+            echo "tests/run: unknown check: $name" >&2
+            usage
+        fi
+    done
+else
+    mapfile -t checks <<< "$names"
+fi
+
+for name in "${checks[@]}"; do
+    skip=0
+    if [ "$mode" = quick ]; then
+        for vm in "${vm_checks[@]}"; do
+            if [ "$name" = "$vm" ]; then skip=1; break; fi
+        done
+    fi
+    if [ "$skip" -eq 1 ]; then
+        echo "skipping the VM test $name"
+    else
+        step "flake check: $name" "$nix" build --no-link -L "${check_store[@]}" ".#checks.x86_64-linux.$name"
+    fi
+done
+
+nix_formatting() (
+    local files=()
+    local listing
+    listing=$(mktemp) || return "$?"
+    trap 'rm -f "$listing"' EXIT
+    # Check the producer before reading its NUL-separated filenames.
+    git ls-files -z '*.nix' > "$listing" || return "$?"
+    mapfile -d '' -t files < "$listing" || return "$?"
+    if [ "${#files[@]}" -eq 0 ]; then
+        echo "tests/run: no tracked Nix files found" >&2
+        return 1
+    fi
+    "$nix" fmt -- --check "${files[@]}"
+)
+
+if [ "$mode" != selected ]; then
+    step "nix formatting" nix_formatting
+fi
+echo "tests/run: all passed"

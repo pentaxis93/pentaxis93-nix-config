@@ -1,0 +1,57 @@
+inputs:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+{
+  options.pentaxis93.local = lib.mkOption {
+    type = lib.types.str;
+    description = "Mount point of one local, non-virtiofs filesystem for every writable upper layer.";
+  };
+
+  config = {
+    systemd.tmpfiles.rules = [ "d ${config.pentaxis93.local} 0755 root root -" ];
+
+    users.mutableUsers = false;
+    users.users.pentaxis93 = {
+      isNormalUser = true;
+      uid = 1000;
+      home = "/var/home/pentaxis93";
+      shell = pkgs.zsh;
+      extraGroups = [
+        "wheel"
+        "kvm"
+      ];
+      linger = true;
+      openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHgnjHilbHarvrKmFtsDKBWo6zKY3mNm3sEtZNPHVaOy"
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhBMUeIzDqGBMRaz8OP7dnSv1xXZS4145xRLx0a7BCI"
+      ];
+    };
+    programs.zsh.enable = true;
+    security.sudo.wheelNeedsPassword = false;
+
+    services.openssh = {
+      enable = true;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        PermitRootLogin = "no";
+      };
+    };
+
+    i18n.defaultLocale = lib.mkDefault "en_US.UTF-8";
+    nix.settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      trusted-users = [
+        "root"
+        "pentaxis93"
+      ];
+    };
+  };
+}
