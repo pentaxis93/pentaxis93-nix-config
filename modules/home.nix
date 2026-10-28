@@ -15,7 +15,10 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     users.pentaxis93 = {
-      imports = [ ./home/tools.nix ];
+      imports = [
+        ./home/tools.nix
+        ./home/agents.nix
+      ];
 
       home = {
         username = "pentaxis93";

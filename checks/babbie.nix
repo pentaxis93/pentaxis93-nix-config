@@ -86,6 +86,13 @@ pkgs.testers.runNixOSTest {
     babbie.fail("grep -rqi chezmoi /var/home/pentaxis93/.config/lf/lfrc")
     babbie.succeed("su - pentaxis93 -c 'hx --health >/dev/null'")
 
+    # The agent shortcuts, Claude Code status line and writable Codex settings.
+    babbie.succeed("su - pentaxis93 -c 'command -v cl cx'")
+    babbie.succeed("su - pentaxis93 -c 'cl --help' | grep -q cl")
+    babbie.succeed("echo '{\"model\":{\"display_name\":\"Opus\"}}' | su - pentaxis93 -c 'sh ~/.claude/statusline-command.sh' | grep -q Opus")
+    babbie.succeed("su - pentaxis93 -c 'grep -qx \"check_for_update_on_startup = false\" ~/.codex/config.toml'")
+    babbie.succeed("test ! -L /var/home/pentaxis93/.codex/config.toml")
+
     # playwright-cli uses nixpkgs' Playwright browsers.
     babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank'")
   '';
