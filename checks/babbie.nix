@@ -159,5 +159,14 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
     babbie.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -q '^/var/lib/pentaxis93-local/containers/pentaxis93'")
     babbie.succeed("su - pentaxis93 -c 'docker --version'")
+
+    # The Nix daemon evaluates in the guest and builds on the remote builder.
+    babbie.succeed("test \"$(nix config show max-jobs)\" = 0")
+    babbie.succeed("nix config show sandbox | grep -qx true")
+    babbie.succeed("nix config show build-dir | grep -qx /var/lib/pentaxis93-local/nix-build")
+    babbie.succeed("test -d /var/lib/pentaxis93-local/nix-build")
+    babbie.succeed("grep -q '^ssh-ng://admin@builder.invalid x86_64-linux /etc/nix/fixture-builder-key ' /etc/nix/machines")
+    babbie.succeed("grep -q nixos-test /etc/nix/machines && grep -q kvm /etc/nix/machines")
+    babbie.succeed("nix config show builders-use-substitutes | grep -qx true")
   '';
 }

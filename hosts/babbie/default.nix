@@ -4,6 +4,7 @@ inputs:
   imports = [
     (lib.modules.importApply ../../modules/common.nix inputs)
     ../../modules/server.nix
+    ../../modules/builder.nix
   ];
 
   pentaxis93.workspace = {
