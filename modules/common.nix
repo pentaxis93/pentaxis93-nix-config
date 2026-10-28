@@ -11,6 +11,7 @@ inputs:
     (lib.modules.importApply ./home.nix inputs)
     ./workspace.nix
     ./radicle.nix
+    ./tmux.nix
   ];
 
   options.pentaxis93.local = lib.mkOption {

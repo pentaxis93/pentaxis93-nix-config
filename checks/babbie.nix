@@ -136,5 +136,22 @@ pkgs.testers.runNixOSTest {
     babbie.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
     babbie.succeed("su - pentaxis93 -c 'rad node status'")
     babbie.succeed("su - admin -c true; sleep 2; ! pgrep -u admin radicle-node")
+
+    # The seat starts at boot with the login environment and survives a pane's death.
+    babbie.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
+    babbie.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
+    babbie.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-RestartIfChanged=false")
+    babbie.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-StopIfChanged=false")
+    babbie.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
+    babbie.succeed("su - pentaxis93 -c 'tmux show-environment -g PATH' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    # With no attached client, run-shell output need not reach the CLI; observe a pane instead.
+    babbie.succeed(as_user("tmux new-window -d -t main " + shlex.quote("command -v cl > /tmp/tmux-seat-cl")))
+    babbie.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/cl /tmp/tmux-seat-cl")
+    babbie.succeed("su - pentaxis93 -c 'tmux show -gv destroy-unattached' | grep -qx off")
+    babbie.succeed("loginctl enable-linger admin && sleep 3 && ! pgrep -u admin -x tmux")
+    babbie.succeed("su - pentaxis93 -c 'tmux new-window -d -t main \"sleep 600\"'")
+    babbie.wait_until_succeeds("pgrep -u pentaxis93 -f '^sleep 600$'")
+    babbie.succeed("pkill -KILL -u pentaxis93 -f 'sleep 600'")
+    babbie.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
   '';
 }
