@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ ! -w /dev/tty ]; then
+    printf 'clip-copy: no writable terminal is attached\n' >&2
+    exit 1
+fi
+
+encoded=$(base64 -w0)
+[ -n "$encoded" ] || exit 0
+printf '\033]52;c;%s\007' "$encoded" > /dev/tty

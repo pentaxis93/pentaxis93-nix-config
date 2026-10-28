@@ -1,0 +1,26 @@
+# lf wrapper — file manager and shell walk together as one.
+# This wrapper makes cd-on-exit the default behavior for all lf invocations.
+# The `lc` alias reaches this same function; cd-on-exit has one definition.
+
+local tmp dir ret
+tmp=$(mktemp)
+
+local promptfmt='\033[38;2;0;0;0m lf\033[0m:\033[38;2;0;0;0m %w\033[0m\033[38;2;0;0;0m/%f\033[0m'
+
+if [ $# -gt 0 ]; then
+    command lf -last-dir-path="$tmp" -command "set promptfmt \"$promptfmt\"" "$@"
+else
+    command lf -last-dir-path="$tmp" -command "set promptfmt \"$promptfmt\""
+fi
+ret=$?
+
+if [ -f "$tmp" ]; then
+    dir=$(cat "$tmp")
+    rm -f "$tmp"
+    if [ -d "$dir" ] && [ "$dir" != "$(pwd)" ]; then
+        cd "$dir" || return 1
+    fi
+fi
+
+return $ret
+

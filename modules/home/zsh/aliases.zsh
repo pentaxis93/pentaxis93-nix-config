@@ -1,0 +1,10 @@
+alias h='hx'
+alias lg='lazygit'
+alias lc='lf'
+
+alias bwu='bw-unlock'
+alias bwl='bw-lock'
+alias bwc='bw-copy'
+alias bwg='bw-generate'
+alias bwlist='bw list items'
+alias bwh='bw-help'

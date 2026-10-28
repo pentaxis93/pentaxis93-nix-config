@@ -6,7 +6,10 @@ inputs:
   ...
 }:
 {
-  imports = [ (lib.modules.importApply ./terminal.nix inputs) ];
+  imports = [
+    (lib.modules.importApply ./terminal.nix inputs)
+    (lib.modules.importApply ./home.nix inputs)
+  ];
 
   options.pentaxis93.local = lib.mkOption {
     type = lib.types.str;

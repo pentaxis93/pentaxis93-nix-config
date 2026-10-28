@@ -36,6 +36,28 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("nix config show experimental-features | grep -qw flakes")
     babbie.succeed("test \"$(timedatectl show -p Timezone --value)\" = UTC")
 
+
+    # The operator's login shell and lingering user manager share the home environment.
+    babbie.wait_for_unit("home-manager-pentaxis93.service", timeout=60)
+    babbie.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
+    babbie.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
+    babbie.succeed("su - pentaxis93 -c 'ssh -G babbie' | grep -qx 'user pentaxis93'")
+    babbie.succeed("su - pentaxis93 -c 'ssh -G babbie' | grep -qx 'hostname babbie.tailee4ebe.ts.net'")
+    babbie.fail("su - pentaxis93 -c 'ssh -G babbie' | grep -q '^remotecommand'")
+    babbie.succeed("su - pentaxis93 -c 'ssh -G babbie-seat' | grep -qx 'remotecommand tmux new-session -A -s main'")
+    # OpenSSH 10 normalizes RequestTTY yes to true in -G output.
+    babbie.succeed("su - pentaxis93 -c 'ssh -G babbie-seat' | grep -Eqx 'requesttty (yes|true)'")
+    babbie.succeed("su - pentaxis93 -c 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    babbie.succeed("su - pentaxis93 -c 'test \"$EDITOR\" = hx && command -v \"$EDITOR\"'")
+    babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
+    babbie.succeed("su - pentaxis93 -c 'zsh -ic \"alias lg\"' | grep -q lazygit")
+    # The focused helper regression uses only a local bw stub, never a real vault.
+    babbie.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
+    # machinectl shell kept its PTY open after the remote command exited in this VM.
+    # su preserves command status and avoids terminal CRLF in the manager environment.
+    babbie.succeed("su - pentaxis93 -c 'XDG_RUNTIME_DIR=/run/user/1000 systemctl --user show-environment' | grep '^PATH=' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    babbie.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
+
     # The terminal environment, pinned harnesses and managed settings.
     tools = "rg fd fzf jq bat lsd zoxide tree curl git ssh rsync lazygit hx lf shellcheck weechat uv python3 gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex"
     babbie.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
@@ -53,6 +75,6 @@ pkgs.testers.runNixOSTest {
 
     # playwright-cli uses nixpkgs' Playwright browsers.
     # Task 7's home config will select the chromium channel.
-    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && PLAYWRIGHT_BROWSERS_PATH=$(cat /etc/pentaxis93/playwright-browsers) playwright-cli -s=vm-check open about:blank --browser=chromium'")
+    babbie.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && playwright-cli -s=vm-check open about:blank --browser=chromium'")
   '';
 }
