@@ -102,7 +102,7 @@ rad id update --title "Add the workstation delegates" \
 - [ ] **Step 6: Prove that the seed serves the repository over HTTPS**
 
 Run: `git ls-remote https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git refs/heads/main`
-Expected: the hash of Step 3's commit. Project 5's flake input depends on this URL form.
+Expected: the hash of Step 3's commit. weforge-infra's guest flake input depends on this URL form.
 
 - [ ] **Step 7: Open the home issue**
 
@@ -807,7 +807,7 @@ Expected: no output. Fixture lines in `checks/` are outside this grep.
 
 - [ ] **Step 2: Rewrite `README.md` whole**
 
-Write it for a reader who has never seen the repository. Cover what it declares, and the layout, in the rule's own words: `common` is what every host gets, and everything else is a module a host imports by name. Then how weforge-infra consumes `nixosModules.babbie`: the options table from the spec's "The interface to weforge-infra", with each option's meaning and no values. Then how to check: `tests/run`, its modes, and the three exports for a controller without Nix. Then what is deliberately not here: secrets, listen addresses, the guest's shell. Close with the December hosts in one sentence. Re-read `AGENTS.md` and make it agree.
+Write it for a reader who has never seen the repository. Cover what it declares, and the layout, in the rule's own words: `common` is what every host gets, and everything else is a module a host imports by name. Then how weforge-infra consumes `nixosModules.babbie`: the options table from the spec's "The interface to weforge-infra", with each option's meaning and no values. Then how to check: `tests/run`, its modes, and the three exports for a controller without Nix. Then what is deliberately not here: secrets, listen addresses, the guest's shell. Close with the hosts that join later in one sentence. Re-read `AGENTS.md` and make it agree.
 
 - [ ] **Step 3: Format, then run everything**
 
@@ -869,7 +869,7 @@ In the form weforge-infra's evidence takes: a heading, the plan and spec it belo
 - `<MERGED>`, with `tests/run`'s full output summary and the VM test's duration;
 - every decision this plan made beyond the spec: the importApply values for the "paths"; the login-zsh tmux start; the TEST-NET listen fixture; the Codex merge fallback; playwright-cli's version; fontconfig, if changed; `clang`, if changed;
 - the weforge-ecosystem patch and the retired branch;
-- what project 5 needs to know: the flake input `git+https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git?ref=main&rev=<MERGED>`; the six `pentaxis93.*` options and `pentaxis93.local`; that `nixosModules.babbie` imports `builder` itself; and that the module needs `radicle-node-1.10.3` permitted.
+- what weforge-infra needs for its guest design: the flake input `git+https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git?ref=main&rev=<MERGED>`; the six `pentaxis93.*` options and `pentaxis93.local`; that `nixosModules.babbie` imports `builder` itself; and that the module needs `radicle-node-1.10.3` permitted.
 
 - [ ] **Step 2: Commit, open the patch and ship**
 
@@ -883,6 +883,8 @@ Open the patch with `superpowers:finishing-a-development-branch` and merge it wi
 
 Check that all three parts are marked solved, that `tests/run` passed on `<MERGED>`, and that the evidence file is on `main`. Then `rad issue state 8f7db5c4d2a275ae621c63f2bbbefd33ad39f05d --solved`.
 
-- [ ] **Step 4: Rewrite the outline's status line and report**
+- [ ] **Step 4: Update the operator's own records and report**
 
-Rewrite node `bbdccf89-e441-4242-80c9-837189e7f1c6` (the item's status line under "Create the configuration repository with Babbie as its first host") to: "Done <date>: pentaxis93-nix-config `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s` at `<MERGED>`; evidence `docs/evidence/2026-10-babbie-host.md`. Project 5 pins it next." Follow the outline's branch "How we use this outline" for releasing the focus slot. Report to the operator: the RID, the seed request, `<MERGED>` and its input URL for project 5, and the decisions listed in the evidence.
+This step was the operator's own; the operator's own records were updated.
+
+Report to the operator: the RID, the seed request, `<MERGED>` and its input URL for weforge-infra's guest design, and the decisions listed in the evidence.

@@ -1,14 +1,14 @@
 # pentaxis93-nix-config and the `babbie` host module
 
-Project 4 of stage 0 of the CI epic, "Move babbie to Metal One": the public
-repository that declares the interior of every machine the operator owns,
-with `babbie` as its first host. Project 5's design (weforge-infra, branch
-`babbie-guest`, `docs/superpowers/specs/2026-10-24-babbie-guest-design.md`)
-declares the guest and records the whole shape of stage 0; its sections
+`pentaxis93-nix-config` is the public repository that declares the interior
+of every machine the operator owns, with `babbie` as its first host. The
+guest design in weforge-infra (branch `babbie-guest`,
+`docs/superpowers/specs/2026-10-24-babbie-guest-design.md`) declares the
+guest and records the whole shape of Babbie's rebuild; its sections
 "Accounts and state", "The identity and the node" and "Ground for drain and
 resume" are inputs this design owns from here. The handover brief of 28
-October 2026, under the item in the strategy outline, is this design's whole
-context from the conversation that preceded it.
+October 2026 is this design's whole context from the conversation that
+preceded it.
 
 This document is written in weforge-ecosystem because its home,
 `pentaxis93-nix-config`, does not exist yet. It moves to that repository with
@@ -16,29 +16,31 @@ its first commit, which this change makes, and this copy is then deleted.
 
 ## Intent
 
-Babbie is the operator's development machine and the home of the Radicle node
-that is a delegate of WeForge's repositories. It is being rebuilt as a NixOS
-guest of `metal-1` so that stage 1 can run CI on it. Project 5 declares the
-guest's shell: its grant, its volumes, its backup, its checks, its secrets.
-This project declares what is inside: the account, the home, the node, the
-seat the agents and the operator work from, the tools, the Nix daemon.
+Babbie is the operator's development machine and the home of the Radicle
+node that is a delegate of WeForge's repositories. It is being rebuilt as a
+NixOS guest of `metal-1` so that subsequent CI work can run on it.
+weforge-infra's guest design declares the guest's shell: its grant, its
+volumes, its backup, its checks, its secrets. This project declares what is
+inside: the account, the home, the node, the seat the agents and the
+operator work from, the tools, the Nix daemon.
 
 The interior is declared where the operator's machines are declared, in one
 public repository, because Babbie is one of three machines that must be the
-same machine to the operator. Oreb and Mani join in December, when they move
-to NixOS, with desktop environments on the same base. The operator's rule:
+same machine to the operator. Oreb and Mani join later, when they move to
+NixOS, with desktop environments on the same base. The operator's rule:
 Babbie is the same configuration minus a desktop; at the least the terminal
 environment is identical on all three.
 
-Two things changed in this design's brainstorm, both the operator's decisions
-on 28 October 2026, and both recorded in the strategy outline:
+Two things changed in this design's brainstorm, both the operator's
+decisions on 28 October 2026, and both recorded in the operator's own
+records:
 
 - **The new Babbie never runs chezmoi.** The decision of 27 October that
-  chezmoi stays through the rebuild, with Home Manager considered in
-  December, is replaced. chezmoi remains only to serve the old workstations
-  until they move to NixOS; the new Babbie's home is declared in Nix from the
-  first boot. Project 3 of stage 0, the dotfiles' NixOS profile, is
-  cancelled: it has no purpose.
+  chezmoi stays through the rebuild, with Home Manager considered when the
+  workstations join later, is replaced. chezmoi remains only to serve the
+  old workstations until they move to NixOS; the new Babbie's home is
+  declared in Nix from the first boot. The NixOS profile planned for
+  `pentaxis93-dotfiles` is cancelled: it has no purpose.
 - **The home is Home Manager, inside this flake**, as a NixOS module, so one
   declaration and one deploy carry the machine and the home.
 
@@ -66,17 +68,17 @@ Gazette's pattern.
    harnesses installed and pinned, worktrees and scratch where the Method
    expects them, rootless Podman.
 6. A Nix daemon that evaluates in the guest and builds on `metal-1`.
-7. A base that Oreb and Mani adopt in December by adding a host directory
-   and a desktop module, moving nothing already declared.
+7. A base that Oreb and Mani adopt later by adding a host directory and a
+   desktop module, moving nothing already declared.
 
 ## Non-goals
 
 - The guest's grant, volumes, datasets, backup, checks, tailnet enrollment,
-  secrets and cutover gate. Project 5 owns them; this design names what it
-  needs from them.
-- Drain and resume. Project 6, in this repository, after the cutover.
-- The desktop environments and the hosts `oreb` and `mani`. December; this
-  design keeps the split ready and declares nothing for them.
+  secrets and cutover gate. weforge-infra's guest design owns them; this
+  design names what it needs from them.
+- Drain and resume. A later change in this repository, after the cutover.
+- The desktop environments and the hosts `oreb` and `mani`. They join later;
+  this design keeps the split ready and declares nothing for them.
 - Switching Superpowers' worktree step off in the WeForge Method overlay. The
   Interim seat names it; it is a change to weforge-method, worked from there
   as its own change ([ADR 0003](../../adr/0003-one-home-repository-per-change.md)).
@@ -87,7 +89,7 @@ Gazette's pattern.
 - The reference library's originals on Babbie. The old Babbie reached them
   through an Orca mount, and Orca is gone; where Babbie's copy lives is a
   follow-up for pentaxis93-library, not this design.
-- The `src` cleanup and the canonical set (project 2).
+- The `src` cleanup and the canonical repository set.
 
 ## Anti-goals
 
@@ -110,9 +112,9 @@ Gazette's pattern.
 ## Constraints
 
 - **Public.** Every file in the repository is readable by anyone. Public SSH
-  keys, Radicle node IDs and tailnet DNS names are not secrets and may appear;
-  tailnet IP addresses, by the outline's constraint, may not, and listen
-  addresses therefore come from the consumer.
+  keys, Radicle node IDs and tailnet DNS names are not secrets and may
+  appear; tailnet IP addresses may not, and listen addresses therefore come
+  from the consumer.
 - **One nixpkgs.** weforge-infra makes this flake's `nixpkgs` follow its own
   (`nixos-26.05`), so one revision builds the host and every guest. The
   module takes `pkgs` from whatever system imports it and sets neither
@@ -125,12 +127,12 @@ Gazette's pattern.
   and all mutable state sit under `/var`. An overlay or container storage
   cannot have virtiofs as its upper layer: the Nix store overlay and
   Podman's rootless storage each need a local filesystem the guest provides,
-  which is project 5's to mount.
+  which weforge-infra's guest design mounts.
 - **A change to the interior restarts the guest.** weforge-infra builds the
-  guest into the host's closure and restarts a guest whose closure changed. No
-  unit flag keeps a session alive across such a deploy; project 6 does. The
-  tmux unit's flags protect only against switches inside the guest and cost
-  nothing.
+  guest into the host's closure and restarts a guest whose closure changed.
+  No unit flag keeps a session alive across such a deploy; the later
+  drain-and-resume work in this repository addresses that. The tmux unit's
+  flags protect only against switches inside the guest and cost nothing.
 - **`radicle-node` is marked insecure in nixpkgs** since September 2026.
   weforge-infra already permits `radicle-node-1.10.3`; the permit stays
   there, and the public flake's own `nixosConfigurations.babbie` carries the
@@ -139,8 +141,9 @@ Gazette's pattern.
   needs from outside is an option the test can set to a fixture.
 - **Pure evaluation must fetch the input** from `metal-1`, from the
   controller and from a workstation in recovery, without the tailnet or a
-  credential: the seed's HTTPS URL, as project 5 settled. In recovery the
-  input is overridden to the workstation's canonical checkout.
+  credential: the seed's HTTPS URL, as weforge-infra's guest design settled.
+  In recovery the input is overridden to the workstation's canonical
+  checkout.
 
 ## Approaches considered
 
@@ -154,21 +157,21 @@ the home with `useGlobalPkgs` and `useUserPackages`, so one nixpkgs serves
 both and the VM test sees the home. Home Manager has the modules this home
 needs, including `programs.codex` with a switch for the settings file the
 harness writes to itself; Claude Code's Nix-owned settings go through its
-own managed tier, as "The home" says. The workstations take
-the identical home in December. Trade-off: a second module system to learn
-and one more input, bound inside this flake so the consumer never sees it;
-the agent shortcuts and status line are ported from chezmoi templates into
+own managed tier, as "The home" says. The workstations take the identical
+home when they join later. Trade-off: a second module system to learn and
+one more input, bound inside this flake so the consumer never sees it; the
+agent shortcuts and status line are ported from chezmoi templates into
 declarations.
 
 **chezmoi over a Nix-declared package set**, the plan of 24 and 27 October.
 Nix declares the machine and the packages; chezmoi keeps carrying the rc
-files, as it does on the workstations today; Home Manager is considered in
-December. Trade-off: two declaration systems on one machine, a home that
-exists only after `chezmoi apply` has run, a VM test that cannot see the
-home, and the workstations' chezmoi templates carrying the private facts
-this repository keeps out. Rejected by the operator on 28 October: chezmoi
-was only ever a weak substitute for Nix, and the new Babbie should never run
-it.
+files, as it does on the workstations today; Home Manager is considered when
+the workstations join later. Trade-off: two declaration systems on one
+machine, a home that exists only after `chezmoi apply` has run, a VM test
+that cannot see the home, and the workstations' chezmoi templates carrying
+the private facts this repository keeps out. Rejected by the operator on 28
+October: chezmoi was only ever a weak substitute for Nix, and the new Babbie
+should never run it.
 
 **NixOS only, no Home Manager.** System-wide `programs.zsh`,
 `environment.etc."tmux.conf"`, `environment.systemPackages`, per-user files
@@ -181,10 +184,10 @@ Within the chosen approach, three narrower choices were put to the operator
 and decided:
 
 - **Layout.** `hosts/` and `modules/` from day one and nothing more, over a
-  flat two-file repository refactored in December, and over a full starter
-  skeleton with `lib/mkHost`, `pkgs/`, `overlays/` and option-gated roles.
-  Two more hosts are scheduled and the module boundary is required now, so
-  the split is already paid for; the machinery is not.
+  flat two-file repository refactored when the workstations join later, and
+  over a full starter skeleton with `lib/mkHost`, `pkgs/`, `overlays/` and
+  option-gated roles. Two more hosts are scheduled and the module boundary
+  is required now, so the split is already paid for; the machinery is not.
 - **The node.** A user unit of `pentaxis93` with `config.json` rendered from
   Nix, over a system unit with `User=` (Gazette's pattern, which would need
   `RAD_HOME` set by hand and carries nothing to the workstations) and over a
@@ -235,8 +238,7 @@ No `lib/`, `pkgs/`, `overlays/` or `mkHost` until a third host makes the
 `nixosConfigurations` block repetitive. `hosts/babbie/default.nix` is an
 import list plus Babbie's own facts; `modules/common.nix` is what every host
 gets, the one hard rule of the layout: what is not common is a module a host
-imports by name. `modules/desktop.nix` and `hosts/{oreb,mani}` arrive in
-December.
+imports by name. `modules/desktop.nix` and `hosts/{oreb,mani}` arrive later.
 
 Inputs: `nixpkgs` at `nixos-26.05`; `home-manager` at `release-26.05`,
 following `nixpkgs`; `llm-agents` at `github:numtide/llm-agents.nix`, not
@@ -282,30 +284,32 @@ under `pentaxis93.*` with no default:
 The compute pool is the other half of this interface, and it runs the other
 way: the brief's decision that the pool takes every cargo run means the
 deployed Babbie is a pool client, and the client is weforge-infra's
-`compute-client` mixin, whose package is private. weforge-infra's thin module
-imports that mixin beside `nixosModules.babbie`; this module carries no
-`cargo`, `rustc` or `rustup`, which the mixin asserts against, and the
-workstations' local toolchains are December's question. Which key the client
-uses on Babbie, the operator's own in the home or one minted into the guest's
-sops file, is project 5's choice.
+`compute-client` mixin, whose package is private. weforge-infra's thin
+module imports that mixin beside `nixosModules.babbie`; this module carries
+no `cargo`, `rustc` or `rustup`, which the mixin asserts against, and the
+workstations' local toolchains are a question for when they join later.
+Which key the client uses on Babbie, the operator's own in the home or one
+minted into the guest's sops file, is a choice for weforge-infra's guest
+design.
 
 Everything else has a value here. Where a value is a sensible default a host
 may override, it is `lib.mkDefault`. weforge-infra's thin guest module
 imports `inputs.pentaxis93-nix-config.nixosModules.babbie`, sets these
 options, and composes the guest with its own mixins (backup paths, the
 healthy check's conditions, the tailnet exposure without enrollment, the
-volumes) as project 5 describes. The insecure permit for `radicle-node`
-lives in weforge-infra's `nixpkgs.config`, where it already is, and in this
-flake's own `nixosConfigurations.babbie`.
+volumes) as weforge-infra's guest design describes. The insecure permit for
+`radicle-node` lives in weforge-infra's `nixpkgs.config`, where it already
+is, and in this flake's own `nixosConfigurations.babbie`.
 
 ### The account
 
-`users.users.pentaxis93`: a normal user with `uid = 1000` fixed, so ownership
-on the virtiofs home and in the backup never drifts between generations;
-home `/var/home/pentaxis93`, shell zsh, groups `wheel` and `kvm`, `linger =
-true`, the operator's public SSH keys from Mani and Oreb as authorized keys. `security.sudo.wheelNeedsPassword =
-false`: the account has no password, since nothing reaches the machine but a
-key, and the guest is the isolation boundary project 5 settled. (My call; the
+`users.users.pentaxis93`: a normal user with `uid = 1000` fixed, so
+ownership on the virtiofs home and in the backup never drifts between
+generations; home `/var/home/pentaxis93`, shell zsh, groups `wheel` and
+`kvm`, `linger = true`, the operator's public SSH keys from Mani and Oreb as
+authorized keys. `security.sudo.wheelNeedsPassword = false`: the account has
+no password, since nothing reaches the machine but a key, and the guest is
+the isolation boundary weforge-infra's guest design settled. (My call; the
 alternative is a hashed password delivered by the consumer as a secret.)
 `users.mutableUsers = false` comes from weforge-infra's base mixin on the
 deployed Babbie and is set here too, so the public configuration stands on
@@ -345,8 +349,8 @@ from `pentaxis93-dotfiles`:
 | `.claude/statusline-command.sh`, `.claude/settings.json` (merged by `modify_`) | The script as a `home.file`; every Nix-owned Claude Code setting (`statusLine`, `env`, `extraKnownMarketplaces`, `enabledPlugins`, the worktree hooks) in `/etc/claude-code/managed-settings.d/`, which Claude Code reads above every other file and never writes. `~/.claude/settings.json`, `~/.claude.json` and the per-project local files stay ordinary writable files in the home, so "don't ask again" and `/config` keep working; nothing in the home is a store symlink the harness would try to write |
 | Codex configuration | `programs.codex.settings` with `mutableSettings` on, or, if `release-26.05` lacks the module, `home.packages` and an activation script that merges the declared keys into the writable file |
 | `.playwright/cli.config.json` | `home.file` |
-| `.config/systemd/user/radicle-node.service` (workstations) | `modules/radicle.nix`, below; the chezmoi unit retires on the workstations in December |
-| `.config/weforge/workspace.toml` (written by the old Babbie's refresh) | `xdg.configFile`, naming `scratch = "/var/mnt/scratch"` and `worktrees = "/var/mnt/worktrees"`, project 5's two bounded datasets, so WeForge Method's route places work on them; `hosts/babbie` owns both mount points to the account by tmpfiles rules, since a virtiofs root arrives owned by root |
+| `.config/systemd/user/radicle-node.service` (workstations) | `modules/radicle.nix`, below; the chezmoi unit retires when the workstations join later |
+| `.config/weforge/workspace.toml` (written by the old Babbie's refresh) | `xdg.configFile`, naming `scratch = "/var/mnt/scratch"` and `worktrees = "/var/mnt/worktrees"`, the two bounded datasets in weforge-infra's guest design, so WeForge Method's route places work on them; `hosts/babbie` owns both mount points to the account by tmpfiles rules, since a virtiofs root arrives owned by root |
 | `converge-packages.sh`, `install-bw.sh`, `install-bws.sh`, `converge-fcos-tailscale`, the herdr configuration, the `dev` toolbox function | Dropped: packages are Nix's; herdr and the toolbox are gone |
 
 The harnesses' settings files are the one place Home Manager's read-only
@@ -364,7 +368,7 @@ apply, the behaviour the chezmoi `modify_` script gives today.
 
 Secrets the home holds today, the Bitwarden token file and the operator key
 the controller uses, are not declared; they are state on the volume, placed
-by the operator at the gate's step 4 as project 5 says.
+by the operator at the gate's step 4 in weforge-infra's guest design.
 
 ### The terminal environment
 
@@ -384,14 +388,14 @@ entries that are not desktop. Packages go in `environment.systemPackages`
 rather than the user's profile so that root's shell and system units see the
 same tools; for a one-user machine the difference is small. (My call.)
 
-`programs.nix-ld` is on, with the usual runtime libraries, as project 5's
-design asked. The harnesses no longer need it, but the home still runs
-downloaded, glibc-linked binaries: Playwright's own Chromium, the Pythons
-`uv` manages, npm and bun native modules. Where nixpkgs has the Nix-native
-form, the builder prefers it (`playwright-driver.browsers` with
-`PLAYWRIGHT_BROWSERS_PATH` at a version matching `playwright-cli`); `nix-ld`
-is the floor under the rest. It is pinned like everything else and needs no
-undoing later. (My call.)
+`programs.nix-ld` is on, with the usual runtime libraries, as
+weforge-infra's guest design asked. The harnesses no longer need it, but the
+home still runs downloaded, glibc-linked binaries: Playwright's own
+Chromium, the Pythons `uv` manages, npm and bun native modules. Where
+nixpkgs has the Nix-native form, the builder prefers it
+(`playwright-driver.browsers` with `PLAYWRIGHT_BROWSERS_PATH` at a version
+matching `playwright-cli`); `nix-ld` is the floor under the rest. It is
+pinned like everything else and needs no undoing later. (My call.)
 
 The harnesses come from `llm-agents.packages.x86_64-linux.claude-code` and
 `.codex`, in this module, with numtide's cache and key in
@@ -450,14 +454,14 @@ public key at evaluation time; it is a seed node's module.
 - `RAD_PASSPHRASE` is empty: the key has no passphrase, checked 24 October.
 
 The seeding allowlist is state, not configuration: the gate seeds the
-canonical set after the node starts, as project 5 says. Only `keys/radicle`
-and `keys/radicle.pub` cross from the old machine, by the operator's hand,
-at the gate's step 7.
+canonical set after the node starts, as weforge-infra's guest design says.
+Only `keys/radicle` and `keys/radicle.pub` cross from the old machine, by
+the operator's hand, at the gate's step 7.
 
-On the workstations in December the same module replaces the chezmoi unit and
-template; their `listen` is set in their host files, since a workstation's
-host file naming its own tailnet IP is the constraint's concern as much as
-Babbie's and is left to that design.
+When the workstations join later, the same module replaces the chezmoi unit
+and template; their `listen` is set in their host files, since a
+workstation's host file naming its own tailnet IP is the constraint's
+concern as much as Babbie's and is left to that design.
 
 ### The seat
 
@@ -485,22 +489,22 @@ to the `main` session, and Remote Control, which the harness runs from inside
 the tmux server. Sessions are dispatched by the harness's supervisor and
 appear in Agent View; nothing of that is configuration.
 
-Worktrees and scratch: project 5 mounts `/var/mnt/worktrees` and
-`/var/mnt/scratch` as two bounded datasets, each with its own quota;
-`workspace.toml` in the home names them, so the Method's route and every
-skill that honours it place work there, and `hosts/babbie` gives both mount
-points to the account by tmpfiles rules. The harness's own worktrees go to
-the same place: left alone, `claude --worktree` and background isolation
-create trees at `<repository>/.claude/worktrees/<name>`, which on Babbie is
-inside `~/src` on the backed-up, unbounded home. Claude Code's
-`WorktreeCreate` and `WorktreeRemove` hooks replace that default: a command
-hook that creates `/var/mnt/worktrees/<repository>/<name>` with `git
-worktree add` and prints the path, and one that removes it. They are
-declared in the managed settings file with the other Nix-owned Claude Code
-settings, since the location is the machine's, not a preference. What
-remains for weforge-method is the overlay change the Interim seat names:
-Superpowers' own worktree step switched off, so the harness alone creates
-trees.
+Worktrees and scratch: weforge-infra's guest design mounts
+`/var/mnt/worktrees` and `/var/mnt/scratch` as two bounded datasets, each
+with its own quota; `workspace.toml` in the home names them, so the Method's
+route and every skill that honours it place work there, and `hosts/babbie`
+gives both mount points to the account by tmpfiles rules. The harness's own
+worktrees go to the same place: left alone, `claude --worktree` and
+background isolation create trees at
+`<repository>/.claude/worktrees/<name>`, which on Babbie is inside `~/src`
+on the backed-up, unbounded home. Claude Code's `WorktreeCreate` and
+`WorktreeRemove` hooks replace that default: a command hook that creates
+`/var/mnt/worktrees/<repository>/<name>` with `git worktree add` and prints
+the path, and one that removes it. They are declared in the managed settings
+file with the other Nix-owned Claude Code settings, since the location is
+the machine's, not a preference. What remains for weforge-method is the
+overlay change the Interim seat names: Superpowers' own worktree step
+switched off, so the harness alone creates trees.
 
 ### Podman
 
@@ -515,11 +519,12 @@ account, since the mount arrives owned by root.
 
 `pentaxis93.local` is one filesystem for every writable upper layer the
 guest needs and virtiofs cannot carry: Podman's storage, the Nix daemon's
-build directory below, and in stage 1 the CI broker's and Ambient's VM
-state, which need the same thing. One option and one volume rather than one
-per consumer, so project 5 adds one block volume to the guest, beside the
-store overlay's, and stage 1 adds none. (Raised by the research and the
-operator's review; the volume and its size are project 5's.)
+build directory below, and later the CI broker's and Ambient's VM state,
+which need the same thing. One option and one volume rather than one per
+consumer, so weforge-infra's guest design adds one block volume to the
+guest, beside the store overlay's, and the subsequent CI work adds none.
+(Raised by the research and the operator's review; weforge-infra's guest
+design owns the volume and its size.)
 
 ### The Nix daemon and the builder
 
@@ -541,11 +546,11 @@ operator's review; the volume and its size are project 5's.)
   `supportedFeatures = [ "nixos-test" "big-parallel" "kvm" ]`, protocol
   `ssh-ng`.
 - The writable store overlay itself (`microvm.writableStoreOverlay` and its
-  volume) is project 5's declaration; this module assumes `/nix/store` is
-  writable. The overlay's known limit, that the Nix database forgets
-  what the overlay holds across a reboot so remote-built outputs become
-  unreferenced, is why project 5 collects it weekly; this module adds
-  nothing to that.
+  volume) is declared in weforge-infra's guest design; this module assumes
+  `/nix/store` is writable. The overlay's known limit, that the Nix database
+  forgets what the overlay holds across a reboot so remote-built outputs
+  become unreferenced, is why weforge-infra's guest design collects it
+  weekly; this module adds nothing to that.
 - `nix.gc.automatic` and `auto-optimise-store` stay off, as the base mixin
   has them; a guest over a shared store must not collect on its own.
 - numtide's cache, for the harnesses, as in "The terminal environment".
@@ -567,24 +572,24 @@ lines. (My call.)
 
 ### Later hosts
 
-Oreb and Mani join in December by adding `hosts/oreb` and `hosts/mani`, each
-importing `common` and a new `modules/desktop.nix`, and `nixosConfigurations`
-entries. Shared from day one, by being in `common` or imported by it:
-`terminal`, `home`, `radicle`, `tmux`, `podman`. Babbie's alone, imported by
-`hosts/babbie`: `server`, `builder`. What December decides: the desktop
-modules, the workstations' node addresses, whether they build on `metal-1`,
-and the retirement of `pentaxis93-dotfiles`.
+Oreb and Mani join later by adding `hosts/oreb` and `hosts/mani`, each
+importing `common` and a new `modules/desktop.nix`, and
+`nixosConfigurations` entries. Shared from day one, by being in `common` or
+imported by it: `terminal`, `home`, `radicle`, `tmux`, `podman`. Babbie's
+alone, imported by `hosts/babbie`: `server`, `builder`. Decisions for when
+they join: the desktop modules, the workstations' node addresses, whether
+they build on `metal-1`, and the retirement of `pentaxis93-dotfiles`.
 
 ### What lands where
 
 | Where | What |
 |---|---|
 | `pentaxis93-nix-config` (created) | Everything above; this document, moved; `AGENTS.md` with the member pointer; `.weforge/method.toml`; `tests/run` running the flake's checks |
-| weforge-infra (project 5's plan) | The flake input at the seed's HTTPS URL, following `nixpkgs`; the thin guest module importing `nixosModules.babbie` and the `compute-client` mixin, and setting the `pentaxis93.*` options; the builder key in the guest's sops file and its public half on `admin`; the pool client's key; the one local volume behind `pentaxis93.local`; the placeholder module replaced |
+| weforge-infra (the guest plan) | The flake input at the seed's HTTPS URL, following `nixpkgs`; the thin guest module importing `nixosModules.babbie` and the `compute-client` mixin, and setting the `pentaxis93.*` options; the builder key in the guest's sops file and its public half on `admin`; the pool client's key; the one local volume behind `pentaxis93.local`; the placeholder module replaced |
 | weforge-method (its own change) | Superpowers' worktree step switched off in the overlay, as the Interim seat names; the harness's worktree hooks are this change's, in the managed settings |
-| pentaxis93-dotfiles | Nothing in this change. Project 3 is cancelled; the workstations keep their chezmoi until December; the `babbie` SSH alias there changes to the new account when the gate closes (a line in project 5's gate) |
+| pentaxis93-dotfiles | Nothing in this change. The NixOS profile is cancelled; the workstations keep their chezmoi until they join later; the `babbie` SSH alias there changes to the new account when the gate in weforge-infra's guest design closes |
 | weforge-ecosystem | The member row; this document until it moves |
-| The strategy outline | The item's first line confirms the home; the chezmoi decision rewritten; project 3 cancelled; the status line; the local volume, the pool client's key and the SSH alias noted under project 5 |
+| The operator's own records | Updated to reflect this design. |
 
 ### This project's home
 
@@ -616,9 +621,9 @@ checkout as soon as the first commit is made.
   reports `max-jobs = 0`, `trusted-users` and the fixture builder entry, and
   `/etc/nix/machines` names `builder.invalid`. Fixture keys follow nixpkgs'
   `tests/ssh-keys.nix` convention.
-- weforge-infra's VM test (project 5) imports the module from the pinned
-  input and repeats the node and account checks in the guest's shape.
-- Live acceptance is project 5's gate.
+- weforge-infra's guest VM test imports the module from the pinned input and
+  repeats the node and account checks in the guest's shape.
+- Live acceptance is the gate in weforge-infra's guest design.
 
 ## What is left to the builder
 
@@ -647,23 +652,24 @@ where each came from.
 - **A local Rust toolchain or a pool client?** Answered by the brief's
   decisions: the pool takes every cargo run. The deployed Babbie imports
   weforge-infra's `compute-client` mixin; this module carries no Rust
-  toolchain; the pool key is project 5's choice; the workstations are
-  December's. ("The interface to weforge-infra", "The terminal environment".)
+  toolchain; the pool key is a choice for weforge-infra's guest design; the
+  workstations' choice waits until they join later. ("The interface to
+  weforge-infra", "The terminal environment".)
 - **The governance launcher and SkillKit.** The operator's decision: dropped,
   nothing of that layer crosses over; `cl` and `cx` call the harnesses
   directly. ("The home".)
-- **`nix-ld`.** My call: on, as project 5 asked, as the floor under
-  downloaded binaries the home still runs; Nix-native forms preferred where
-  they exist. ("The terminal environment".)
-- **Scratch and worktrees.** Answered by project 5's design, which the draft
-  misread: two datasets, `/var/mnt/worktrees` and `/var/mnt/scratch`, named
-  as such in `workspace.toml`; the host module owns the mount points. ("The
-  home", "The seat".)
+- **`nix-ld`.** My call: on, as weforge-infra's guest design asked, as the
+  floor under downloaded binaries the home still runs; Nix-native forms
+  preferred where they exist. ("The terminal environment".)
+- **Scratch and worktrees.** Answered by weforge-infra's guest design, which
+  the draft misread: two datasets, `/var/mnt/worktrees` and
+  `/var/mnt/scratch`, named as such in `workspace.toml`; the host module
+  owns the mount points. ("The home", "The seat".)
 
 The operator's own review, after approval on 28 October 2026, brought eight
-upgrades against the outline's cutover, drain-and-resume and research
-branches; all eight are folded in above, after the facts they rest on were
-checked against Claude Code's hooks and settings documentation.
+upgrades concerning cutover, drain and resume, and research; all eight are
+folded in above, after the facts they rest on were checked against Claude
+Code's hooks and settings documentation.
 
 - `OOMPolicy = continue` on the tmux unit, so one process killed by the
   kernel does not stop every session. ("The seat".)
@@ -687,9 +693,9 @@ checked against Claude Code's hooks and settings documentation.
   overlay. ("The Nix daemon and the builder", "Podman", "The terminal
   environment", "Verification".)
 - One local filesystem, `pentaxis93.local`, for every non-virtiofs upper
-  layer, replacing the Podman-only option, so project 5 adds one volume and
-  stage 1 adds none. ("The interface to weforge-infra", "Podman", "The Nix
-  daemon and the builder".)
+  layer, replacing the Podman-only option, so weforge-infra's guest design
+  adds one volume and the subsequent CI work adds none. ("The interface to
+  weforge-infra", "Podman", "The Nix daemon and the builder".)
 
 ## Library
 
