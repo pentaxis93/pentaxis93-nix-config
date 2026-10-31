@@ -15,7 +15,7 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server` and `builder` itself.
+Babbie imports `common`, `server`, `builder` and `beads` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -27,10 +27,37 @@ Babbie imports `common`, `server` and `builder` itself.
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
+| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, hub, mirror timers and session hooks |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
-`podman`, so hosts receive those together. The
+`podman`, so hosts receive those together.
+
+`beads` holds WeForge's planning store, one public Beads store for the
+ecosystem kept in a dedicated checkout of weforge-commons, as weforge-commons
+ADR 0012 decides. It pins `bd` 1.3.2 and Dolt 2.6.2 to their release builds,
+because every machine that syncs the store must run the same pair. It runs a
+Dolt server on the checkout's `.beads/dolt`, keeps a bare hub that Mani and
+Oreb sync through over ssh, and runs weforge-commons'
+`scripts/mirror_beads.py` on two user timers: `sync` every 10 minutes, which
+also mirrors the store's history onto Radicle, and `export` hourly. Every
+session starts with `bd prime`'s view of the work and names itself in the
+store: Claude Code through a `SessionStart` hook, Codex through `/etc/zshenv`,
+and Codex's own Beads hooks are merged into `~/.codex/hooks.json`, where
+Codex runs them once the operator has trusted them in an interactive session;
+a new `bd` store path asks for that trust again.
+
+The checkout is cloned and the store bootstrapped by hand, once, at the
+cutover. The hub is
+`git+ssh://pentaxis93@babbie.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
+Every machine reads the hub's address from `sync.remote` in weforge-commons'
+tracked `.beads/config.yaml`, so the cutover commits that address there by
+patch, and Babbie, which syncs through the same address, needs its own key
+authorized for the account. Dolt commits under the identity in
+`~/.dolt/config_global.json`, which the cutover sets with
+`dolt config --global --add user.name` and `user.email`. The Dolt server
+listens on port 3307, which `BEADS_DOLT_SERVER_PORT` names to every session.
+The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
 explains the architecture and its decisions.
 
@@ -105,14 +132,15 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports five checks under `checks.x86_64-linux`:
+The flake exports six checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
 | `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers and builder configuration with fixtures |
 | `agent-scripts` | Agent shortcuts and Claude Code status line behavior, plus status line shell linting |
-| `codex-settings` | Merging declared settings into a writable Codex configuration |
+| `beads-pins` | The pinned `bd` and Dolt builds report their versions |
+| `codex-settings` | Merging declared settings and the planning store's hooks into a writable Codex configuration |
 | `worktree-hooks` | Worktree creation and removal hooks |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a

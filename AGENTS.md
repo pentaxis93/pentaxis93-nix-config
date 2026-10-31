@@ -12,15 +12,15 @@ Repository: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`, fetched publicly from
 https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git.
 
 `nixosModules.babbie` and `nixosModules.common` are `lib.modules.importApply`
-values carrying this flake's inputs. Babbie imports `common`, `server` and
-`builder` itself. Modules use the consumer's packages and set no
+values carrying this flake's inputs. Babbie imports `common`, `server`,
+`builder` and `beads` itself. Modules use the consumer's packages and set no
 `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options;
 they import no sops-nix or microvm.nix modules. The consumer permits
 `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its own
 `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
-`codex-settings`, `worktree-hooks` and Nix formatting. `tests/run --quick`
+`beads-pins`, `codex-settings`, `worktree-hooks` and Nix formatting. `tests/run --quick`
 skips the VM; `tests/run --check NAME...` runs selected checks only.
 
 The checks build on whatever Nix the machine has. On a controller without Nix,

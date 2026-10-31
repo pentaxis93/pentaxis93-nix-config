@@ -5,6 +5,7 @@ inputs:
     (lib.modules.importApply ../../modules/common.nix inputs)
     ../../modules/server.nix
     ../../modules/builder.nix
+    ../../modules/beads.nix
   ];
 
   pentaxis93.workspace = {

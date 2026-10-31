@@ -106,6 +106,19 @@
                 shellcheck ${./modules/home/claude/statusline-command.sh}
                 touch "$out"
               '';
+          beads-pins =
+            let
+              beads = pkgs.callPackage ./modules/beads/packages.nix { };
+            in
+            pkgs.runCommand "beads-pins" { } ''
+              export HOME="$TMPDIR/home"
+              mkdir -p "$HOME"
+              bd=$(${beads.bd}/bin/bd version)
+              dolt=$(${beads.dolt}/bin/dolt version)
+              [[ "$bd" == "bd version 1.3.2 "* ]] || { echo "bd reports: $bd"; exit 1; }
+              [[ "$dolt" == "dolt version 2.6.2"* ]] || { echo "dolt reports: $dolt"; exit 1; }
+              touch "$out"
+            '';
           codex-settings =
             pkgs.runCommand "codex-settings"
               {
