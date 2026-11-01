@@ -1,0 +1,68 @@
+# Gas City on Babbie (the gascity-pilot change): the pinned gc, the tools its
+# sessions need, and the machine-wide supervisor as an operator-managed user
+# unit. The two GC_SUPERVISOR_SYSTEMD_* variables are upstream's delegation
+# contract: gc start and gc supervisor start drive this unit, and
+# gc supervisor install refuses to write a unit of its own.
+{ pkgs, ... }:
+let
+  inherit (pkgs.callPackage ./gascity/packages.nix { }) gc;
+in
+{
+  # gc requires tmux, jq, git, flock (util-linux), pgrep (procps) and lsof.
+  # tmux, jq and git come with the terminal environment; the rest are listed
+  # here as gc's requirements, though NixOS already carries procps and
+  # util-linux.
+  environment.systemPackages = [
+    gc
+    pkgs.lsof
+    pkgs.procps
+    pkgs.util-linux
+  ];
+
+  environment.variables = {
+    GC_SUPERVISOR_SYSTEMD_UNIT = "gascity.service";
+    GC_SUPERVISOR_SYSTEMD_SCOPE = "user";
+  };
+
+  # Not gascity-supervisor: gc treats a unit of that name, or of its
+  # gascity-supervisor-* prefix, as its own, and gc supervisor uninstall
+  # would stop it destructively.
+  systemd.user.services.gascity = {
+    description = "Gas City's machine-wide supervisor";
+    unitConfig.ConditionUser = "pentaxis93";
+    wantedBy = [ "default.target" ];
+    # The city's agent sessions run under the supervisor; a deploy that
+    # changes the unit must not take them down with it.
+    restartIfChanged = false;
+    stopIfChanged = false;
+    serviceConfig = {
+      # NixOS sets Environment=PATH on every unit, hiding environment.d's PATH.
+      # Login zsh gives the supervisor, and the agent sessions it starts, the
+      # SSH login environment: ~/.local/bin, the harnesses and Home Manager's
+      # session variables. The planning store's variables from that
+      # environment are dropped: gc gives each rig's sessions their scope, and
+      # the store's external-server settings would otherwise reach every
+      # session and outlive a deploy that moves the store (restartIfChanged).
+      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT ${gc}/bin/gc supervisor run'";
+      KillMode = "process";
+      # The kernel killing one agent for memory leaves the supervisor up.
+      OOMPolicy = "continue";
+      Restart = "on-failure";
+      RestartSec = "5s";
+      # A duplicate supervisor that loses the API port exits 3; restarting it
+      # would loop forever. gc's own unit sets the same.
+      RestartPreventExitStatus = "3";
+      StandardOutput = "journal";
+      StandardError = "journal";
+      Environment = [
+        # The journal already keeps the supervisor's output.
+        "GC_SUPERVISOR_LOG_TEE=0"
+        # On SIGTERM gc drains every session unless told to preserve them;
+        # with KillMode=process the tmux servers outlive a stop or restart,
+        # and the supervisor re-adopts them when it starts. gc's own unit
+        # sets both.
+        "GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1"
+      ];
+    };
+  };
+}

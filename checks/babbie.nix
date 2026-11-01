@@ -165,6 +165,36 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
     assert babbie.succeed(as_user("tmux display -p '#{pid}'")).strip() == tmux_pid
 
+    # Gas City: the pinned binary, its tools, the supervisor and the layout.
+    babbie.succeed("su - pentaxis93 -c 'gc version' | grep -qx 1.5.1")
+    babbie.succeed("su - pentaxis93 -c 'for t in gc tmux jq git flock pgrep lsof bd dolt; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    babbie.succeed("su - pentaxis93 -c 'test \"$GC_SUPERVISOR_SYSTEMD_UNIT\" = gascity.service && test \"$GC_SUPERVISOR_SYSTEMD_SCOPE\" = user'")
+    babbie.wait_until_succeeds(as_user("systemctl --user is-active gascity"), timeout=60)
+    babbie.succeed(as_user("gc supervisor status"))
+    # A deploy must not take the city's sessions down with the unit.
+    babbie.succeed(as_user("systemctl --user cat gascity") + " | grep -qx X-RestartIfChanged=false")
+    babbie.succeed(as_user("systemctl --user show gascity -p KillMode") + " | grep -qx KillMode=process")
+    babbie.succeed(as_user("systemctl --user show gascity -p Restart") + " | grep -qx Restart=on-failure")
+    # One agent's OOM kill leaves the supervisor up, and a duplicate supervisor
+    # that loses the API port (gc's exit code 3) is not restarted in a loop.
+    babbie.succeed(as_user("systemctl --user show gascity -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
+    babbie.succeed(as_user("systemctl --user show gascity -p RestartPreventExitStatus") + " | grep -qx RestartPreventExitStatus=3")
+    # gc keeps the city's runtime state private; boot does not widen it.
+    babbie.succeed("test \"$(stat -c %a /var/home/pentaxis93/cities/weforge/.gc)\" = 700")
+    # gc drains every session on SIGTERM unless told to preserve them.
+    babbie.succeed(as_user("systemctl --user show gascity -p Environment") + " | grep -q 'GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1'")
+    # The supervisor and its sessions take their store from gc, not from the
+    # login environment's settings for the planning store.
+    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); test \"$pid\" -gt 0 && tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_SUPERVISOR_LOG_TEE=0$' && ! tr '\\0' '\\n' < /proc/$pid/environ | grep -Eq '^BEADS_(DIR|DOLT_SERVER_MODE|DOLT_SERVER_PORT)='")
+    # The login environment does carry them, and the supervisor keeps its PATH.
+    babbie.succeed("su - pentaxis93 -c 'test -n \"$BEADS_DIR\" && test -n \"$BEADS_DOLT_SERVER_PORT\"'")
+    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -qx /run/current-system/sw/bin")
+    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/weforge"]:
+        babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
+    babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/weforge")
+    # Unattended agents run in the unrestricted mode; no managed file forbids it.
+    babbie.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
+
     # Rootless Podman runs containers with its storage on the local volume.
     babbie.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
     babbie.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")

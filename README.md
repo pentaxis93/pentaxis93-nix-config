@@ -3,8 +3,9 @@
 This public repository declares the NixOS environment of the operator's
 machines: the `pentaxis93` account, its terminal tools and Home Manager
 configuration, a Radicle node, a persistent tmux seat and rootless Podman.
-Its first host, Babbie, is a development guest on `metal-1`; weforge-infra
-imports the host module and supplies the infrastructure around it.
+Its first host, Babbie, is a development guest on `metal-1` that also holds
+WeForge's planning store and runs Gas City; weforge-infra imports the host
+module and supplies the infrastructure around it.
 
 The Radicle repository ID is `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`. Its
 [public seed](https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git)
@@ -15,11 +16,11 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server`, `builder` and `beads` itself.
+Babbie imports `common`, `server`, `builder`, `beads` and `gascity` itself.
 
 | Path | Responsibility |
 | --- | --- |
-| `hosts/babbie/default.nix` | Babbie's imports, host name, state version and workspace locations |
+| `hosts/babbie/default.nix` | Babbie's imports, host name, state version, workspace locations and Gas City's directory layout |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
 | `modules/terminal.nix` | Terminal packages, pinned agent harnesses and managed Claude Code settings |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts and writable Codex settings |
@@ -28,6 +29,7 @@ Babbie imports `common`, `server`, `builder` and `beads` itself.
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, hub, mirror timers and session hooks |
+| `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
@@ -60,6 +62,40 @@ listens on port 3307, which `BEADS_DOLT_SERVER_PORT` names to every session.
 The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
 explains the architecture and its decisions.
+
+`gascity` prepares Babbie for Gas City, which runs agent sessions for
+WeForge's city during weforge-commons' `gascity-pilot` change. It pins `gc`
+1.5.1 to the release build, since Gas City is not in nixpkgs, and declares the
+tools gc requires beside it: tmux, jq, git, `flock`, `pgrep` and `lsof`. gc's
+machine-wide supervisor runs as the account's user unit `gascity`, whose log
+is in `journalctl --user -u gascity`. The unit is not named
+`gascity-supervisor`, because gc treats a unit of that name as one it
+installed and would stop it destructively in `gc supervisor uninstall`. `GC_SUPERVISOR_SYSTEMD_UNIT` and
+`GC_SUPERVISOR_SYSTEMD_SCOPE` hand its lifecycle to that unit, so `gc start`
+and `gc supervisor start` drive it and `gc supervisor install` writes no unit
+of its own. The city's agents run as tmux sessions under the supervisor, and
+the unit is set up to keep them through its own lifecycle:
+
+- A deploy that changes the unit neither restarts nor stops it. A new `gc`
+  takes effect at the unit's next restart, which keeps the sessions as the
+  next point describes.
+- A stop or restart signals only the supervisor's own process, and
+  `GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1` tells gc not to drain the
+  sessions itself. The tmux sessions outlive the stop, and the supervisor
+  adopts them again when it starts.
+- An agent killed for memory leaves the supervisor running. A second
+  supervisor that cannot take gc's API port exits with code 3 and is not
+  restarted.
+
+The supervisor starts through a login zsh, like the tmux seat, so that its
+sessions find `~/.local/bin` and the harnesses. It starts without the planning
+store's `BEADS_*` variables: gc names each session's store itself, and the
+store's external-server settings would otherwise reach every session. Babbie's
+host module lays out the pilot's directories: cities under `~/cities`,
+checkouts flat under `~/src`, and the weforge city's `.gc/worktrees`, gc's
+fixed worktree path, as a link to `/var/mnt/worktrees/weforge`, which keeps the
+city's worktrees on the bounded worktrees dataset. gc creates the city itself
+in `~/cities/weforge` when the operator runs `gc init` there.
 
 ## Consumption by weforge-infra
 
