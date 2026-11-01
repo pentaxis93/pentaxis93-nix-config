@@ -132,7 +132,7 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports six checks under `checks.x86_64-linux`:
+The flake exports seven checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
@@ -140,6 +140,7 @@ The flake exports six checks under `checks.x86_64-linux`:
 | `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers and builder configuration with fixtures |
 | `agent-scripts` | Agent shortcuts and Claude Code status line behavior, plus status line shell linting |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
+| `gascity-pins` | The pinned `gc` build reports its version |
 | `codex-settings` | Merging declared settings and the planning store's hooks into a writable Codex configuration |
 | `worktree-hooks` | Worktree creation and removal hooks |
 

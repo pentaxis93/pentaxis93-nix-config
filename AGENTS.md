@@ -20,8 +20,9 @@ they import no sops-nix or microvm.nix modules. The consumer permits
 `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
-`beads-pins`, `codex-settings`, `worktree-hooks` and Nix formatting. `tests/run --quick`
-skips the VM; `tests/run --check NAME...` runs selected checks only.
+`beads-pins`, `gascity-pins`, `codex-settings`, `worktree-hooks` and Nix
+formatting. `tests/run --quick` skips the VM; `tests/run --check NAME...`
+runs selected checks only.
 
 The checks build on whatever Nix the machine has. On a controller without Nix,
 `NIX`, `WEFORGE_INFRA_EXTRA_CHECKOUT` and `NIX_CHECK_STORE` point them at

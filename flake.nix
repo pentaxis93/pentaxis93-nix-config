@@ -119,6 +119,17 @@
               [[ "$dolt" == "dolt version 2.6.2"* ]] || { echo "dolt reports: $dolt"; exit 1; }
               touch "$out"
             '';
+          gascity-pins =
+            let
+              gascity = pkgs.callPackage ./modules/gascity/packages.nix { };
+            in
+            pkgs.runCommand "gascity-pins" { } ''
+              export HOME="$TMPDIR/home"
+              mkdir -p "$HOME"
+              gc=$(${gascity.gc}/bin/gc version)
+              [[ "$gc" == "1.5.1" ]] || { echo "gc reports: $gc"; exit 1; }
+              touch "$out"
+            '';
           codex-settings =
             pkgs.runCommand "codex-settings"
               {
