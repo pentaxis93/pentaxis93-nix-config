@@ -44,10 +44,12 @@ Oreb sync through over ssh, and runs weforge-commons'
 `scripts/mirror_beads.py` on two user timers: `sync` every 10 minutes, which
 also mirrors the store's history onto Radicle, and `export` hourly. Every
 session starts with `bd prime`'s view of the work and names itself in the
-store: Claude Code through a `SessionStart` hook, Codex through `/etc/zshenv`,
-and Codex's own Beads hooks are merged into `~/.codex/hooks.json`, where
-Codex runs them once the operator has trusted them in an interactive session;
-a new `bd` store path asks for that trust again.
+store: Claude Code through a `SessionStart` hook, Codex through `/etc/zshenv`.
+A Claude Code or Codex session that Gas City started keeps the name gc gave
+it instead, because gc's claims check the bead's assignee against that name.
+Codex's own Beads hooks are merged into `~/.codex/hooks.json`, where Codex
+runs them once the operator has trusted them in an interactive session; a new
+`bd` store path asks for that trust again.
 
 The checkout is cloned and the store bootstrapped by hand, once, at the
 cutover. The hub is

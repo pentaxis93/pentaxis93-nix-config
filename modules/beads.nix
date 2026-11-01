@@ -26,8 +26,10 @@ let
     BEADS_DOLT_SERVER_PORT = toString port;
   };
   # Claude Code's shell snapshot keeps no exported variables but PATH, so a
-  # session names itself through $CLAUDE_ENV_FILE.
-  claudeActor = ''${pkgs.python3}/bin/python3 -c 'import json, os, socket, sys; f = os.environ.get("CLAUDE_ENV_FILE"); s = json.load(sys.stdin)["session_id"]; f and open(f, "a").write("export BEADS_ACTOR=claude-%s@%s\n" % (s[:8], socket.gethostname().split(".")[0]))' '';
+  # session names itself through $CLAUDE_ENV_FILE. A session Gas City started
+  # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
+  # check against the bead's assignee.
+  claudeActor = ''${pkgs.python3}/bin/python3 -c 'import json, os, socket, sys; f = os.environ.get("CLAUDE_ENV_FILE"); s = json.load(sys.stdin)["session_id"]; f and not os.environ.get("GC_SESSION_ID") and open(f, "a").write("export BEADS_ACTOR=claude-%s@%s\n" % (s[:8], socket.gethostname().split(".")[0]))' '';
   mirror = command: description: {
     inherit description;
     unitConfig = {
@@ -67,7 +69,7 @@ in
   # Codex thread ids are UUIDv7, whose leading digits are a timestamp shared by
   # sessions started together; the trailing ones are random.
   programs.zsh.shellInit = ''
-    if [[ -n ''${CODEX_THREAD_ID:-} ]]; then
+    if [[ -n ''${CODEX_THREAD_ID:-} && -z ''${GC_SESSION_ID:-} ]]; then
       export BEADS_ACTOR="codex-''${CODEX_THREAD_ID[-8,-1]}@''${HOST%%.*}"
     fi
   '';

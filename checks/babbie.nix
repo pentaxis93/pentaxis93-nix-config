@@ -194,6 +194,16 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/weforge")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
     babbie.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
+    # The store's actor hook names a hand-started session, and leaves a session
+    # Gas City started under the actor gc gave it, which gc's claims check.
+    actor_hook = babbie.succeed("jq -r '.hooks.SessionStart[0].hooks[0].command' /etc/claude-code/managed-settings.d/pentaxis93.json").strip()
+    def run_hook(env):
+        return "rm -f /tmp/actor-env && echo '{\"session_id\": \"abcdefgh1234\"}' | " + env + " CLAUDE_ENV_FILE=/tmp/actor-env " + actor_hook
+    babbie.succeed(run_hook("env") + " && grep -qx 'export BEADS_ACTOR=claude-abcdefgh@babbie' /tmp/actor-env")
+    babbie.succeed(run_hook("env GC_SESSION_ID=wf-wisp-x") + " && test ! -s /tmp/actor-env")
+    # Codex names itself through /etc/zshenv, except in a session gc started.
+    babbie.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 zsh -c \"echo \\$BEADS_ACTOR\"' | grep -qx codex-12345678@babbie")
+    babbie.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 GC_SESSION_ID=wf-wisp-x BEADS_ACTOR=wf-wisp-x zsh -c \"echo \\$BEADS_ACTOR\"' | grep -qx wf-wisp-x")
 
     # Rootless Podman runs containers with its storage on the local volume.
     babbie.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
