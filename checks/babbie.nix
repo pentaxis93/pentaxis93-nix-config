@@ -54,6 +54,7 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w compdef\"' | grep -qx 'compdef: function'")
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"alias lg\"' | grep -q lazygit")
+    babbie.succeed("su - pentaxis93 -c 'zsh -ic \"print -r -- \\$PROMPT\"' | grep -q '^%K{#2d4f67}%F{#c8c093} %m %f%k '")
     # The focused helper regression uses only a local bw stub, never a real vault.
     babbie.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
     # machinectl shell kept its PTY open after the remote command exited in this VM.

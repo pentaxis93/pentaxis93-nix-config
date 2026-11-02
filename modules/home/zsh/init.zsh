@@ -72,3 +72,10 @@ __bw_auto_lock_on_exit() {
     fi
 }
 trap __bw_auto_lock_on_exit EXIT
+
+# ---------------------------------------------------------------------------
+# Host badge
+# Every shell names its host in a Kanagawa badge (oldWhite on waveBlue2), so
+# shells on different machines in one terminal are told apart.
+# ---------------------------------------------------------------------------
+PROMPT="%K{#2d4f67}%F{#c8c093} %m %f%k ${PROMPT}"
