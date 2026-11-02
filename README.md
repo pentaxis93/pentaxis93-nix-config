@@ -28,39 +28,40 @@ Babbie imports `common`, `server`, `builder`, `beads` and `gascity` itself.
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
-| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, hub, mirror timers and session hooks |
+| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub, the rigs' hubs directory and session hooks |
 | `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
 `podman`, so hosts receive those together.
 
-`beads` holds WeForge's planning store, one public Beads store for the
-ecosystem kept in a dedicated checkout of weforge-commons, as weforge-commons
-ADR 0012 decides. It pins `bd` 1.3.2 and Dolt 2.6.2 to their release builds,
-because every machine that syncs the store must run the same pair. It runs a
-Dolt server on the checkout's `.beads/dolt`, keeps a bare hub that Mani and
-Oreb sync through over ssh, and runs weforge-commons'
-`scripts/mirror_beads.py` on two user timers: `sync` every 10 minutes, which
-also mirrors the store's history onto Radicle, and `export` hourly. Every
-session starts with `bd prime`'s view of the work and names itself in the
-store: Claude Code through a `SessionStart` hook, Codex through `/etc/zshenv`.
-A Claude Code or Codex session that Gas City started keeps the name gc gave
-it instead, because gc's claims check the bead's assignee against that name.
-Codex's own Beads hooks are merged into `~/.codex/hooks.json`, where Codex
-runs them once the operator has trusted them in an interactive session; a new
-`bd` store path asks for that trust again.
+`beads` holds WeForge's planning store, whose scopes belong to the weforge
+city during weforge-commons' `gascity-pilot` change: one database per scope on
+one Dolt server, the city's `wf` and one for each rig. It pins `bd` 1.3.2 and
+Dolt 2.6.2 to their release builds, because every machine that syncs the store
+must run the same pair. It runs the Dolt server on
+`~/.local/share/weforge/beads/weforge-commons/.beads/dolt`, a name kept from
+the store's old checkout, keeps a bare hub for the city's scope that Mani and
+Oreb sync through over ssh, and lays out `~/.local/share/weforge/beads/hubs`
+for the rigs' hubs. Nothing machine-wide names a scope: gc names the store of
+each session and order, and the WeForge pack's bridge order syncs every scope
+to its hub and publishes the city's onto Radicle. Every session starts with
+`bd prime`'s view of the work and names itself in the store: Claude Code
+through a `SessionStart` hook, Codex through `/etc/zshenv`. A Claude Code or
+Codex session that Gas City started keeps the name gc gave it instead, because
+gc's claims check the bead's assignee against that name. Codex's own Beads
+hooks are merged into `~/.codex/hooks.json`, where Codex runs them once the
+operator has trusted them in an interactive session; a new `bd` store path
+asks for that trust again.
 
-The checkout is cloned and the store bootstrapped by hand, once, at the
-cutover. The hub is
+The store was bootstrapped by hand, once, at the cutover. The city's hub is
 `git+ssh://pentaxis93@babbie.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
-Every machine reads the hub's address from `sync.remote` in weforge-commons'
-tracked `.beads/config.yaml`, so the cutover commits that address there by
-patch, and Babbie, which syncs through the same address, needs its own key
-authorized for the account. Dolt commits under the identity in
+Every machine reads the hub's address from its scope's `sync.remote`, and
+Babbie, which syncs through the same address, needs its own key authorized
+for the account. Dolt commits under the identity in
 `~/.dolt/config_global.json`, which the cutover sets with
 `dolt config --global --add user.name` and `user.email`. The Dolt server
-listens on port 3307, which `BEADS_DOLT_SERVER_PORT` names to every session.
+listens on port 3307, which each scope's `.beads/metadata.json` names.
 The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
 explains the architecture and its decisions.
@@ -90,14 +91,14 @@ the unit is set up to keep them through its own lifecycle:
   restarted.
 
 The supervisor starts through a login zsh, like the tmux seat, so that its
-sessions find `~/.local/bin` and the harnesses. It starts without the planning
-store's `BEADS_*` variables: gc names each session's store itself, and the
-store's external-server settings would otherwise reach every session. Babbie's
-host module lays out the pilot's directories: cities under `~/cities`,
-checkouts flat under `~/src`, and the weforge city's `.gc/worktrees`, gc's
-fixed worktree path, as a link to `/var/mnt/worktrees/weforge`, which keeps the
-city's worktrees on the bounded worktrees dataset. gc creates the city itself
-in `~/cities/weforge` when the operator runs `gc init` there.
+sessions find `~/.local/bin` and the harnesses. No planning store's `BEADS_*`
+variable reaches it or its sessions: gc names each session's store itself.
+Babbie's host module lays out the pilot's directories: cities under
+`~/cities`, checkouts flat under `~/src`, and the weforge city's
+`.gc/worktrees`, gc's fixed worktree path, as a link to
+`/var/mnt/worktrees/cities/weforge`, which keeps the city's worktrees on the
+bounded worktrees dataset. gc creates the city itself in `~/cities/weforge`
+when the operator runs `gc init` there.
 
 ## Consumption by weforge-infra
 

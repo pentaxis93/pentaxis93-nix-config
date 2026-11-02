@@ -1,7 +1,8 @@
-# The planning store on Babbie (weforge-commons ADR 0012): one Beads store for
-# the WeForge ecosystem, in a dedicated checkout of weforge-commons served by a
-# Dolt server, synced through a bare hub that every machine pushes to, and
-# mirrored onto Radicle by weforge-commons' own scripts/mirror_beads.py.
+# The planning store on Babbie: one Dolt server whose databases are the scopes
+# of the weforge city, one database per scope, each synced through a bare hub.
+# The scopes belong to the city: gc names each session's and order's store, so
+# nothing machine-wide names one, and the WeForge pack's bridge order syncs
+# every scope to its hub and publishes the city's onto Radicle.
 {
   config,
   lib,
@@ -12,57 +13,33 @@ let
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
   home = config.users.users.pentaxis93.home;
   stateDir = "${home}/.local/share/weforge/beads";
-  # The checkout stays on main and serves nothing else, so no branch switch or
-  # clean in a working checkout can touch the database.
-  checkout = "${stateDir}/weforge-commons";
-  store = "${checkout}/.beads";
+  # The name is historical: the data served the store's old checkout of
+  # weforge-commons, and it does not move during the Gas City pilot.
+  dataDir = "${stateDir}/weforge-commons/.beads/dolt";
   hub = "${stateDir}/hub.git";
   port = 3307;
-  variables = {
-    BEADS_DIR = store;
-    BEADS_DOLT_SERVER_MODE = "1";
-    # Declares the server externally managed: bd connects to beads-dolt and
-    # never starts a server of its own.
-    BEADS_DOLT_SERVER_PORT = toString port;
-  };
   # Claude Code's shell snapshot keeps no exported variables but PATH, so a
   # session names itself through $CLAUDE_ENV_FILE. A session Gas City started
   # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
   # check against the bead's assignee.
   claudeActor = ''${pkgs.python3}/bin/python3 -c 'import json, os, socket, sys; f = os.environ.get("CLAUDE_ENV_FILE"); s = json.load(sys.stdin)["session_id"]; f and not os.environ.get("GC_SESSION_ID") and open(f, "a").write("export BEADS_ACTOR=claude-%s@%s\n" % (s[:8], socket.gethostname().split(".")[0]))' '';
-  mirror = command: description: {
-    inherit description;
-    unitConfig = {
-      ConditionUser = "pentaxis93";
-      ConditionPathExists = "${checkout}/scripts/mirror_beads.py";
-    };
-    after = [
-      "beads-dolt.service"
-      "radicle-node.service"
-    ];
-    wants = [ "beads-dolt.service" ];
-    environment = variables // {
-      RAD_PASSPHRASE = "";
-    };
-    path = [
-      bd
-      dolt
-      pkgs.git
-      pkgs.openssh
-      pkgs.radicle-node
-    ];
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.python3}/bin/python3 ${checkout}/scripts/mirror_beads.py ${command}";
-    };
-  };
 in
 {
   environment.systemPackages = [
     bd
     dolt
   ];
-  environment.variables = variables;
+
+  # The hubs of the city's rigs, one bare repository each, which the bridge
+  # creates on a rig's first sync. tmpfiles would create missing parents as
+  # root, and a root-owned ~/.local stops Home Manager, so each is declared.
+  systemd.tmpfiles.rules = map (dir: "d ${dir} 0755 pentaxis93 users -") [
+    "${home}/.local"
+    "${home}/.local/share"
+    "${home}/.local/share/weforge"
+    stateDir
+    "${stateDir}/hubs"
+  ];
 
   # Every zsh reads /etc/zshenv, including the non-interactive shells Codex runs
   # commands in, so a Codex session names itself and never shares a claim.
@@ -111,7 +88,7 @@ in
       unitConfig = {
         ConditionUser = "pentaxis93";
         # The cutover creates the directory before bootstrapping the store.
-        ConditionPathIsDirectory = "${store}/dolt";
+        ConditionPathIsDirectory = dataDir;
       };
       # In server mode bd syncs through the server, which runs git and ssh
       # against the hub itself.
@@ -120,7 +97,7 @@ in
         pkgs.openssh
       ];
       serviceConfig = {
-        WorkingDirectory = "${store}/dolt";
+        WorkingDirectory = dataDir;
         ExecStart = "${dolt}/bin/dolt sql-server --host 127.0.0.1 --port ${toString port}";
         Restart = "on-failure";
         RestartSec = "5s";
@@ -147,30 +124,6 @@ in
           commit -q --allow-empty -m "Start the planning hub"
         git -C "$seed" push -q ${lib.escapeShellArg hub} main
       '';
-    };
-
-    beads-sync = mirror "sync" "Sync the planning store and mirror its history onto Radicle";
-    beads-export = mirror "export" "Commit the planning store's JSONL export to main on Radicle";
-  };
-
-  systemd.user.timers = {
-    beads-sync = {
-      description = "Sync and mirror the planning store every 10 minutes";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnCalendar = "*:0/10";
-        Persistent = true;
-      };
-    };
-    # Five minutes past the hour, so the export never shares the checkout with
-    # the sync that runs on the hour.
-    beads-export = {
-      description = "Publish the planning store's export hourly";
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnCalendar = "*:05";
-        Persistent = true;
-      };
     };
   };
 }

@@ -39,10 +39,10 @@ in
       # NixOS sets Environment=PATH on every unit, hiding environment.d's PATH.
       # Login zsh gives the supervisor, and the agent sessions it starts, the
       # SSH login environment: ~/.local/bin, the harnesses and Home Manager's
-      # session variables. The planning store's variables from that
-      # environment are dropped: gc gives each rig's sessions their scope, and
-      # the store's external-server settings would otherwise reach every
-      # session and outlive a deploy that moves the store (restartIfChanged).
+      # session variables. No module sets the planning store's variables any
+      # more, and gc gives each scope's sessions their store; dropping them
+      # still guards against a store named in an older environment, such as
+      # a tmux seat that outlived the deploy that removed them.
       ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT ${gc}/bin/gc supervisor run'";
       KillMode = "process";
       # The kernel killing one agent for memory leaves the supervisor up.

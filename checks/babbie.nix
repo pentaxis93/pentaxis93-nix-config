@@ -187,12 +187,17 @@ pkgs.testers.runNixOSTest {
     # The supervisor and its sessions take their store from gc, not from the
     # login environment's settings for the planning store.
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); test \"$pid\" -gt 0 && tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_SUPERVISOR_LOG_TEE=0$' && ! tr '\\0' '\\n' < /proc/$pid/environ | grep -Eq '^BEADS_(DIR|DOLT_SERVER_MODE|DOLT_SERVER_PORT)='")
-    # The login environment does carry them, and the supervisor keeps its PATH.
-    babbie.succeed("su - pentaxis93 -c 'test -n \"$BEADS_DIR\" && test -n \"$BEADS_DOLT_SERVER_PORT\"'")
+    # The planning store's scopes are the city's: nothing machine-wide names one.
+    babbie.succeed("su - pentaxis93 -c 'test -z \"''${BEADS_DIR-}''${BEADS_DOLT_SERVER_MODE-}''${BEADS_DOLT_SERVER_PORT-}\"'")
+    babbie.succeed(as_user("systemctl --user cat beads-dolt"))
+    for unit in ["beads-sync", "beads-export"]:
+        babbie.fail(as_user(f"systemctl --user cat {unit}"))
+    babbie.succeed("test \"$(stat -c %U /var/home/pentaxis93/.local/share/weforge/beads/hubs)\" = pentaxis93")
+    # The supervisor keeps its PATH.
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -qx /run/current-system/sw/bin")
-    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/weforge"]:
+    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
-    babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/weforge")
+    babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
     babbie.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
     # The store's actor hook names a hand-started session, and leaves a session

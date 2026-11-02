@@ -18,13 +18,16 @@ inputs:
     "d /var/mnt/worktrees 0755 pentaxis93 users -"
     # Gas City's layout: cities and checkouts in the home, and the weforge
     # city's worktrees on the bounded dataset through a link that gc init
-    # keeps (the gascity-pilot spike).
+    # keeps (the gascity-pilot spike). The link's target sits under cities/,
+    # apart from the hand worktrees of the weforge repository, and L+ moves a
+    # link made for an earlier target.
     "d /var/home/pentaxis93/cities 0755 pentaxis93 users -"
     "d /var/home/pentaxis93/src 0755 pentaxis93 users -"
-    "d /var/mnt/worktrees/weforge 0755 pentaxis93 users -"
+    "d /var/mnt/worktrees/cities 0755 pentaxis93 users -"
+    "d /var/mnt/worktrees/cities/weforge 0755 pentaxis93 users -"
     "d /var/home/pentaxis93/cities/weforge 0755 pentaxis93 users -"
     "d /var/home/pentaxis93/cities/weforge/.gc 0700 pentaxis93 users -"
-    "L /var/home/pentaxis93/cities/weforge/.gc/worktrees - - - - /var/mnt/worktrees/weforge"
+    "L+ /var/home/pentaxis93/cities/weforge/.gc/worktrees - - - - /var/mnt/worktrees/cities/weforge"
   ];
 
   networking.hostName = "babbie";
