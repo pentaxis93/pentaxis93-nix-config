@@ -1,8 +1,9 @@
-# The planning store on Babbie: one Dolt server whose databases are the scopes
-# of the weforge city, one database per scope, each synced through a bare hub.
-# The scopes belong to the city: gc names each session's and order's store, so
-# nothing machine-wide names one, and the WeForge pack's bridge order syncs
-# every scope to its hub and publishes the city's onto Radicle.
+# The planning store on Babbie: the weforge city's scopes, each a database bd
+# serves through its own proxied Dolt server under the scope's .beads/dolt, and
+# each published through a bare hub. The scopes belong to the city: gc names
+# each session's and order's store, so nothing machine-wide names one, and the
+# WeForge pack's bridge order publishes every scope to its hub and the city's
+# onto Radicle.
 {
   config,
   lib,
@@ -13,11 +14,7 @@ let
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
   home = config.users.users.pentaxis93.home;
   stateDir = "${home}/.local/share/weforge/beads";
-  # The name is historical: the data served the store's old checkout of
-  # weforge-commons, and it does not move during the Gas City pilot.
-  dataDir = "${stateDir}/weforge-commons/.beads/dolt";
   hub = "${stateDir}/hub.git";
-  port = 3307;
   # Claude Code's shell snapshot keeps no exported variables but PATH, so a
   # session names itself through $CLAUDE_ENV_FILE. A session Gas City started
   # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
@@ -71,7 +68,7 @@ in
     (
       { lib, ... }:
       {
-        # Babbie's sessions share one Dolt server, so they are one replica.
+        # Every scope on Babbie is the machine's one replica of it.
         xdg.configFile."bd/config.yaml".text = "node_id: babbie\n";
         home.activation.codexBeadsHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${pkgs.python3}/bin/python3 ${./home/codex/merge-hooks.py} ${bd}/bin/bd \
@@ -82,28 +79,6 @@ in
   ];
 
   systemd.user.services = {
-    beads-dolt = {
-      description = "Dolt server for the planning store";
-      wantedBy = [ "default.target" ];
-      unitConfig = {
-        ConditionUser = "pentaxis93";
-        # The cutover creates the directory before bootstrapping the store.
-        ConditionPathIsDirectory = dataDir;
-      };
-      # In server mode bd syncs through the server, which runs git and ssh
-      # against the hub itself.
-      path = [
-        pkgs.git
-        pkgs.openssh
-      ];
-      serviceConfig = {
-        WorkingDirectory = dataDir;
-        ExecStart = "${dolt}/bin/dolt sql-server --host 127.0.0.1 --port ${toString port}";
-        Restart = "on-failure";
-        RestartSec = "5s";
-      };
-    };
-
     # Dolt pushes only to a bare repository that already has a branch.
     beads-hub = {
       description = "Bare git hub that every machine syncs the planning store through";

@@ -189,7 +189,10 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); test \"$pid\" -gt 0 && tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_SUPERVISOR_LOG_TEE=0$' && ! tr '\\0' '\\n' < /proc/$pid/environ | grep -Eq '^BEADS_(DIR|DOLT_SERVER_MODE|DOLT_SERVER_PORT)='")
     # The planning store's scopes are the city's: nothing machine-wide names one.
     babbie.succeed("su - pentaxis93 -c 'test -z \"''${BEADS_DIR-}''${BEADS_DOLT_SERVER_MODE-}''${BEADS_DOLT_SERVER_PORT-}\"'")
-    babbie.succeed(as_user("systemctl --user cat beads-dolt"))
+    # Each scope runs its own bd-owned Dolt server; the machine runs none.
+    babbie.fail(as_user("systemctl --user cat beads-dolt"))
+    babbie.succeed(as_user("systemctl --user cat beads-hub"))
+    babbie.succeed(as_user("command -v dolt && command -v bd"))
     for unit in ["beads-sync", "beads-export"]:
         babbie.fail(as_user(f"systemctl --user cat {unit}"))
     babbie.succeed("test \"$(stat -c %U /var/home/pentaxis93/.local/share/weforge/beads/hubs)\" = pentaxis93")
