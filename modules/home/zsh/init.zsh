@@ -38,9 +38,12 @@ fi
 # Standard command precedence over oh-my-zsh aliases
 # Oh-my-zsh's lib/theme-and-appearance.zsh aliases `ls='ls --color=tty'` on
 # Linux. Strip that alias so `ls` resolves to the system executable. Enhanced
-# listings remain available explicitly through `lsd`.
+# listings remain available explicitly through `lsd`. Oh-my-zsh's git plugin
+# aliases `gc='git commit --verbose'`, which hides Gas City's `gc`; strip it
+# too.
 # ---------------------------------------------------------------------------
 unalias ls 2>/dev/null
+unalias gc 2>/dev/null
 
 # ---------------------------------------------------------------------------
 # Aliases
