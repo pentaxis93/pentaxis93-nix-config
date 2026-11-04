@@ -5,7 +5,7 @@
   ...
 }:
 let
-  shortcuts = pkgs.callPackage ./agent-shortcuts { };
+  shortcuts = pkgs.callPackage ./agent-shortcuts/package.nix { };
   codexMerge = pkgs.callPackage ./codex/package.nix { };
   declared = pkgs.writeText "codex-settings.json" (
     builtins.toJSON {

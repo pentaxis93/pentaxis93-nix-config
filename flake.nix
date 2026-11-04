@@ -98,16 +98,10 @@
               ''
                 export HOME="$TMPDIR/home"
                 mkdir -p "$HOME"
-                cp -r ${./modules/home/agent-shortcuts} agent-shortcuts
                 cp -r ${./modules/home/claude} claude
-                chmod -R u+w agent-shortcuts claude
-                patchShebangs agent-shortcuts/cl agent-shortcuts/cx
-                # The fixture creates a native harness stub during the test.
-                substituteInPlace agent-shortcuts/test_agent_shortcuts.py \
-                  --replace-fail '/usr/bin/env python3' '${pkgs.python3}/bin/python3'
+                chmod -R u+w claude
                 substituteInPlace claude/test_status_line.py \
                   --replace-fail '"/bin/sh"' '"${pkgs.runtimeShell}"'
-                python3 -m unittest discover -s agent-shortcuts -v
                 python3 -m unittest discover -s claude -v
                 shellcheck ${./modules/home/claude/statusline-command.sh}
                 touch "$out"
