@@ -66,17 +66,17 @@ pkgs.testers.runNixOSTest {
     babbie.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
-    tools = "rg fd fzf jq bat lsd zoxide tree curl git ssh rsync lazygit hx lf shellcheck weechat uv python3 gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex"
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex"
     babbie.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
+    babbie.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
     babbie.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
     babbie.succeed("su - pentaxis93 -c 'cc --version | grep -q GCC'")
     babbie.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
     babbie.succeed("su - pentaxis93 -c 'claude --version'")
     babbie.succeed("su - pentaxis93 -c 'codex --version'")
-    for f in ["pentaxis93", "weforge-method"]:
-        babbie.succeed(f"jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/{f}.json")
+    babbie.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
     babbie.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\" and .enabledPlugins[\"superpowers@superpowers-marketplace\"]' /etc/claude-code/managed-settings.d/pentaxis93.json")
-    babbie.succeed("jq -e '.extraKnownMarketplaces[\"weforge-method\"].source.path == \"/var/home/pentaxis93/.local/share/weforge/method\" and .enabledPlugins[\"weforge@weforge-method\"]' /etc/claude-code/managed-settings.d/weforge-method.json")
+    babbie.fail("test -e /etc/claude-code/managed-settings.d/weforge-method.json")
     babbie.succeed("nix config show substituters | grep -qF https://cache.numtide.com")
     babbie.succeed("test -e /lib64/ld-linux-x86-64.so.2")
 
@@ -198,6 +198,9 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("test \"$(stat -c %U /var/home/pentaxis93/.local/share/weforge/beads/hubs)\" = pentaxis93")
     # The supervisor keeps its PATH.
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -qx /run/current-system/sw/bin")
+    # Gas City's packs need python3; only the supervisor's PATH carries it.
+    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -q python3")
+    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); PATH=$(tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | cut -d= -f2-) command -v python3")
     for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")

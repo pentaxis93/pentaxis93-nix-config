@@ -49,8 +49,10 @@ Oreb and Mani join in December through their own host facts and imports of
 `common` and a desktop module, with desktop, node and builder choices and
 retirement of `pentaxis93-dotfiles` left to that work.
 
-## WeForge Method
+## Sessions
 
-This project works under WeForge Method. Before acting on a request, use the
-`weforge:method` skill (`/weforge:method` in Claude Code, `$weforge:method` in
-Codex) and follow what it gives you.
+WeForge's sessions start through the weforge city on Babbie: `gc session new
+claude` in `~/cities/weforge`, or `gc session new <rig>/claude` for a session in
+a rig's scope. The city gives a session the WeForge pack's skills and its scope
+in the planning store; weforge-commons' CONTRIBUTING.md
+(`rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY`) says how the work runs.

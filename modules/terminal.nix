@@ -80,8 +80,6 @@ in
         lf
         shellcheck
         weechat
-        uv
-        python3
         gcc
         gnumake
         cmake
@@ -139,13 +137,6 @@ in
     environment.etc = {
       "claude-code/managed-settings.d/pentaxis93.json".source =
         json.generate "pentaxis93.json" config.pentaxis93.claudeCode.settings;
-      "claude-code/managed-settings.d/weforge-method.json".source = json.generate "weforge-method.json" {
-        extraKnownMarketplaces."weforge-method".source = {
-          source = "directory";
-          path = "/var/home/pentaxis93/.local/share/weforge/method";
-        };
-        enabledPlugins."weforge@weforge-method" = true;
-      };
     };
   };
 }

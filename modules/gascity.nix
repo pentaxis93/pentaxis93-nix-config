@@ -43,7 +43,11 @@ in
       # more, and gc gives each scope's sessions their store; dropping them
       # still guards against a store named in an older environment, such as
       # a tmux seat that outlived the deploy that removed them.
-      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT ${gc}/bin/gc supervisor run'";
+      #
+      # Gas City's packs validate artifacts and convert tasks with Python, so
+      # python3 is the supervisor's dependency and not a tool for everyone
+      # (ADR 0014). It leads the PATH of the supervisor and its sessions only.
+      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT PATH=${pkgs.python3}/bin:$PATH ${gc}/bin/gc supervisor run'";
       KillMode = "process";
       # The kernel killing one agent for memory leaves the supervisor up.
       OOMPolicy = "continue";
