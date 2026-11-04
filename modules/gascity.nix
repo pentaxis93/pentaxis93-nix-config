@@ -12,9 +12,10 @@
 let
   inherit (pkgs.callPackage ./gascity/packages.nix { }) gc;
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
-  # One directory holding what a step's exec checks need: gc's tools, python3,
-  # the packages other modules contribute through supervisorPackages, and the
-  # system profile. A check gets gc's whitelist PATH, the directories where the
+  # One directory holding what a step's exec checks need: gc's tools; python3
+  # with PyYAML, with which the gascity pack's artifact gates and task
+  # conversion parse YAML; the packages other modules contribute through
+  # supervisorPackages; and the system profile. A check gets gc's whitelist PATH, the directories where the
   # supervisor finds bd, gc, dolt and jq, so whatever a check runs, git
   # included, must sit in that directory. Earlier entries win a duplicate.
   supervisorPath = pkgs.symlinkJoin {
@@ -24,7 +25,7 @@ let
       bd
       dolt
       pkgs.jq
-      pkgs.python3
+      (pkgs.python3.withPackages (p: [ p.pyyaml ]))
     ]
     ++ config.pentaxis93.gascity.supervisorPackages
     ++ [ config.system.path ];
