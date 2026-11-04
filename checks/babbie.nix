@@ -205,6 +205,11 @@ pkgs.testers.runNixOSTest {
     babbie.succeed(sup_path + " command -v python3")
     babbie.succeed(sup_path + "; for t in bd gc dolt jq; do d=$(dirname $(command -v $t)) && test -x $d/python3 || { echo no python3 beside $t; exit 1; }; done")
     babbie.succeed(sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; PATH=$wl command -v python3")
+    # The publish formula's exec check runs weforge-merged-check, which runs
+    # weforge-forge by name, under that whitelist PATH alone.
+    whitelist = sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; "
+    babbie.succeed(whitelist + "for t in weforge-merged-check weforge-forge; do env -i PATH=$wl /bin/sh -c \"command -v $t\" || { echo missing $t; exit 1; }; done")
+    babbie.succeed(whitelist + "st=0; out=$(env -i PATH=$wl HOME=/tmp /bin/sh -c 'exec weforge-merged-check' 2>&1) || st=$?; echo \"$out\"; test $st -eq 1 && test \"$out\" = 'merged-check: GC_BEAD_ID is required'")
     for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")

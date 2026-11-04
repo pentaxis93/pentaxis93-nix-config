@@ -3,13 +3,19 @@
 # unit. The two GC_SUPERVISOR_SYSTEMD_* variables are upstream's delegation
 # contract: gc start and gc supervisor start drive this unit, and
 # gc supervisor install refuses to write a unit of its own.
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (pkgs.callPackage ./gascity/packages.nix { }) gc;
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
-  # One directory holding the supervisor's tools and python3. A step's exec
+  # One directory holding what a step's exec checks need: gc's tools, python3
+  # and the packages other modules contribute through supervisorPackages. A
   # check gets gc's whitelist PATH, the directories where the supervisor finds
-  # bd, gc, dolt and jq, so python3 must sit in that directory.
+  # bd, gc, dolt and jq, so whatever a check runs must sit in that directory.
   supervisorPath = pkgs.symlinkJoin {
     name = "gascity-supervisor-path";
     paths = [
@@ -18,71 +24,80 @@ let
       dolt
       pkgs.jq
       pkgs.python3
-    ];
+    ]
+    ++ config.pentaxis93.gascity.supervisorPackages;
   };
 in
 {
-  # gc requires tmux, jq, git, flock (util-linux), pgrep (procps) and lsof.
-  # tmux, jq and git come with the terminal environment; the rest are listed
-  # here as gc's requirements, though NixOS already carries procps and
-  # util-linux.
-  environment.systemPackages = [
-    gc
-    pkgs.lsof
-    pkgs.procps
-    pkgs.util-linux
-  ];
-
-  environment.variables = {
-    GC_SUPERVISOR_SYSTEMD_UNIT = "gascity.service";
-    GC_SUPERVISOR_SYSTEMD_SCOPE = "user";
+  options.pentaxis93.gascity.supervisorPackages = lib.mkOption {
+    type = lib.types.listOf lib.types.package;
+    default = [ ];
+    description = "Packages joined into the directory where the supervisor finds gc's tools, so a step's exec checks find them on their whitelist PATH.";
   };
 
-  # Not gascity-supervisor: gc treats a unit of that name, or of its
-  # gascity-supervisor-* prefix, as its own, and gc supervisor uninstall
-  # would stop it destructively.
-  systemd.user.services.gascity = {
-    description = "Gas City's machine-wide supervisor";
-    unitConfig.ConditionUser = "pentaxis93";
-    wantedBy = [ "default.target" ];
-    # The city's agent sessions run under the supervisor; a deploy that
-    # changes the unit must not take them down with it.
-    restartIfChanged = false;
-    stopIfChanged = false;
-    serviceConfig = {
-      # NixOS sets Environment=PATH on every unit, hiding environment.d's PATH.
-      # Login zsh gives the supervisor, and the agent sessions it starts, the
-      # SSH login environment: ~/.local/bin, the harnesses and Home Manager's
-      # session variables. No module sets the planning store's variables any
-      # more, and gc gives each scope's sessions their store; dropping them
-      # still guards against a store named in an older environment, such as
-      # a tmux seat that outlived the deploy that removed them.
-      #
-      # Gas City's packs validate artifacts and convert tasks with Python, so
-      # python3 is the supervisor's dependency and not a tool for everyone
-      # (ADR 0014). It is on the supervisor's PATH, in the directory where gc
-      # finds bd, gc, dolt and jq, so its orders, sessions and exec checks get
-      # it: an exec check's whitelist PATH holds only those tools' directories.
-      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT PATH=${supervisorPath}/bin:$PATH ${gc}/bin/gc supervisor run'";
-      KillMode = "process";
-      # The kernel killing one agent for memory leaves the supervisor up.
-      OOMPolicy = "continue";
-      Restart = "on-failure";
-      RestartSec = "5s";
-      # A duplicate supervisor that loses the API port exits 3; restarting it
-      # would loop forever. gc's own unit sets the same.
-      RestartPreventExitStatus = "3";
-      StandardOutput = "journal";
-      StandardError = "journal";
-      Environment = [
-        # The journal already keeps the supervisor's output.
-        "GC_SUPERVISOR_LOG_TEE=0"
-        # On SIGTERM gc drains every session unless told to preserve them;
-        # with KillMode=process the tmux servers outlive a stop or restart,
-        # and the supervisor re-adopts them when it starts. gc's own unit
-        # sets both.
-        "GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1"
-      ];
+  config = {
+    # gc requires tmux, jq, git, flock (util-linux), pgrep (procps) and lsof.
+    # tmux, jq and git come with the terminal environment; the rest are listed
+    # here as gc's requirements, though NixOS already carries procps and
+    # util-linux.
+    environment.systemPackages = [
+      gc
+      pkgs.lsof
+      pkgs.procps
+      pkgs.util-linux
+    ];
+
+    environment.variables = {
+      GC_SUPERVISOR_SYSTEMD_UNIT = "gascity.service";
+      GC_SUPERVISOR_SYSTEMD_SCOPE = "user";
+    };
+
+    # Not gascity-supervisor: gc treats a unit of that name, or of its
+    # gascity-supervisor-* prefix, as its own, and gc supervisor uninstall
+    # would stop it destructively.
+    systemd.user.services.gascity = {
+      description = "Gas City's machine-wide supervisor";
+      unitConfig.ConditionUser = "pentaxis93";
+      wantedBy = [ "default.target" ];
+      # The city's agent sessions run under the supervisor; a deploy that
+      # changes the unit must not take them down with it.
+      restartIfChanged = false;
+      stopIfChanged = false;
+      serviceConfig = {
+        # NixOS sets Environment=PATH on every unit, hiding environment.d's PATH.
+        # Login zsh gives the supervisor, and the agent sessions it starts, the
+        # SSH login environment: ~/.local/bin, the harnesses and Home Manager's
+        # session variables. No module sets the planning store's variables any
+        # more, and gc gives each scope's sessions their store; dropping them
+        # still guards against a store named in an older environment, such as
+        # a tmux seat that outlived the deploy that removed them.
+        #
+        # Gas City's packs validate artifacts and convert tasks with Python, so
+        # python3 is the supervisor's dependency and not a tool for everyone
+        # (ADR 0014). It is on the supervisor's PATH, in the directory where gc
+        # finds bd, gc, dolt and jq, so its orders, sessions and exec checks get
+        # it: an exec check's whitelist PATH holds only those tools' directories.
+        ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT PATH=${supervisorPath}/bin:$PATH ${gc}/bin/gc supervisor run'";
+        KillMode = "process";
+        # The kernel killing one agent for memory leaves the supervisor up.
+        OOMPolicy = "continue";
+        Restart = "on-failure";
+        RestartSec = "5s";
+        # A duplicate supervisor that loses the API port exits 3; restarting it
+        # would loop forever. gc's own unit sets the same.
+        RestartPreventExitStatus = "3";
+        StandardOutput = "journal";
+        StandardError = "journal";
+        Environment = [
+          # The journal already keeps the supervisor's output.
+          "GC_SUPERVISOR_LOG_TEE=0"
+          # On SIGTERM gc drains every session unless told to preserve them;
+          # with KillMode=process the tmux servers outlive a stop or restart,
+          # and the supervisor re-adopts them when it starts. gc's own unit
+          # sets both.
+          "GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1"
+        ];
+      };
     };
   };
 }

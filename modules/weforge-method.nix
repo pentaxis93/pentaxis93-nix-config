@@ -1,12 +1,16 @@
 # The WeForge pack's programs (weforge-forge, weforge-bridge,
 # weforge-move-parts, weforge-merged-check) are installed here, from
 # weforge-method's flake, so the city's order, the publish formula's gate and
-# `gc weforge-method move-parts` find them by name on the system PATH. A pack
-# change reaches Babbie through this input's `rev` in flake.nix.
+# `gc weforge-method move-parts` find them by name on the system PATH. They
+# also join the supervisor's tool directory, because a step's exec check gets
+# only gc's whitelist PATH, and the publish gate runs weforge-merged-check.
+# A pack change reaches Babbie through this input's `rev` in flake.nix.
 inputs:
 { pkgs, ... }:
+let
+  weforge-method = inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}.default;
+in
 {
-  environment.systemPackages = [
-    inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}.default
-  ];
+  environment.systemPackages = [ weforge-method ];
+  pentaxis93.gascity.supervisorPackages = [ weforge-method ];
 }
