@@ -21,9 +21,9 @@ consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
 own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
-`beads-pins`, `gascity-pins`, `codex-settings`, `worktree-hooks` and Nix
-formatting. `tests/run --quick` skips the VM; `tests/run --check NAME...`
-runs selected checks only.
+`agent-shortcuts` and `codex-settings` (the two crates' tests), `beads-pins`,
+`gascity-pins`, `worktree-hooks` and Nix formatting. `tests/run --quick` skips the VM;
+`tests/run --check NAME...` runs selected checks only.
 
 The checks build on whatever Nix the machine has. On a controller without Nix,
 `NIX`, `WEFORGE_INFRA_EXTRA_CHECKOUT` and `NIX_CHECK_STORE` point them at

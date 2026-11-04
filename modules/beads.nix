@@ -20,7 +20,13 @@ let
   # session names itself through $CLAUDE_ENV_FILE. A session Gas City started
   # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
   # check against the bead's assignee.
-  claudeActor = ''${pkgs.python3}/bin/python3 -c 'import json, os, socket, sys; f = os.environ.get("CLAUDE_ENV_FILE"); s = json.load(sys.stdin)["session_id"]; f and not os.environ.get("GC_SESSION_ID") and open(f, "a").write("export BEADS_ACTOR=claude-%s@%s\n" % (s[:8], socket.gethostname().split(".")[0]))' '';
+  claudeActor = pkgs.writeShellScript "claude-actor" ''
+    input=$(cat)
+    [ -n "''${CLAUDE_ENV_FILE-}" ] && [ -z "''${GC_SESSION_ID-}" ] || exit 0
+    id=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.session_id[:8]')
+    host=$(uname -n); host=''${host%%.*}
+    printf 'export BEADS_ACTOR=claude-%s@%s\n' "$id" "$host" >> "$CLAUDE_ENV_FILE"
+  '';
 in
 {
   environment.systemPackages = [

@@ -89,23 +89,21 @@
             pkgs.runCommand "agent-scripts"
               {
                 nativeBuildInputs = [
-                  pkgs.python3
                   pkgs.git
                   pkgs.jq
                   pkgs.shellcheck
                 ];
+                STATUS_LINE_SHELL = pkgs.runtimeShell;
               }
               ''
                 export HOME="$TMPDIR/home"
                 mkdir -p "$HOME"
-                cp -r ${./modules/home/claude} claude
-                chmod -R u+w claude
-                substituteInPlace claude/test_status_line.py \
-                  --replace-fail '"/bin/sh"' '"${pkgs.runtimeShell}"'
-                python3 -m unittest discover -s claude -v
-                shellcheck ${./modules/home/claude/statusline-command.sh}
+                bash ${./modules/home/claude/test-status-line.sh} ${./modules/home/claude/statusline-command.sh}
+                shellcheck ${./modules/home/claude/statusline-command.sh} \
+                  ${./modules/home/claude/test-status-line.sh}
                 touch "$out"
               '';
+          agent-shortcuts = pkgs.callPackage ./modules/home/agent-shortcuts/package.nix { };
           beads-pins =
             let
               beads = pkgs.callPackage ./modules/beads/packages.nix { };
