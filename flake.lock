@@ -134,7 +134,29 @@
       "inputs": {
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "weforge-method": "weforge-method"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "weforge-method",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793697474,
+        "narHash": "sha256-KgJnMIR0ltd7pMcpDWn5q40bzmC7xtlb71clPFNUu+Y=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "fb3eee9d296214ebbcc53921f34e80bb4166e859",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "systems": {
@@ -171,6 +193,29 @@
         "owner": "numtide",
         "repo": "treefmt-nix",
         "type": "github"
+      }
+    },
+    "weforge-method": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1793747988,
+        "narHash": "sha256-/2/f77MOXvZ2fUbNfZ3JFdL7IMjT06bdiR1NNA1MODY=",
+        "ref": "main",
+        "rev": "c483f4d04d4a67914fe5e44dc7e607c878aa1d1b",
+        "revCount": 359,
+        "type": "git",
+        "url": "https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git"
+      },
+      "original": {
+        "ref": "main",
+        "rev": "c483f4d04d4a67914fe5e44dc7e607c878aa1d1b",
+        "type": "git",
+        "url": "https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git"
       }
     }
   },

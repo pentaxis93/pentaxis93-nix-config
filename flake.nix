@@ -8,6 +8,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    weforge-method = {
+      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=c483f4d04d4a67914fe5e44dc7e607c878aa1d1b";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -16,14 +20,16 @@
       nixpkgs,
       home-manager,
       llm-agents,
+      weforge-method,
       ...
     }:
     let
       lib = nixpkgs.lib;
-      inputs' = { inherit home-manager llm-agents; };
+      inputs' = { inherit home-manager llm-agents weforge-method; };
     in
     {
       nixosModules.babbie = lib.modules.importApply ./hosts/babbie inputs';
+      nixosModules.weforge-method = lib.modules.importApply ./modules/weforge-method.nix inputs';
       nixosModules.common = lib.modules.importApply ./modules/common.nix inputs';
 
       nixosConfigurations.babbie = lib.nixosSystem {

@@ -201,6 +201,9 @@ pkgs.testers.runNixOSTest {
     for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")
+    # The WeForge pack's programs are on the system PATH, which the supervisor keeps.
+    babbie.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-move-parts weforge-merged-check; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    babbie.succeed("su - pentaxis93 -c 'weforge-forge --help' | grep -q default-branch")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
     babbie.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
     # The store's actor hook names a hand-started session, and leaves a session
