@@ -16,7 +16,7 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server`, `builder`, `beads` and `gascity` itself.
+Babbie imports `common`, `server`, `builder`, `beads`, `gascity` and `weforge-method` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -30,6 +30,7 @@ Babbie imports `common`, `server`, `builder`, `beads` and `gascity` itself.
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub, the rigs' hubs directory and session hooks |
 | `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
+| `modules/weforge-method.nix` | The WeForge pack's programs, installed from the `weforge-method` input |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
@@ -171,16 +172,17 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports seven checks under `checks.x86_64-linux`:
+The flake exports eight checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
 | `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers and builder configuration with fixtures |
-| `agent-scripts` | Agent shortcuts and Claude Code status line behavior, plus status line shell linting |
+| `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
+| `agent-shortcuts` | The `cl` and `cx` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
 | `gascity-pins` | The pinned `gc` build reports its version |
-| `codex-settings` | Merging declared settings and the planning store's hooks into a writable Codex configuration |
+| `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings and the planning store's hooks into a writable Codex configuration |
 | `worktree-hooks` | Worktree creation and removal hooks |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a

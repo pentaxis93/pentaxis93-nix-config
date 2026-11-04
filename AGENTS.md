@@ -14,16 +14,16 @@ https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git.
 `nixosModules.babbie` and `nixosModules.common` are `lib.modules.importApply`
 values carrying this flake's inputs. Babbie imports `common`, `server`,
 `builder`, `beads`, `gascity` and `weforge-method` (the WeForge pack's
-programs, from the `weforge-method` input) itself. Modules use the consumer's packages
-and set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or
+programs, from the `weforge-method` input) itself. Modules use the consumer's
+packages and set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or
 `microvm.*` options; they import no sops-nix or microvm.nix modules. The
 consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
 own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
 `agent-shortcuts` and `codex-settings` (the two crates' tests), `beads-pins`,
-`gascity-pins`, `worktree-hooks` and Nix formatting. `tests/run --quick` skips the VM;
-`tests/run --check NAME...` runs selected checks only.
+`gascity-pins`, `worktree-hooks` and Nix formatting. `tests/run --quick` skips
+the VM; `tests/run --check NAME...` runs selected checks only.
 
 The checks build on whatever Nix the machine has. On a controller without Nix,
 `NIX`, `WEFORGE_INFRA_EXTRA_CHECKOUT` and `NIX_CHECK_STORE` point them at

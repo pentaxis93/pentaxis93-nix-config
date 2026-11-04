@@ -25,10 +25,16 @@ fn merge_into(settings: &mut dyn TableLike, declared: &Map<String, Json>) -> Res
             merge_into(table.expect("a table is there"), nested)?;
         } else {
             let mut new = to_value(value).map_err(|error| format!("{key}: {error}"))?;
-            if let Some(old) = settings.get(key).and_then(Item::as_value) {
-                *new.decor_mut() = old.decor().clone();
+            // Assign through the existing item: `insert` on an existing key clears the key's
+            // decor, which holds the comment lines above it.
+            if let Some(item) = settings.get_mut(key) {
+                if let Some(old) = item.as_value() {
+                    *new.decor_mut() = old.decor().clone();
+                }
+                *item = Item::Value(new);
+            } else {
+                settings.insert(key, Item::Value(new));
             }
-            settings.insert(key, Item::Value(new));
         }
     }
     Ok(())

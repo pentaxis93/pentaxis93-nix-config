@@ -21,10 +21,11 @@ let
   # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
   # check against the bead's assignee.
   claudeActor = pkgs.writeShellScript "claude-actor" ''
-    input=$(cat)
+    input=$(${pkgs.coreutils}/bin/cat)
     [ -n "''${CLAUDE_ENV_FILE-}" ] && [ -z "''${GC_SESSION_ID-}" ] || exit 0
-    id=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -r '.session_id[:8]')
-    host=$(uname -n); host=''${host%%.*}
+    id=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -er '.session_id[:8]') || exit 0
+    [ -n "$id" ] || exit 0
+    host=$(${pkgs.coreutils}/bin/uname -n); host=''${host%%.*}
     printf 'export BEADS_ACTOR=claude-%s@%s\n' "$id" "$host" >> "$CLAUDE_ENV_FILE"
   '';
 in

@@ -154,6 +154,30 @@ fn comments_survive() {
 }
 
 #[test]
+fn comments_above_declared_keys_survive() {
+    let fixture = Fixture::new();
+    fixture.existing(
+        "# do not check for updates\ncheck_for_update_on_startup = true\n\
+         [tui]\n# my status line\n  status_line   = [\"a\"]\n",
+    );
+    ok(&fixture.merge());
+    let content = fixture.text();
+    for comment in [
+        "# do not check for updates\ncheck_for",
+        "# my status line\n  status_line   =",
+    ] {
+        assert!(
+            content.contains(comment),
+            "{comment:?} lost from:\n{content}"
+        );
+    }
+    assert_eq!(
+        as_json(&fixture.read())["check_for_update_on_startup"],
+        false
+    );
+}
+
+#[test]
 fn invalid_toml_is_left_alone() {
     let fixture = Fixture::new();
     fixture.existing("model = [not valid TOML\n");

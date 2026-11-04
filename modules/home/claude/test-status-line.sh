@@ -17,11 +17,23 @@ git -C "$repo" init -q -b feature
 git -C "$repo" -c user.name=t -c user.email=t@example.invalid \
     commit -q --allow-empty -m first
 
+# run_line: the status line's output for what is on stdin; a non-zero exit fails the
+# test, which `"$(...)"` as an argument would hide from `set -e`.
+run_line() {
+    local out
+    out=$("$shell" "$script") || {
+        printf 'FAIL: the status line exited %s\n' "$?" >&2
+        exit 1
+    }
+    printf '%s' "$out"
+}
+
 # show EXTRA-JSON [DIRECTORY]: the line printed for a payload.
 show() {
-    jq -nc --arg dir "${2:-$repo}" --argjson extra "$1" \
-        '{model: {display_name: "Sonnet 5.5"}, workspace: {current_dir: $dir}} + $extra' |
-        "$shell" "$script"
+    local payload
+    payload=$(jq -nc --arg dir "${2:-$repo}" --argjson extra "$1" \
+        '{model: {display_name: "Sonnet 5.5"}, workspace: {current_dir: $dir}} + $extra')
+    run_line <<<"$payload"
 }
 
 # expect NAME WANT GOT
@@ -75,9 +87,9 @@ expect 'context shows outside a repository' \
     'Sonnet 5.5 | 10% (20k)' \
     "$(show '{"context_window":{"used_percentage":10,"current_usage":{"input_tokens":20000}}}' "$scratch/outside")"
 
-expect 'an empty payload still prints a line' 'Claude' "$("$shell" "$script" </dev/null)"
-expect 'a payload that is not json still prints a line' 'Claude' "$(printf 'not json\n' | "$shell" "$script")"
+expect 'an empty payload still prints a line' 'Claude' "$(run_line </dev/null)"
+expect 'a payload that is not json still prints a line' 'Claude' "$(printf 'not json\n' | run_line)"
 
 expect 'a missing model name falls back to the model id' \
     'claude-x | feature' \
-    "$(jq -nc --arg dir "$repo" '{model: {id: "claude-x"}, workspace: {current_dir: $dir}}' | "$shell" "$script")"
+    "$(jq -nc --arg dir "$repo" '{model: {id: "claude-x"}, workspace: {current_dir: $dir}}' | run_line)"
