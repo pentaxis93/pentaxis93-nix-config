@@ -1,0 +1,15 @@
+[package]
+name = "codex-merge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Merge declared settings and Beads hooks into Codex's configuration"
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+toml_edit = "0.22"
+
+[dev-dependencies]
+tempfile = "3"
+toml = "0.8"

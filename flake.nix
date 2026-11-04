@@ -136,15 +136,7 @@
               [[ "$gc" == "1.5.1" ]] || { echo "gc reports: $gc"; exit 1; }
               touch "$out"
             '';
-          codex-settings =
-            pkgs.runCommand "codex-settings"
-              {
-                nativeBuildInputs = [ (pkgs.python3.withPackages (p: [ p.tomlkit ])) ];
-              }
-              ''
-                python3 -m unittest discover -s ${./modules/home/codex} -v
-                touch "$out"
-              '';
+          codex-settings = pkgs.callPackage ./modules/home/codex/package.nix { };
         };
 
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;

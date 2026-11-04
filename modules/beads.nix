@@ -12,6 +12,7 @@
 }:
 let
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
+  codexMerge = pkgs.callPackage ./home/codex/package.nix { };
   home = config.users.users.pentaxis93.home;
   stateDir = "${home}/.local/share/weforge/beads";
   hub = "${stateDir}/hub.git";
@@ -71,7 +72,7 @@ in
         # Every scope on Babbie is the machine's one replica of it.
         xdg.configFile."bd/config.yaml".text = "node_id: babbie\n";
         home.activation.codexBeadsHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run ${pkgs.python3}/bin/python3 ${./home/codex/merge-hooks.py} ${bd}/bin/bd \
+          run ${codexMerge}/bin/codex-merge hooks ${bd}/bin/bd \
             ${lib.escapeShellArg "${home}/.codex/hooks.json"}
         '';
       }

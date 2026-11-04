@@ -6,7 +6,7 @@
 }:
 let
   shortcuts = pkgs.callPackage ./agent-shortcuts { };
-  python = pkgs.python3.withPackages (p: [ p.tomlkit ]);
+  codexMerge = pkgs.callPackage ./codex/package.nix { };
   declared = pkgs.writeText "codex-settings.json" (
     builtins.toJSON {
       check_for_update_on_startup = false;
@@ -26,7 +26,7 @@ in
   };
 
   home.activation.codexSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run ${python}/bin/python3 ${./codex/merge-settings.py} ${declared} \
+    run ${codexMerge}/bin/codex-merge settings ${declared} \
       ${lib.escapeShellArg "${config.home.homeDirectory}/.codex/config.toml"}
   '';
 }
