@@ -210,6 +210,10 @@ pkgs.testers.runNixOSTest {
     whitelist = sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; "
     babbie.succeed(whitelist + "for t in weforge-merged-check weforge-forge; do env -i PATH=$wl /bin/sh -c \"command -v $t\" || { echo missing $t; exit 1; }; done")
     babbie.succeed(whitelist + "st=0; out=$(env -i PATH=$wl HOME=/tmp /bin/sh -c 'exec weforge-merged-check' 2>&1) || st=$?; echo \"$out\"; test $st -eq 1 && test \"$out\" = 'merged-check: GC_BEAD_ID is required'")
+    # gc reads cached imports with git, and bd and the checks spawn the usual
+    # system tools, so the whitelist PATH holds the system profile as well.
+    babbie.succeed(whitelist + "env -i PATH=$wl /bin/sh -c 'git --version' | grep -q '^git version'")
+    babbie.succeed(whitelist + "for t in git bash grep sed awk find xargs flock tmux; do env -i PATH=$wl /bin/sh -c \"command -v $t\" >/dev/null || { echo missing $t; exit 1; }; done")
     for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")
