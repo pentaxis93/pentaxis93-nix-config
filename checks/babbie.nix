@@ -198,9 +198,13 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("test \"$(stat -c %U /var/home/pentaxis93/.local/share/weforge/beads/hubs)\" = pentaxis93")
     # The supervisor keeps its PATH.
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -qx /run/current-system/sw/bin")
-    # Gas City's packs need python3; only the supervisor's PATH carries it.
-    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -q python3")
-    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); PATH=$(tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | cut -d= -f2-) command -v python3")
+    # Gas City's packs need python3. An exec check gets a whitelist PATH of the
+    # directories where the supervisor finds bd, gc, dolt and jq, so each of
+    # those directories must hold python3 too.
+    sup_path = "pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); PATH=$(tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | cut -d= -f2-)"
+    babbie.succeed(sup_path + " command -v python3")
+    babbie.succeed(sup_path + "; for t in bd gc dolt jq; do d=$(dirname $(command -v $t)) && test -x $d/python3 || { echo no python3 beside $t; exit 1; }; done")
+    babbie.succeed(sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; PATH=$wl command -v python3")
     for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
         babbie.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
     babbie.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")

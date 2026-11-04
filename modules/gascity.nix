@@ -6,6 +6,20 @@
 { pkgs, ... }:
 let
   inherit (pkgs.callPackage ./gascity/packages.nix { }) gc;
+  inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
+  # One directory holding the supervisor's tools and python3. A step's exec
+  # check gets gc's whitelist PATH, the directories where the supervisor finds
+  # bd, gc, dolt and jq, so python3 must sit in that directory.
+  supervisorPath = pkgs.symlinkJoin {
+    name = "gascity-supervisor-path";
+    paths = [
+      gc
+      bd
+      dolt
+      pkgs.jq
+      pkgs.python3
+    ];
+  };
 in
 {
   # gc requires tmux, jq, git, flock (util-linux), pgrep (procps) and lsof.
@@ -46,8 +60,10 @@ in
       #
       # Gas City's packs validate artifacts and convert tasks with Python, so
       # python3 is the supervisor's dependency and not a tool for everyone
-      # (ADR 0014). It leads the PATH of the supervisor and its sessions only.
-      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT PATH=${pkgs.python3}/bin:$PATH ${gc}/bin/gc supervisor run'";
+      # (ADR 0014). It is on the supervisor's PATH, in the directory where gc
+      # finds bd, gc, dolt and jq, so its orders, sessions and exec checks get
+      # it: an exec check's whitelist PATH holds only those tools' directories.
+      ExecStart = "${pkgs.zsh}/bin/zsh -lc 'exec env -u BEADS_DIR -u BEADS_DOLT_SERVER_MODE -u BEADS_DOLT_SERVER_PORT PATH=${supervisorPath}/bin:$PATH ${gc}/bin/gc supervisor run'";
       KillMode = "process";
       # The kernel killing one agent for memory leaves the supervisor up.
       OOMPolicy = "continue";
