@@ -125,7 +125,7 @@
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"
               gc=$(${gascity.gc}/bin/gc version)
-              [[ "$gc" == "1.5.1" ]] || { echo "gc reports: $gc"; exit 1; }
+              [[ "$gc" == "1.5.1+7497" ]] || { echo "gc reports: $gc"; exit 1; }
               touch "$out"
             '';
           codex-settings = pkgs.callPackage ./modules/home/codex/package.nix { };

@@ -68,8 +68,10 @@ The
 explains the architecture and its decisions.
 
 `gascity` prepares Babbie for Gas City, which runs agent sessions for
-WeForge's city during weforge-commons' `gascity-pilot` change. It pins `gc`
-1.5.1 to the release build, since Gas City is not in nixpkgs, and declares the
+WeForge's city during weforge-commons' `gascity-pilot` change. Gas City is not
+in nixpkgs, so it builds `gc` 1.5.1 from the release's source with one upstream
+fix that no release carries yet, #7497, which keeps expanded workflow latches
+out of worker claims; `gc version` reports `1.5.1+7497`. It declares the
 tools gc requires beside it: tmux, jq, git, `flock`, `pgrep` and `lsof`. gc's
 machine-wide supervisor runs as the account's user unit `gascity`, whose log
 is in `journalctl --user -u gascity`. The unit is not named
