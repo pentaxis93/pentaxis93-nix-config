@@ -76,8 +76,10 @@ in
     (
       { lib, ... }:
       {
-        # Every scope on Babbie is the machine's one replica of it.
-        xdg.configFile."bd/config.yaml".text = "node_id: babbie\n";
+        # Every scope on Babbie is the machine's one replica of it. bd's
+        # anonymous usage metrics are off; `bd metrics off` cannot write this
+        # declared file, so the setting is declared here in bd's own form.
+        xdg.configFile."bd/config.yaml".text = "node_id: babbie\nmetrics:\n  disabled: true\n";
         home.activation.codexBeadsHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run ${codexMerge}/bin/codex-merge hooks ${bd}/bin/bd \
             ${lib.escapeShellArg "${home}/.codex/hooks.json"}

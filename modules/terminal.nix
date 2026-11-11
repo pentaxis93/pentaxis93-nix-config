@@ -73,6 +73,7 @@ in
         tree
         curl
         git
+        gh
         openssh
         rsync
         lazygit

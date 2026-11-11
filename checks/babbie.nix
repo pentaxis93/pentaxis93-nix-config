@@ -66,7 +66,7 @@ pkgs.testers.runNixOSTest {
     babbie.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
-    tools = "rg fd fzf jq bat lsd zoxide tree curl git ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex"
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex"
     babbie.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
     babbie.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
     babbie.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
@@ -74,6 +74,7 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
     babbie.succeed("su - pentaxis93 -c 'claude --version'")
     babbie.succeed("su - pentaxis93 -c 'codex --version'")
+    babbie.succeed("su - pentaxis93 -c 'gh --version'")
     babbie.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
     babbie.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\" and .enabledPlugins[\"superpowers@superpowers-marketplace\"]' /etc/claude-code/managed-settings.d/pentaxis93.json")
     babbie.fail("test -e /etc/claude-code/managed-settings.d/weforge-method.json")
