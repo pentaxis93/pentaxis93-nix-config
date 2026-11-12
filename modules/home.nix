@@ -113,6 +113,9 @@ in
             help.autocorrect = "prompt";
             commit.verbose = true;
             column.ui = "auto";
+            # bd and Gas City's doctor require a role, and the operator
+            # maintains every store on Babbie.
+            beads.role = "maintainer";
           };
         };
 

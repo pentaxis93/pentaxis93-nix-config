@@ -43,6 +43,7 @@ pkgs.testers.runNixOSTest {
     babbie.wait_for_unit("home-manager-pentaxis93.service", timeout=60)
     babbie.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
     babbie.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
+    babbie.succeed("su - pentaxis93 -c 'test \"$(git config --global beads.role)\" = maintainer'")
     babbie.succeed("su - pentaxis93 -c 'ssh -G babbie' | grep -qx 'user pentaxis93'")
     babbie.succeed("su - pentaxis93 -c 'ssh -G babbie' | grep -qx 'hostname babbie.tailee4ebe.ts.net'")
     babbie.fail("su - pentaxis93 -c 'ssh -G babbie' | grep -q '^remotecommand'")
