@@ -125,14 +125,6 @@ in
         command = "sh \"\${HOME-}/.claude/statusline-command.sh\"";
       };
       env.DISABLE_AUTOUPDATER = "1";
-      extraKnownMarketplaces."superpowers-marketplace" = {
-        source = {
-          source = "github";
-          repo = "obra/superpowers-marketplace";
-        };
-        autoUpdate = true;
-      };
-      enabledPlugins."superpowers@superpowers-marketplace" = true;
     };
 
     environment.etc = {

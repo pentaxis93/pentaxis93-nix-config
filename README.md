@@ -28,7 +28,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity` and `weforge-me
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
-| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub, the rigs' hubs directory and session hooks |
+| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs, installed from the `weforge-method` input |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
@@ -46,14 +46,9 @@ the store's old checkout, keeps a bare hub for the city's scope that Mani and
 Oreb sync through over ssh, and lays out `~/.local/share/weforge/beads/hubs`
 for the rigs' hubs. Nothing machine-wide names a scope: gc names the store of
 each session and order, and the WeForge pack's bridge order syncs every scope
-to its hub and publishes the city's onto Radicle. Every session starts with
-`bd prime`'s view of the work and names itself in the store: Claude Code
-through a `SessionStart` hook, Codex through `/etc/zshenv`. A Claude Code or
-Codex session that Gas City started keeps the name gc gave it instead, because
-gc's claims check the bead's assignee against that name. Codex's own Beads
-hooks are merged into `~/.codex/hooks.json`, where Codex runs them once the
-operator has trusted them in an interactive session; a new `bd` store path
-asks for that trust again.
+to its hub and publishes the city's onto Radicle. Nothing machine-wide
+wires a session to the store either: Gas City gives each session it starts
+its hooks, its context and the name it claims under.
 
 The store was bootstrapped by hand, once, at the cutover. The city's hub is
 `git+ssh://pentaxis93@babbie.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
@@ -184,7 +179,7 @@ The flake exports eight checks under `checks.x86_64-linux`:
 | `agent-shortcuts` | The `cl` and `cx` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
 | `gascity-pins` | The pinned `gc` build reports its version |
-| `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings and the planning store's hooks into a writable Codex configuration |
+| `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `worktree-hooks` | Worktree creation and removal hooks |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a

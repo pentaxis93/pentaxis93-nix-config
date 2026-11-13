@@ -12,22 +12,9 @@
 }:
 let
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
-  codexMerge = pkgs.callPackage ./home/codex/package.nix { };
   home = config.users.users.pentaxis93.home;
   stateDir = "${home}/.local/share/weforge/beads";
   hub = "${stateDir}/hub.git";
-  # Claude Code's shell snapshot keeps no exported variables but PATH, so a
-  # session names itself through $CLAUDE_ENV_FILE. A session Gas City started
-  # (GC_SESSION_ID set) keeps the BEADS_ACTOR gc gave it, which gc's claims
-  # check against the bead's assignee.
-  claudeActor = pkgs.writeShellScript "claude-actor" ''
-    input=$(${pkgs.coreutils}/bin/cat)
-    [ -n "''${CLAUDE_ENV_FILE-}" ] && [ -z "''${GC_SESSION_ID-}" ] || exit 0
-    id=$(printf '%s' "$input" | ${pkgs.jq}/bin/jq -er '.session_id[:8]') || exit 0
-    [ -n "$id" ] || exit 0
-    host=$(${pkgs.coreutils}/bin/uname -n); host=''${host%%.*}
-    printf 'export BEADS_ACTOR=claude-%s@%s\n' "$id" "$host" >> "$CLAUDE_ENV_FILE"
-  '';
 in
 {
   environment.systemPackages = [
@@ -46,47 +33,11 @@ in
     "${stateDir}/hubs"
   ];
 
-  # Every zsh reads /etc/zshenv, including the non-interactive shells Codex runs
-  # commands in, so a Codex session names itself and never shares a claim.
-  # Codex thread ids are UUIDv7, whose leading digits are a timestamp shared by
-  # sessions started together; the trailing ones are random.
-  programs.zsh.shellInit = ''
-    if [[ -n ''${CODEX_THREAD_ID:-} && -z ''${GC_SESSION_ID:-} ]]; then
-      export BEADS_ACTOR="codex-''${CODEX_THREAD_ID[-8,-1]}@''${HOST%%.*}"
-    fi
-  '';
-
-  pentaxis93.claudeCode.settings.hooks.SessionStart = [
-    {
-      matcher = "";
-      hooks = [
-        {
-          type = "command";
-          command = claudeActor;
-        }
-        {
-          type = "command";
-          command = "${bd}/bin/bd prime --hook-json";
-        }
-      ];
-    }
-  ];
-
-  home-manager.users.pentaxis93.imports = [
-    (
-      { lib, ... }:
-      {
-        # Every scope on Babbie is the machine's one replica of it. bd's
-        # anonymous usage metrics are off; `bd metrics off` cannot write this
-        # declared file, so the setting is declared here in bd's own form.
-        xdg.configFile."bd/config.yaml".text = "node_id: babbie\nmetrics:\n  disabled: true\n";
-        home.activation.codexBeadsHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run ${codexMerge}/bin/codex-merge hooks ${bd}/bin/bd \
-            ${lib.escapeShellArg "${home}/.codex/hooks.json"}
-        '';
-      }
-    )
-  ];
+  # Every scope on Babbie is the machine's one replica of it. bd's anonymous
+  # usage metrics are off; `bd metrics off` cannot write this declared file, so
+  # the setting is declared here in bd's own form.
+  home-manager.users.pentaxis93.xdg.configFile."bd/config.yaml".text =
+    "node_id: babbie\nmetrics:\n  disabled: true\n";
 
   systemd.user.services = {
     # Dolt pushes only to a bare repository that already has a branch.

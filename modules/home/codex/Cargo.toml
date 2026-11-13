@@ -3,7 +3,7 @@ name = "codex-merge"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Merge declared settings and Beads hooks into Codex's configuration"
+description = "Merge declared settings into Codex's configuration"
 publish = false
 
 [dependencies]

@@ -77,7 +77,10 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'codex --version'")
     babbie.succeed("su - pentaxis93 -c 'gh --version'")
     babbie.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
-    babbie.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\" and .enabledPlugins[\"superpowers@superpowers-marketplace\"]' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    babbie.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    # A session's plugins and session-start hooks come from whatever starts it,
+    # such as Gas City; the machine adds none.
+    babbie.succeed("jq -se '[.[] | .enabledPlugins, .extraKnownMarketplaces, .hooks.SessionStart] | all(. == null)' /etc/claude-code/managed-settings.d/*.json")
     babbie.fail("test -e /etc/claude-code/managed-settings.d/weforge-method.json")
     babbie.succeed("nix config show substituters | grep -qF https://cache.numtide.com")
     babbie.succeed("test -e /lib64/ld-linux-x86-64.so.2")
@@ -227,16 +230,9 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'weforge-forge --help' | grep -q default-branch")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
     babbie.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
-    # The store's actor hook names a hand-started session, and leaves a session
-    # Gas City started under the actor gc gave it, which gc's claims check.
-    actor_hook = babbie.succeed("jq -r '.hooks.SessionStart[0].hooks[0].command' /etc/claude-code/managed-settings.d/pentaxis93.json").strip()
-    def run_hook(env):
-        return "rm -f /tmp/actor-env && echo '{\"session_id\": \"abcdefgh1234\"}' | " + env + " CLAUDE_ENV_FILE=/tmp/actor-env " + actor_hook
-    babbie.succeed(run_hook("env") + " && grep -qx 'export BEADS_ACTOR=claude-abcdefgh@babbie' /tmp/actor-env")
-    babbie.succeed(run_hook("env GC_SESSION_ID=wf-wisp-x") + " && test ! -s /tmp/actor-env")
-    # Codex names itself through /etc/zshenv, except in a session gc started.
-    babbie.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 zsh -c \"echo \\$BEADS_ACTOR\"' | grep -qx codex-12345678@babbie")
-    babbie.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 GC_SESSION_ID=wf-wisp-x BEADS_ACTOR=wf-wisp-x zsh -c \"echo \\$BEADS_ACTOR\"' | grep -qx wf-wisp-x")
+    # Nothing machine-wide names a session in the store or gives Codex hooks.
+    babbie.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 zsh -c \"[[ -z \\$BEADS_ACTOR ]]\"'")
+    babbie.succeed("test ! -e /var/home/pentaxis93/.codex/hooks.json")
 
     # Rootless Podman runs containers with its storage on the local volume.
     babbie.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
