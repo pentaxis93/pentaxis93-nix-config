@@ -1,7 +1,8 @@
 # The factory's machine: implementation plan
 
 Date: 2026-11-18. Status: planned by a hand the Mayor charged on 2026-11-18,
-from the approved spec, on Opus by the operator's decision of about 19:59Z.
+from the approved spec with the operator's amendments of about 20:55Z, on
+Opus by the operator's decision of about 19:59Z.
 Slug: `factory-machine`. Home: pentaxis93-nix-config, with parts in
 weforge-infra, the operator's dotfiles, weforge-commons, weforge-method, the
 `weforge` command's repository and the weforge city.
@@ -75,9 +76,9 @@ managed settings; chezmoi with the dotfiles' zsh and Python tests; Gas City
   `gc weforge-method derive <this plan> --part <n> --city ~/cities/weforge`.
   Its `#### Task <n>.<m>` sections are its convoy: they are built before the
   merge, and publish merges the part's one patch.
-- **A gate** (`#### Gate <n>-<k>`) is a task of a rig part that must close
+- **A gate** (`### Gate <n>-<k>`) is a task of a rig part that must close
   before the part is slung: a proof, an act of the operator's or a check of
-  the Mayor's. **A delivery** (`#### Delivery <n>-<k>`) is a task of a rig
+  the Mayor's. **A delivery** (`### Delivery <n>-<k>`) is a task of a rig
   part after its merge: a deploy, an act on a machine, a proof on the live
   machine, or an act of the operator's. Gates and deliveries sit outside the
   part's `### Part` section, so derive does not read them; the planning
@@ -95,13 +96,15 @@ managed settings; chezmoi with the dotfiles' zsh and Python tests; Gas City
   branch, then the part's later tasks by whoever each names. Its branch is
   `factory-machine-<n>`, after the part's number.
 - **A deploy is a task of its own,** labelled `deploy`, which says whether it
-  restarts this machine and by which route it runs. Through part 14's
-  deploys, the route is today's: a deploy that does not restart this machine
-  runs from it, and one that restarts it runs from Oreb or Mani, as the
-  deploy guard decides and weforge-infra's operations guide says. From
-  Delivery 14-2 on, the route is the door's. No deploy restarts this machine
-  between part 14's deploys and part 17's, which is the door's first restart
-  deploy and proves it on the live machine.
+  restarts this machine and by which route it runs. Until Delivery 13-4, the
+  route is today's: a deploy that does not restart this machine runs from
+  it, and one that restarts it runs from Oreb or Mani, as the deploy guard
+  decides and weforge-infra's operations guide says. From Delivery 13-4 on,
+  a deploy from this machine asks the door; a deploy that restarts this
+  machine still runs from a workstation, with the workstation's own operator
+  key, until part 15's, the last by today's route. Part 17's deploy is the
+  door's first restart deploy and proves it on the live machine; from it on,
+  every deploy is the door's.
 - **An act of the operator's** is a task for the Mayor to carry to the
   operator through the liaison, named where its part waits on it. Nothing of
   that part after it is slung or started before it closes.
@@ -149,8 +152,9 @@ Every task carries these in its brief.
 - **History keeps its words.** Specs, plans, evidence, decision records'
   bodies and the planning store's records are not edited to change the
   machine's name. Only current texts are.
-- Commit subjects are one imperative sentence with no prefix, as each
-  repository's history shows. No em-dashes in any text.
+- Commit subjects are one imperative sentence in each repository's own
+  style: no prefix where its history has none, and the dotfiles' type prefix
+  (`feat:`, `fix:`, `docs:`) there. No em-dashes in any text.
 - A part's blockers form one chain: each task is blocked by the one before it
   alone. No parent or blocking edge crosses scopes; the Mayor orders the
   parts.
@@ -168,9 +172,8 @@ Within the spec and its "Left to the plan and the builder".
 2. **The two repositories named weforge.** The city's parts carry
    `member:weforge`, as native-continuity's and factory-definition's do. The
    `weforge` command's repository (`rad:zyT4ocmuv2yx1aT2B9CQVwtVoFzr`) carries
-   `member:weforge-command`, since a second `member:weforge` part of this slug
-   would make the lookup `bd list --label factory-machine --label
-   member:weforge` find two.
+   `member:weforge-command`, so that each label names one repository; derive
+   and the Mayor tell parts of one repository apart by their part number.
 3. **The deploy guard learns the missing guest in part 1,** before the rename
    rather than with it. The guard runs from the caller's checkout, so it
    takes effect at its merge and costs nothing until a target stops declaring
@@ -214,28 +217,36 @@ Within the spec and its "Left to the plan and the builder".
    `nix-daemon --force-untrusted`, over today's key (Gate 11-1). It reads what
    the check account will see, and changes nothing on `metal-1` but its
    store, which every check run already fills.
-9. **The callers switch to the door when the controller's key leaves.**
-   `bin/deploy` and `bin/ops`, run on this guest by the factory's account,
-   ask the door once the door's key is placed and the factory's home holds no
-   controller key, and run as today until then. The spec's "What callers see"
-   asks that they run as today until the door is there; this makes "there"
-   the moment the old route ends, so that parts 13 and 14, which re-encrypt
-   every secret to a recipient the door does not yet hold, run by today's
-   route as the spec's "The controller's credentials are replaced" requires.
+9. **The callers switch to the door when the controller's key leaves the
+   home.** `bin/deploy` and `bin/ops`, run on this guest by the factory's
+   account, ask the door once the door's key is placed and the factory's
+   home holds no controller key, and run as today until then. The spec's
+   "What callers see" asks that they run as today until the door is there;
+   this makes "there" the moment the old key leaves the home (Delivery
+   13-4), after the door is proven with the new key, so that part 13, which
+   re-encrypts every secret to a recipient the door does not yet hold, runs
+   by today's route, and parts 14 and 15, which remove the old recipient,
+   run through the door with the new key: a reconcile that removed the old
+   recipient while decrypting with it would fail at its next read.
 10. **The restart deploy is asked as `bin/deploy --restart <target>`,** which
     sends the verb `deploy-restart`; a plain `bin/deploy .#metal-1` that would
     restart this machine is refused with the remedy naming `--restart`.
 11. **The new token is placed before the old is revoked.** The operator makes
     the secrets manager's new machine token and places it in the controller's
-    account in part 12, and revokes the old one at the end of part 14, since
-    `bin/ops` by today's route reads the old one until then.
+    account in part 12, and revokes the old one at Delivery 13-5, since
+    `bin/ops` by today's route reads the old one until the old files leave
+    the home.
 12. **The list of secrets the old key can still read** is written on the
     host's scratch, never in a public text, and reaches the operator through
-    the Mayor (Delivery 12-4). The operator's decision is recorded on the
+    the Mayor (Delivery 12-5). The operator's decision is recorded on the
     epic by the secrets' classes, in the spec's order of value, without a
-    value or an encrypted file's key. Part 15 re-issues what they chose; a
-    secret of this guest is re-issued on part 17's restart deploy, since no
-    restart deploy through the door is proven before it.
+    value or an encrypted file's key. The re-issue rides on the
+    re-encryption without the old key: part 14 raises each chosen secret's
+    declared generation (Task 13.3) beside the old key's removal, and part
+    15's reconcile through the door issues them anew, so the two need one
+    pair of merges, not two. A chosen passphrase, Borg key or Storage Box key
+    is rotated by the operations guide's coordinated procedure in a change of
+    its own, which the Mayor files.
 13. **The temporary grant names this device alone.** Every WeForge guest
     carries `tag:guest`, so a grant from the tag would let each of them reach
     the workstations' SSH; the operator's policy names this device as the
@@ -244,6 +255,40 @@ Within the spec and its "Left to the plan and the builder".
     stay** with the aliases' removal in part 20: they are the node's peers,
     which carry the personal projects' and weforge-infra's delegation, not a
     login.
+15. **Data keys rotate when a recipient leaves** (Task 13.2). `sops
+    updatekeys` keeps a file's data key, so without a rotation the old key
+    and any earlier ciphertext in history would read every later value, and
+    the spec's "decrypts nothing written from then on" would not hold.
+16. **Part 5 leaves weforge-method's programs alone.** The pack's pin moves
+    only while nothing under `src/` and the build's files differs from the
+    installed build (`PROGRAM_PATHS`, `src/pin.rs`), so a text change there
+    would hold every later pack change behind a delivery of programs. The
+    messages under `src/` that name the machine change with the pack's next
+    change of programs, which the Mayor files.
+17. **The rename's reach is the spec's table.** The survey found the machine
+    named in current files of repositories the table does not list
+    (weforge-explorer's agent guidance, gazette-works' agent guidance,
+    gazette-craft's skills, a weforge-docket test). Each is a small change of
+    its own, filed by the Mayor for its repository, not a part of this plan.
+
+18. **The signature's form** (the spec leaves it to the plan). A signed
+    tag on the main commit, made from one of the operator's devices with
+    git's SSH signing (`git -c gpg.format=ssh -c user.signingkey=<the
+    device's key> tag -s door/<commit> <commit> -m "Signed for the door"`)
+    and pushed through the device's own node into its namespace of
+    weforge-infra, which this machine's node fetches and the door's fetch
+    reads. A tag, not a signed commit, because the factory writes the
+    commits and the operator signs one after it exists; a device's node may
+    push its own namespace of the private repository, whose allow list
+    already holds both devices' nodes.
+19. **The rotation's interval is 90 days,** declared in weforge-infra beside
+    the procedure, so a credential copied before a rotation stops working
+    within a quarter; the city's order opens the task (Task 24.2), and its
+    first fall is 90 days after part 15's last delivery.
+20. **The signatures fall where the door first runs a signed path's
+    change:** part 12's merge (its first run, Delivery 12-2), part 13's
+    (Delivery 13-2), part 14's (Gate 15-1) and part 15's (Delivery 15-1).
+    No other part of this plan changes a signed path.
 
 ## The routine acts sessions make as `admin` today
 
@@ -296,9 +341,9 @@ that proves it, the first task that rests on it, and what happens if it fails.
 | A tagged guest can still send and receive by Tailscale's file sharing, and the policy admits the operator's devices to the tagged guest's seat and node | Gates 3-1 and 3-2 | Delivery 3-4 (the tag) and Task 17.1 | Policy: the operator's policy tests fail on save and nothing is tagged until they pass; file sharing: the inbox and the outbox stay as the two fixed places and the operator's devices carry files over their own logins (the spec's fallback); Task 17.1 then builds no tailnet half |
 | The dataset's move keeps the guest's state forward and back, and the changed network card address breaks nothing | Tasks 1.2 and 1.3 (the VM test) | Delivery 3-2 (the window) | The part does not merge; a failing step returns the move to the builder, and the window waits |
 | The restart deploy confirms and rolls back as designed, with the deploying side cut off in the middle of the switch | Tasks 12.8 and 12.9 (the VM test) | Delivery 17-2 | If the switch does not survive the cut, the door starts the activation on the host detached from the connection (the spec's fallback), and the VM test proves that form |
-| The measured restart from which the window is set | Deliveries 1-1 and 3-2 record it | Task 12.9 | Without two readings, Task 12.9 waits for the next restart of this machine and its reading |
+| The measured restart from which the window is set | Deliveries 1-1 (where it restarts this machine), 3-2 and 11-2 record it | Task 12.9 | With no reading, Task 12.9 waits for the next restart of this machine and its reading |
 | Which other routine acts sessions make as `admin` today | This plan's reading, above | Task 12.2 | Acts found later are declared by a merged change or named as a person's |
-| Which secrets in weforge-infra's history the old key can still read | Delivery 12-4 | Part 15 | It is a list for the operator's decision, not a proof |
+| Which secrets in weforge-infra's history the old key can still read | Delivery 12-5 | Part 14 | It is a list for the operator's decision, not a proof |
 
 ## The parts, in the spec's order
 
@@ -332,8 +377,9 @@ dispatched path, slung after store-efficiency's epic closes; `tests/run
 own verification. It teaches the host's dataset preparation that a guest may
 have been renamed, in both directions, and the deploy guard that a target may
 no longer declare the guest it runs in, and it declares no rename yet: guest
-40 is still `babbie` after it. Its deploy restarts this machine and goes by
-today's route from a workstation (Delivery 1-1). The part is done when the
+40 is still `babbie` after it. Its deploy goes by today's route, from this
+machine or from a workstation as the deploy guard's dry run decides
+(Delivery 1-1). The part is done when the
 move, its VM test, the guard's new refusal and their documents are on
 `main`, and Delivery 1-1 has deployed them.
 
@@ -434,6 +480,10 @@ place. The test script, in order:
    dataset with its places).
 5. With neither dataset nor mark, a newly declared guest `gamma` gets a
    created dataset, as today.
+6. With `beta` declared and its dataset marked `alpha`, a configuration that
+   declares both `beta` and a new guest named `alpha` creates an empty
+   `rpool/vm/alpha` for the new guest and leaves `beta`'s dataset where it
+   is.
 
 Register it in `flake.nix` beside `guest`. The check name equals the file
 name, so `tests/run --quick` treats it as a VM test.
@@ -477,8 +527,10 @@ create-if-missing:
   `/var/lib/microvms/<formerName>` to `/var/lib/microvms/<name>`; set the
   mark (a user property, the builder names it) to `<formerName>`.
 - When `rpool/vm/<name>` is missing and a dataset under `rpool/vm` carries the
-  mark `<name>` (a rollback to the generation that declares the earlier
-  name): stop the later name's runner and file-sharing daemon first (the
+  mark `<name>`, and that dataset's own name is declared as no guest in this
+  generation (a rollback to the generation that declares the earlier name,
+  never a new guest that happens to reuse an earlier name): stop the later
+  name's runner and file-sharing daemon first (the
   later name is that dataset's own last component), unmount its filesystems,
   rename it back, set its and each place's mount point back, move the
   runner's state directory back, and clear the mark. The snapshot stays.
@@ -538,19 +590,24 @@ Commit: subject `Say how a guest is renamed`.
 
 ### Delivery 1-1: the deploy of `metal-1` under the old name (deploy)
 
-Labelled `deploy`. **Restarts this machine: yes**, since the dataset unit's
-script changes; by today's route, from Oreb or Mani, as weforge-infra's
-operations guide says for a deploy that restarts this guest. The Mayor
-orchestrates it at a seam it picks, as for any restart of this machine: no
-build running, no hand mid-step, its own handoff taken, and the liaison told.
+Labelled `deploy`. **Restarts this machine: as the guard decides.** The spec
+expects the dataset unit's change to restart the guest; the unit is a
+oneshot without `RemainAfterExit`, and a changed inactive unit is not
+restarted, so the guard's dry run settles it. By today's route: from this
+machine if the guard allows it, otherwise from Oreb or Mani as
+weforge-infra's operations guide says, at a seam the Mayor picks, as for any
+restart of this machine: no build running, no hand mid-step, its own handoff
+taken, and the liaison told.
 
-- [ ] **Step 1:** on the workstation, in weforge-infra's checkout at part 1's
-      merge commit, `bin/deploy --skip-checks .#metal-1`, detached, until
-      `Deployment confirmed.` with no rollback line.
-- [ ] **Step 2: the measured restart.** Record, from the deploy's own log and
-      this machine's journal, the time from the host's activation to: the
-      guest's `weforge-health` succeeding, the city's supervisor active, and
-      sshd accepting. Write the readings, in seconds, on the part.
+- [ ] **Step 1:** in weforge-infra's checkout at part 1's merge commit,
+      `bin/deploy --skip-checks .#metal-1` on this machine; if the guard
+      refuses it as restarting this guest, the same on a workstation,
+      detached, until `Deployment confirmed.` with no rollback line.
+- [ ] **Step 2: the measured restart,** where the deploy restarted this
+      machine. Record, from the deploy's own log and this machine's journal,
+      the time from the host's activation to: the guest's `weforge-health`
+      succeeding, the city's supervisor active, and sshd accepting. Write the
+      readings, in seconds, on the part, or that it did not restart.
 - [ ] **Step 3:** on the host, `systemctl show -p ExecStart
       weforge-guest-dataset-babbie` names part 1's script, and `zfs list -r
       rpool/vm/babbie` shows the dataset unchanged.
@@ -1024,13 +1081,14 @@ Verify: the operator's word on the part.
 Repository weforge-method, `rad:z2LuffJQq988nTwt4xePkdaD8kpYE`, public,
 default branch `main`, rig `weforge-method` (prefix `wm`). Built by the
 dispatched path after Delivery 3-3; `nix flake check` at publish's preflight.
-A small change of its own (the spec's rename table, last row). Its pin's
-move changes no program's behaviour. Done when it is merged.
+A small change of its own (the spec's rename table, last row). It changes
+nothing under `PROGRAM_PATHS` (Decision 16), so the pin moves at its merge
+with no delivery of programs. Done when it is merged.
 
 **Requirements**
 
-1. The pack's current texts name the machine `weforge`, and the delivery
-   guide names the check `guest-weforge`.
+1. The pack's current texts outside its programs name the machine
+   `weforge`, and the delivery guide names the check `guest-weforge`.
 
 #### Task 5.1: the pack's current texts
 
@@ -1038,17 +1096,20 @@ move changes no program's behaviour. Done when it is merged.
 
 **Files:**
 - Modify: `README.md`, `AGENTS.md`, `docs/delivery.md`, `docs/roadmap.md`,
-  `orders/pin.toml`, `src/pin.rs`, `src/wake.rs`, `src/channel/message.rs`,
-  `doctor/pin-level/help.md`
+  `orders/pin.toml`, `doctor/pin-level/help.md`, and the comments in
+  `tests/wake.rs`, `tests/notebook.rs` and `tests/capacity_table.rs` that
+  name the machine
 
 **Brief:**
 
 Each current mention of Babbie that names the machine becomes `weforge`
 (the city's machine); `docs/delivery.md`'s `tests/run --check guest-babbie`
 becomes `--check guest-weforge`. Its route for a deploy that restarts the
-machine stays as it is: part 22 rewrites it to the door's line. A message in
-`src/pin.rs` or `src/channel/message.rs` that a test reads changes with its
-test in this task. The tests that forbid machine names in the Mayor's
+machine stays as it is: part 22 rewrites it to the door's line. Nothing
+under `src/`, `Cargo.*`, `flake.*`, `nix/` or `rust-toolchain.toml`
+changes: the messages in `src/pin.rs`, `src/wake.rs` and
+`src/channel/message.rs` wait for the pack's next change of programs
+(Decision 16). The tests that forbid machine names in the Mayor's
 fragment, the liaison's prompt and the charge's record are unchanged.
 `skills/PROVENANCE.md` names a repository, not the machine, and stays.
 History under `docs/superpowers/` and `docs/evidence/` is not edited.
@@ -1196,8 +1257,8 @@ Repository weforge-infra (as part 1). Built by the dispatched path after
 Delivery 3-4, once the rename is proven (the spec's "How the state moves",
 its last bullet). It changes the dataset preparation's declaration, so its
 effect reaches the host with the next deploy of `metal-1`, part 11's, and
-needs no deploy of its own. Done when merged and the obsolete health checks
-are removed.
+needs no deploy of its own. Done when merged, the obsolete health checks
+removed, and the rename's mark cleared after part 11's deploy.
 
 **Requirements**
 
@@ -1227,8 +1288,18 @@ Commit: subject `Drop the factory's machine's earlier name from the declaration`
 
 After the merge. The operator removes `babbie-healthy` and `babbie-backed-up`
 in the checks' console (Decision 7), since `secrets reconcile` removes a
-secret but not a check. The Mayor records the word and closes the part with
-the merge.
+secret but not a check. The Mayor records the word.
+
+Verify: the operator's word on the part.
+
+### Delivery 10-2: the rename's mark cleared (a hand, as `admin`)
+
+After part 11's deploy of `metal-1` (Delivery 11-2), which carries this
+part's declaration. By today's route, as `admin` on `metal-1`, `zfs inherit`
+the mark's property on `rpool/vm/weforge`, so that no later declaration
+reads the dataset as renamed; the snapshot `rpool/vm/babbie@before-rename`
+stays until the proof run is recorded. The part closes with this task, its
+merge in the reason.
 
 Verify: the operator's word on the part.
 
@@ -1242,14 +1313,15 @@ Before part 11 is slung. The spec's "Checks, on `metal-1`", its second
 paragraph, and Decision 8. Read-only toward `metal-1`, beyond the builds every
 check run already makes there.
 
-- [ ] **Step 1: the store.** The check store as `bootstrap/builder` makes it,
-      with `remote-program=nix-daemon --force-untrusted` added to its
-      parameters (URL-encoded). `nix store info --store <that URL>` prints
-      `Trusted: 0`; if it prints 1, the flag was not honoured: record it and
-      go to Step 4.
-- [ ] **Step 2: weforge-infra's whole run** through that store:
-      weforge-infra's `tests/run` with no arguments, its store variable set
-      to that URL, detached, logged under
+- [ ] **Step 1: the store.** In a scratch worktree of weforge-infra under
+      `/var/mnt/scratch/factory-machine/gate-11-1/`, never committed, edit
+      `bootstrap/builder` so that the store URL it builds gains
+      `remote-program=nix-daemon --force-untrusted` among its parameters
+      (URL-encoded). `nix store info --store <that URL>` prints `Trusted:
+      0`; if it prints 1, the flag was not honoured: record it and go to
+      Step 4.
+- [ ] **Step 2: weforge-infra's whole run** through that store: the scratch
+      worktree's `tests/run` with no arguments, detached, logged under
       `/var/mnt/scratch/factory-machine/gate-11-1-infra.log`.
 - [ ] **Step 3: this repository's whole run**: `NIX_CHECK_STORE=<that URL>
       tests/run`, logged likewise; and one build through this machine's own
@@ -1313,11 +1385,13 @@ The spec's "Checks, on `metal-1`", first paragraph, and its three policy
 checks' first two. A system account (the builder names it; this plan calls it
 the check account) with no shell of its own beyond what the forced command
 needs, in no group but its own, not in `trusted-users` or `allowed-users`
-beyond the default, whose only key line is `restrict,from="<this guest's
-granted addresses>",command="nix-daemon --stdio" <the check key>`, from the
-public half Task 11.2 commits. Gate 11-1's named settings, if any, set in
-`metal-1`'s `nix.settings`. Policy checks, seen failing first:
-`check-account-one-forced-key` (its keys are exactly that line),
+beyond the default, whose key lines are all forced and restricted from this
+guest: `restrict,from="<this guest's granted addresses>",command="nix-daemon
+--stdio" <the check key>`, from the public half Task 11.2 commits, and, where
+Task 11.6 applies, the same line for root's builder key. Gate 11-1's named
+settings, if any, set in `metal-1`'s `nix.settings`. Policy checks, seen
+failing first: `check-account-forced-keys` (its keys are exactly those
+lines, each with that `from=` and that command),
 `check-account-untrusted` (not in `trusted-users`, no privileged group).
 
 Verify: `tests/run --check metal-1-policy`.
@@ -1490,7 +1564,8 @@ client change); by today's route from Oreb or Mani, at the Mayor's seam, as
 Delivery 1-1.
 
 Verify: `Deployment confirmed.`; the two keys placed on this machine with
-their owner and mode.
+their owner and mode; the measured restart recorded on the part, as in
+Delivery 1-1's Step 2.
 
 ### Delivery 11-3: the new routes in use (a hand)
 
@@ -1513,16 +1588,17 @@ Verify: the part's four readings.
 ### Gate 12-1: a pool run reaches the seed's public address (a hand)
 
 Before part 12 is slung. The spec's "The operator's host work", its last
-paragraph. A scratch crate under `/var/mnt/scratch/factory-machine/seed-probe`
-whose one test fetches the seed's public address over HTTPS (with the
-pool's own tools: a `std::process::Command` running `curl -fsS` of the
-seed's `/registry/v1/services/ci`, a public read) and asserts success. Run
-`cargo test` through the pool. Record the outcome on the part. If it fails,
+paragraph. The step itself: in a clone of the `weforge` command's
+repository under `/var/mnt/scratch/factory-machine/seed-probe`, at the
+seed's pinned tag with the tags fetched from the seed, `cargo xtask
+check-seed --expect <the pinned tag>`, whose cargo is the pool's client, as
+the operations guide's "Deploy the seed" step 2 runs it. Record the outcome
+on the part. If it fails for want of the seed's address from the pool,
 Task 12.2 declares the seed's check without its second step, the step is
 named beside the claim as a dependence in the proof record (Task 26.1), and
-the hand files a follow-up in weforge-infra's scope, `bd create "The seed
-check's second step cannot run through the pool" --deps discovered-from:<this
-task> -p 3 -l factory-machine`.
+the hand files a follow-up in weforge-infra's scope, `gc --city
+~/cities/weforge bd --rig weforge-infra create "The seed check's second step
+cannot run through the pool" --deps discovered-from:<this task> -p 3`.
 
 Verify: the part records the outcome, and the follow-up where one is filed.
 
@@ -1571,6 +1647,15 @@ the list of secrets in history before the operator.
 11. The operations and recovery guides say how the door is asked, that a
     secret takes two merges, and that a restore removes the old credential
     files.
+12. The door refuses a commit in which a signed path changed since the last
+    commit it ran, and its first commit, without a signature from one of the
+    operator's devices, verified against the devices named at the last
+    commit it ran.
+13. Each request carries the calling session's label, held to a strict
+    pattern, written to the journal and never part of a command.
+14. `controller next-key` makes the controller's next key in its account,
+    and the operations guide states the credentials' rotation with its
+    interval.
 
 #### Task 12.1: the request
 
@@ -1590,10 +1675,13 @@ publish, its input, Task 12.2) as words: a verb, a target and optionally
 Refusal>` over plain data, where `declared` lists the declared machines,
 tenants, units per machine and named acts. Verbs: `deploy` (`metal-1`,
 `compute-1`), `deploy-restart` (`metal-1`), `secrets reconcile <machine>`,
-`secrets public-key <machine> <secret name>`, `backup prove <tenant>`,
-`verify`, `compute prove`, `version`, `read <machine> [<unit>]`, `act
-<name>`. Anything else, an undeclared target, an extra word, a word that is
-not plain (the builder's strict pattern: letters, digits, `-`, `.`, `_`,
+`secrets public-key <machine> <secret name>` (the name one of that
+machine's declared SSH-key secrets, not only a plain word), `backup prove
+<tenant>`, `verify`, `compute prove`, `version`, `read <machine> [<unit>]`,
+`act <name> [<version>]` (a version only for an act whose declaration takes
+one, and only a version the merged release record holds), `controller
+next-key` (Task 12.14). Anything else, an
+undeclared target, an extra word, a word that is not plain (the builder's strict pattern: letters, digits, `-`, `.`, `_`,
 `@`, no leading dash), or a person's verb (`vm create`, `vm destroy`,
 `backup restore`, `backup recover`, `host install`, `host reset`, `host
 rescue`, any free command) is refused with the list; a person's verb's
@@ -1601,7 +1689,9 @@ refusal says it is a person's. The refusal form is `ops/src/outcome.rs`'s.
 Tests, seen failing first, one per verb accepted, one per person's verb
 refused naming it a person's, `refuses_an_undeclared_target`,
 `refuses_an_option_in_a_target`, `refuses_an_extra_word`,
-`accepts_a_commit_of_forty_hex`, `refuses_a_short_commit`.
+`accepts_a_commit_of_forty_hex`, `refuses_a_short_commit`,
+`refuses_an_undeclared_secret_name`, `refuses_a_version_the_record_lacks`,
+`refuses_a_version_for_an_act_that_takes_none`.
 
 Verify: `tests/run --check ops`.
 
@@ -1631,8 +1721,8 @@ definition installs for the purpose (with arguments the door builds). The
 first acts, from the plan's reading: the seed's check (start the
 observatory's stats unit, after reading the two programs' versions, with
 its second step through the pool where Gate 12-1 passed), the seed's
-publish (run `weforge-seed-publish` with the version and the door's input,
-Task 12.3's framing), a following guest's retry (remove its failure marker,
+publish (run `weforge-seed-publish`, its declaration taking a version, with
+the door's input in Task 12.3's framing), a following guest's retry (remove its failure marker,
 then start its build unit: two acts, one per form, or one `run` of a
 program the guest installs that does both), and starting Gazette's day; and
 every act the reading sorted as declared. The policy check: every
@@ -1744,15 +1834,24 @@ Commit: subject `Read a declared unit's status and bounded journal through the d
 
 The spec's "The door", its account paragraph, and "The accounts" table's
 controller row. A system account (the builder names it), home under
-`/var/lib/`, no login shell, holding the controller's key, the secrets
-manager's token and its clone, mode 0700. sshd admits to it one key, the
-door key, from this machine's own addresses, `restrict`, with the door as the
-forced command; no other key. The door key is a secret of this guest placed
-readable by the factory's account. The fetch key is the controller's own,
-and the factory's account admits it (weforge-infra declares the line on the
-account, beside nix-config's keys) as `restrict,from="127.0.0.1,::1",command="git-upload-pack
-<this node's storage path of weforge-infra>"`. The backup's paths gain the
-controller's home. The account's units log no secret. Policy checks: the
+`/var/lib/`, mode 0700, holding the controller's key, the secrets manager's
+token and its clone. It has no password and a real shell, since sshd runs a
+forced command through the account's shell, reached only by the forced
+command (as the check account on `metal-1` is). The door sets
+`WEFORGE_INFRA_OPERATOR_KEY` and `WEFORGE_INFRA_BUILDER_KEY` to the
+controller's key in that home, at the path Delivery 12-3 writes, and `bin/ops`
+reads the token from that home's configuration. sshd admits to the account
+one key, the door key, from this machine's own addresses, `restrict`, with
+the door as the forced command; no other key. Two new secrets of this guest,
+minted as Task 11.2's keys are (`bin/ops secrets reconcile weforge` by today's
+route, `bin/ops secrets public-key` into committed public files): the door
+key, placed readable by the factory's account, whose public half the
+controller's account admits; and the fetch key, placed readable by the
+controller's account alone, whose public half the factory's account admits
+(weforge-infra declares the line on the account, beside pentaxis93-nix-config's
+keys) as `restrict,from="127.0.0.1,::1",command="git-upload-pack <this node's
+storage path of weforge-infra>"`. The backup's paths gain the controller's
+home. The account's units log no secret. Policy checks: the
 door key's single forced line; the fetch key's single forced line on the
 factory's account; the controller's home in the backup. The VM test, a guest
 node with the door and a fixture door key, fixture controller key and a
@@ -1950,39 +2049,155 @@ Commit: subject `Say how the door is asked, and how a restore leaves the old cre
 
 - [ ] **Step 1: write, run, commit.**
 
+#### Task 12.12: the signed paths
+
+**Covers:** 12
+
+**Files:**
+- Create: `os/signed-paths.nix` (the builder may place it elsewhere; it names
+  itself among the paths), `ops/src/door/signed.rs`
+- Modify: `ops/src/door/run.rs`, `tests/nixos/door.nix`
+- Test: `ops/src/door/signed.rs` (`mod tests`), `tests/nixos/door.nix`
+
+**Brief:**
+
+The spec's "The signed paths" and decision 16, with Decision 18. The
+declaration lists the paths: the door's own code (`ops/src/door/`, the
+door's binary, `os/mixin/door.nix`), `keys/operators.json`, `.sops.yaml`,
+the named acts' declarations, and the declaration itself; and the operator
+keys' entries that are the operator's devices, by name. Before running a
+commit, the door diffs those paths between it and the last commit it ran
+(none for its first run: every path counts as changed). If any differs, it
+looks for a signed tag on that commit in Decision 18's form among the refs
+it fetched, and verifies it with `git verify-tag` against an allowed-signers
+file built from the device entries of `keys/operators.json` and the device
+list, both read at the last commit it ran (for the first run, at the commit
+itself, since there is no earlier trust to read). No valid tag: refuse,
+naming the changed paths, and saying that a device's signature is a
+person's act. A signed run is journalled as signed. Tests on plain data:
+each path's change needs a signature; a change elsewhere does not; signers
+are read at the last commit; a tag by a key that is not a device's, or on
+another commit, is refused. The door's VM test gains: a fixture main
+changing `keys/operators.json` refused, then run once a fixture device key
+signs it; a change that adds a new device and signs with it refused.
+
+Verify: `tests/run --check ops door`.
+
+Commit: subject `Hold weforge-infra's signed paths behind a device's signature at the door`.
+
+- [ ] **Step 1: the tests**; expected: FAIL.
+- [ ] **Step 2: implement; run; commit.**
+
+#### Task 12.13: the caller's label
+
+**Covers:** 13
+
+**Files:**
+- Modify: `ops/src/door/request.rs`, `ops/src/door/run.rs`, `bin/deploy`,
+  `bin/ops`, `tests/nixos/door.nix`
+- Test: `ops/src/door/request.rs` (`mod tests`), `tests/ops-launcher.sh`
+
+**Brief:**
+
+The spec's "A request" and decision 20. A request carries `--label
+<label>`, matching `^[A-Za-z0-9._@/-]{1,64}$`; anything else is replaced by
+`invalid` rather than refused, so a request is never lost for its label; a
+request with none is `unlabelled`. The door writes the label beside the
+request in the journal and passes it to no command, environment or file
+name. `bin/deploy` and `bin/ops` on this guest send the session's name
+(`GC_SESSION_NAME`, else `GC_ALIAS`, else `unlabelled`). Tests on plain
+data: a label kept, an invalid one replaced, none defaulted; the VM test
+asserts the label in the journal and in no process's arguments but the
+door's own.
+
+Verify: `tests/run --check ops door ops-launcher`.
+
+Commit: subject `Journal the calling session's label at the door`.
+
+- [ ] **Step 1: the tests**; expected: FAIL.
+- [ ] **Step 2: implement; run; commit.**
+
+#### Task 12.14: the controller's next key and the rotation
+
+**Covers:** 14
+
+**Files:**
+- Create: `ops/src/door/next_key.rs`, `os/rotation.nix` (the interval)
+- Modify: `ops/src/door/request.rs`, `ops/src/door/run.rs`,
+  `docs/operations.md`
+- Test: `ops/src/door/next_key.rs` (`mod tests`), `tests/nixos/door.nix`
+
+**Brief:**
+
+The spec's "The credentials' rotation" and decision 21, with Decision 19.
+`controller next-key`, under the lock: if no next key exists, make one
+(`ssh-keygen -t ed25519 -N ""`) beside the current key in the controller's
+home, and print the next key's public half; if one exists, print it again.
+The rotation's later steps promote it: once the operator keys admit it and
+the recipients hold it (signed), the door's operator key is the next key,
+and the old one is removed after it leaves the declaration. The interval is
+declared in `os/rotation.nix`. The operations guide gains "Rotate the
+factory machine's credentials": for each covered credential, its steps in
+order, which merge and deploy each needs, which step changes a signed path
+and so waits for a device's signature, and which are the operator's (the
+token, the App's key, the signatures), as parts 12 to 15 run them the first
+time. Tests: the verb's two cases on a fixture home; the VM test asserts the
+private half is readable by the controller's account alone.
+
+Verify: `tests/run --check ops door`.
+
+Commit: subject `Let the door make the controller's next key, and state the credentials' rotation`.
+
+- [ ] **Step 1: the tests**; expected: FAIL.
+- [ ] **Step 2: implement and write the guide; run; commit.**
+
 ### Delivery 12-1: the deploy of `metal-1` (deploy)
 
 Labelled `deploy`. **Restarts this machine: yes**; by today's route from Oreb
 or Mani, at the Mayor's seam, as Delivery 1-1. The callers still run as
 today (Decision 9).
 
-Verify: `Deployment confirmed.`; the controller's account and the door key
-present; `ssh` with the door key and `version` answers with part 12's merge.
+Verify: `Deployment confirmed.`; the controller's account, the door key and
+the fetch key present with their owners; `ssh` with the door key asking for a
+shell, and asking for a verb off the list, are each refused. The door's
+first fetch and its `version` are read in Delivery 13-3, once the
+controller's key exists.
 
-### Delivery 12-2: the new controller key (a hand, as `admin`)
+### Delivery 12-2: the first commit the door runs, signed (the operator, carried by the Mayor)
 
-The spec's "The controller's credentials are replaced", its second
-paragraph. A hand, by today's route, as `admin` on this machine, becomes the
-controller's account for one command, `ssh-keygen -t ed25519 -N "" -f <its
-home>/.ssh/id_ed25519 -C <the name the builder chose>`, and reads back only
-the public half, which it writes on the part for part 13. The private half
-never leaves that account's home.
+The spec's "The signed paths": the first commit the door runs is signed by
+one of the operator's devices. The Mayor carries part 12's merge commit to
+the operator, who signs it from Oreb or Mani in Decision 18's form and
+pushes the signature. Before it, a hand asks the door for `version` with the
+door key and records the refusal that names the signed paths; after it, the
+same request answers with part 12's merge. Both readings go on the part.
+
+Verify: the refusal and the answer on the part.
+
+### Delivery 12-3: the new controller key, by the door (a hand)
+
+The spec's "The controller's credentials are replaced" and "The credentials'
+rotation": the first run of the rotation. A hand asks the door, with the
+door key, for `controller next-key`; the door makes the key in the
+controller's account, at the path Task 12.5 passes as the operator key, and
+prints its public half, which the hand writes on the part for part 13. The
+private half never leaves that account's home.
 
 Verify: the public half on the part; the factory's account cannot read the
-private half (`test ! -r`).
+private half (`test ! -r`); the journal records the request with its label.
 
-### Delivery 12-3: the new token (the operator, carried by the Mayor)
+### Delivery 12-4: the new token (the operator, carried by the Mayor)
 
 The operator makes a new machine token for the secrets manager, scoped as the
 current one, and places it in the controller's account as `admin` becoming
-that account (`install -m 0400` into its home's configuration). The old token
-is revoked at Delivery 14-3 (Decision 11). The Mayor records the operator's
-word.
+that account (`install -m 0400` at the path `bin/ops` reads under that
+home). The old token is revoked at Delivery 13-5 (Decision 11). The Mayor
+records the operator's word.
 
-Verify: the door's `version` and, once part 13 is deployed, a reconcile
-through the door read the new token; the operator's word on the part.
+Verify: the operator's word on the part; Delivery 13-3's `verify` through
+the door reads the new token.
 
-### Delivery 12-4: the secrets the old key can still read (a hand)
+### Delivery 12-5: the secrets the old key can still read (a hand)
 
 The spec's "Replacing the key does not reach back". A hand lists, from
 weforge-infra's history (`git log --all -- '*.yaml'` and `.sops.yaml`'s
@@ -1995,28 +2210,40 @@ and never into a public text (Decision 12).
 
 Verify: the file exists; the part says so.
 
-### Delivery 12-5: which are re-issued (the operator, carried by the Mayor)
+### Delivery 12-6: which are re-issued (the operator, carried by the Mayor)
 
 The Mayor carries the list to the operator through the liaison. The
 operator's decision is recorded on the epic by classes, without values or
 files' keys, as the operator's, with its date and reason or the note that
 none was given. The part closes with this task, its merge in the reason.
+Part 13 does not wait on this task or on Delivery 12-4 (it is slung after
+Delivery 12-3); part 14 waits on this task.
 
 Verify: the decision on the epic.
 
 ### Part 13: weforge-infra, the new controller key admitted
 
-Repository weforge-infra (as part 1). Built by the dispatched path after
-part 12's close. Its one change adds the new controller key to the operator
-keys and to the secrets' recipients, re-encrypting every secret, by today's
-route (Decision 9). Its deploys go to every machine; the one of `metal-1`
-restarts this machine and every guest whose `admin` keys change. Done when
-merged, deployed, and the door works with the new key.
+Repository weforge-infra (as part 1). Built by the dispatched path, slung
+after Delivery 12-3, since it needs only the new key's public half. Its one
+change adds the new controller key to the operator keys and the secrets'
+recipients, by today's route, while the old key still decrypts, as the
+operations guide's rotation says; and teaches `secrets reconcile` to rotate a
+file's data key when a recipient leaves it, which part 15 relies on. Its
+deploys go to every machine; the one of `metal-1` restarts this machine and
+every guest whose `admin` keys change. After them the door is proven with the
+new key, the old files leave the factory's home, and the old token is
+revoked. Done when the factory's home holds no credential of the
+controller's.
 
 **Requirements**
 
 1. The operator keys and the recipients hold the new controller key, every
    secret re-encrypted to it, and the old key still admitted.
+2. `secrets reconcile` gives a file a new data key whenever a recipient
+   leaves it, so that a key that has left decrypts nothing written after.
+3. A secret's declaration carries a generation, and `secrets reconcile`
+   issues the secret anew when its declared generation exceeds the held
+   one, so that a re-issue is a change of declaration alone.
 
 #### Task 13.1: the new key joins
 
@@ -2028,165 +2255,267 @@ merged, deployed, and the door works with the new key.
 
 **Brief:**
 
-Add the new key from Delivery 12-2's public half, with the same flags as the
-old controller key, as the operations guide's key rotation says (its
-"add" half). Then `bin/ops secrets reconcile <machine>` for every machine and
-the host, by today's route, which re-encrypts to the new recipient. Add the
-key to Robot where the operations guide's rotation says.
+Add the new key from Delivery 12-3's public half, with the same flags as the
+old controller key, as the operations guide's key rotation says (its "add"
+half). Then `bin/ops secrets reconcile <machine>` for each machine, by
+today's route: its first call re-encrypts every file to the new recipient
+with `sops updatekeys`, which the old key can still do since it stays a
+recipient. Robot's keys follow the guide's rotation; where that needs an act
+at Robot's console, the Mayor carries it to the operator before Delivery
+13-1.
 
-Verify: `tests/run --quick`; `sops` on one file of each machine lists the
-new recipient (by its public age key) without decrypting into a file.
+Verify: `tests/run --quick`; each encrypted file's metadata lists the new
+recipient's public age key (read from the file's `sops` metadata, never by
+decrypting into a file).
 
 Commit: subject `Admit the controller's new key beside the old`.
 
-- [ ] **Step 1: add; reconcile every machine; run; commit.**
+- [ ] **Step 1: add; reconcile each machine; run; commit.**
+
+#### Task 13.2: a leaving recipient takes no data key with it
+
+**Covers:** 2
+
+**Files:**
+- Modify: `ops/src/sops.rs` (`ensure_rules`)
+- Test: `ops/src/sops.rs` (`mod tests`), `ops/tests/` (a fixture repository)
+
+**Brief:**
+
+The spec's "The controller's credentials are replaced": after the old key
+leaves, it "decrypts nothing written from then on". `ensure_rules` brings a
+file's recipients to the rules with `sops updatekeys`, which wraps the same
+data key for the new set, so a holder of the old key and any earlier
+ciphertext from history could still recover the data key and read every
+later value. When a file's recipients lose one, `ensure_rules` follows
+`updatekeys` with `sops rotate --in-place`, which makes a new data key and
+re-encrypts every value. A test on a fixture repository with two age
+identities: remove one recipient, reconcile, and the removed identity
+decrypts neither the file nor, with the file's earlier data key, any value
+in it (the file's `mac` and every value's ciphertext differ from before);
+adding a recipient does not rotate.
+
+Verify: `tests/run --check ops`.
+
+Commit: subject `Rotate a file's data key when a recipient leaves it`.
+
+- [ ] **Step 1: the test**; expected: FAIL, the data key unchanged.
+- [ ] **Step 2: rotate on removal; run; commit.**
+
+#### Task 13.3: a declared generation re-issues a secret
+
+**Covers:** 3
+
+**Files:**
+- Modify: `os/mixin/` where a secret is declared (its option gains
+  `generation`, default 1), `ops/src/cmd/vm_create.rs` (`fill_secrets`),
+  `ops/src/secret.rs`
+- Test: `ops/src/cmd/vm_create.rs` (`mod tests`)
+
+**Brief:**
+
+The spec's "Replacing the key does not reach back": the operator decides
+which secrets are re-issued, and after part 13 no session holds a key that
+decrypts a file, so a re-issue must be a change of declaration alone, made
+real by the door's reconcile. A secret's declaration gains `generation`; the
+held file records each secret's generation beside its value (absent means
+1). `fill_secrets` issues a secret anew when its declared generation exceeds
+the held one: a minted SSH key or token is minted again, a value copied from
+the secrets manager is copied again; a passphrase is refused with the
+existing `lost_passphrase` reason, since a new Borg passphrase would not
+open the repository. Tests on plain data: generation equal, nothing issued;
+greater, a minted and a copied secret issued anew; a passphrase refused.
+
+Verify: `tests/run --check ops`.
+
+Commit: subject `Issue a secret anew when its declared generation rises`.
+
+- [ ] **Step 1: the tests**; expected: FAIL.
+- [ ] **Step 2: implement; run; commit.**
 
 ### Delivery 13-1: the deploys (deploy)
 
 Labelled `deploy`. `compute-1` from this machine (**restarts this machine:
 no**), then `metal-1` from Oreb or Mani (**restarts this machine: yes**, and
 every guest whose `admin` keys change), at the Mayor's seam, by today's
-route.
+route. Both keys stay admitted, so the deploy tool's confirmation works by
+either.
 
 Verify: each `Deployment confirmed.`
 
-### Delivery 13-2: the door with the new key (a hand)
+### Delivery 13-2: part 13's merge signed (the operator, carried by the Mayor)
 
-The door's `verify` and a plain `deploy` of `compute-1` through the door pass
-(asked directly with the door key, since the callers still run as today),
-and the journal holds each request with its commit.
+Part 13 changes the operator keys and the recipients, two signed paths, so
+the door refuses its main until a device signs it. The Mayor carries part
+13's merge commit to the operator, who signs it in Decision 18's form.
 
-Verify: the part records both, and closes with the merge.
+Verify: the door's `version` answers with part 13's merge.
 
-### Part 14: weforge-infra, the old controller key leaves
+### Delivery 13-3: the door with the new key (a hand)
 
-Repository weforge-infra (as part 1). Built by the dispatched path after
-part 13's close. Its one change removes the old controller key from the
-operator keys and recipients and re-encrypts every secret, by today's route,
-the last change made so. Its deploys are the last by today's route. After
-them, the factory's account removes the old files itself and the callers ask
-the door. Done when the factory's home holds no credential of the
-controller's and the old token is revoked.
+Asked directly with the door key, since the callers still run as today:
+`version` names part 13's merge, `verify` passes,
+and a plain `deploy` of `compute-1` passes; the journal holds each request
+with its commit, and the controller's storage holds each kept commit.
 
-**Requirements**
+Verify: the three readings on the part.
 
-1. The operator keys and recipients no longer hold the old controller key,
-   every secret re-encrypted without it.
-
-#### Task 14.1: the old key leaves
-
-**Covers:** 1
-
-**Files:**
-- Modify: `keys/operators.json`, every encrypted file (by reconcile),
-  `.sops.yaml`
-
-**Brief:**
-
-Remove `weforge-orca`; reconcile every machine and the host by today's
-route; remove it from Robot as the guide's rotation says.
-
-Verify: `tests/run --quick`; no encrypted file lists the old recipient.
-
-Commit: subject `Remove the controller's old key`.
-
-- [ ] **Step 1: remove; reconcile every machine; run; commit.**
-
-### Delivery 14-1: the deploys (deploy)
-
-Labelled `deploy`. As Delivery 13-1: `compute-1` from this machine
-(**restarts: no**), then `metal-1` from Oreb or Mani (**restarts: yes**).
-These are the last deploys by today's route.
-
-Verify: each `Deployment confirmed.`
-
-### Delivery 14-2: the old files leave the factory's home (a hand, as the factory's account)
+### Delivery 13-4: the old files leave the factory's home (a hand, as the factory's account)
 
 The factory's account itself, so that root removes nothing by a path it
-controls, moves the old key pair and the token file into
-`/var/mnt/scratch/factory-machine/old-controller/` (mode 0700), kept for the
-proof run's trial (Gate 26-4), and removes every other copy in its home
-(`~/.ssh/id_ed25519_orca*`, `~/.config/weforge-infra/bws-access-token`, and
-any copy a `rg -l` for the key's public half finds under the home). Then
-`bin/deploy --help` and `bin/ops version` on this machine take the door's
-path.
+controls, moves the old controller key pair and the old token file (at the
+paths `bin/deploy` and `bin/ops` read by default) into
+`/var/mnt/scratch/factory-machine/old-controller/` (mode 0700), kept for
+the proof run's trial (Gate 26-4). It finds and removes every other copy in
+its home by content: the SHA-256 of each moved file compared with every
+regular file under the home below 64 KiB. From then `bin/deploy` and
+`bin/ops` on this machine ask the door (Decision 9): `bin/ops version`
+answers through it, and its journal shows the request.
 
-Verify: `bin/ops version` answers through the door (its journal shows the
-request).
+Verify: no file under the home matches either sum; `bin/ops version`
+answered through the door.
 
-### Delivery 14-3: the old token revoked (the operator, carried by the Mayor)
+### Delivery 13-5: the old token revoked (the operator, carried by the Mayor)
 
-The operator revokes the old machine token. The Mayor records the word and
-closes the part with the merge.
+The operator revokes the old machine token of the secrets manager. The Mayor
+records the word and closes the part with the merge.
 
 Verify: the operator's word on the part.
 
-### Part 15: weforge-infra, the chosen secrets re-issued
+### Part 14: weforge-infra, the old controller key leaves the declaration
 
 Repository weforge-infra (as part 1). Built by the dispatched path after
-part 14's close, by the operator's decision of Delivery 12-5. If the
-operator chose none, the Mayor closes this part with that reason and makes
-no bead beneath it. A secret takes two merges: this part's merge drops the
-chosen held values, the door's reconcile returns their new values as a
-patch, and a hand delivers that patch. Done when every chosen secret is
-re-issued and deployed.
+part 13's close and Delivery 12-6. Its one change removes the old
+controller key from the operator keys and raises the declared generation of
+each secret the operator chose to re-issue (Task 13.3). It is declaration
+alone and runs no reconcile: the door runs only merged main, so the
+re-encryption and the re-issue are part 15's, from this merge (the spec's
+"A secret takes two merges"). Until part 15 merges, the held files lag the
+declaration; the Mayor runs no deploy in between. Done when merged and the
+operator has replaced the chosen values the secrets manager holds.
 
 **Requirements**
 
-1. Each secret the operator chose is re-issued: issued anew where an outside
-   service issues it, minted anew where weforge-infra mints it, and placed
-   on its machines.
+1. The operator keys no longer hold the old controller key, and each chosen
+   secret's declared generation is raised.
 
-#### Task 15.1: the chosen held values dropped
+#### Task 14.1: the old key leaves, and the chosen generations rise
 
 **Covers:** 1
 
 **Files:**
-- Modify: the encrypted files holding the chosen secrets
+- Modify: `keys/operators.json`, the declarations of the chosen secrets
 
 **Brief:**
 
-For each chosen secret that weforge-infra mints, remove its held value from
-its encrypted file with `sops` (never decrypting to a file), so that
-`secrets reconcile` mints it anew. A secret an outside service issues is
-not touched here: its new value comes from the operator (Delivery 15-1).
-List the secrets by role in the commit's body.
+Remove `weforge-orca` from the operator keys. For each secret the operator
+chose (Delivery 12-6) that weforge-infra mints or copies from the secrets
+manager, raise its declared `generation` by one. A chosen passphrase, Borg
+key or Storage Box key is not changed here: the operations guide forbids
+deleting a Borg passphrase, and its rotation is a coordinated change of its
+own, which the Mayor files (Left to the Mayor). A secret an outside service
+issues is issued anew by the operator (Delivery 14-1), and its generation is
+raised here so that reconcile copies the new value. List the secrets by role
+in the commit's body.
 
 Verify: `tests/run --quick`.
 
-Commit: subject `Drop the held values the operator chose to re-issue`.
+Commit: subject `Remove the controller's old key and raise the chosen secrets' generations`.
 
-- [ ] **Step 1: drop; run; commit.**
+- [ ] **Step 1: edit; run; commit.**
 
-### Delivery 15-1: the outside services' new values (the operator, carried by the Mayor)
+### Delivery 14-1: the outside services' new values (the operator, carried by the Mayor)
 
 For each chosen secret an outside service issues, the operator issues a new
-one at the service and replaces the value in the secrets manager, then
-revokes the old at the service once Delivery 15-3 is deployed. The Mayor
-records the word.
+one at the service, replaces the value in the secrets manager, and tests its
+intended capability, as the operations guide's rotation says, keeping the
+old valid until Delivery 15-4. The Mayor records the word and closes the
+part with the merge.
 
 Verify: the operator's word on the part.
 
-### Delivery 15-2: reconciled through the door (a hand)
+### Gate 15-1: part 14's merge signed (the operator, carried by the Mayor)
 
-For each machine holding a chosen secret, `bin/ops secrets reconcile
-<machine>` through the door; the hand applies each patch on a branch
-`factory-machine-15-secrets`, runs `tests/run --quick`, and delivers it as a
-patch, merged by the Mayor's form for a hand's branch.
+Before part 15 is slung: part 14 changes the operator keys, a signed path,
+and part 15's reconcile runs through the door from part 14's main. The Mayor
+carries part 14's merge commit to the operator, who signs it in Decision
+18's form.
 
-Verify: the patch merged; no chosen secret's encrypted value equals its
-value before (by `sops` comparison in memory, printing only whether they
-differ).
+Verify: the door's `version` answers with part 14's merge.
 
-### Delivery 15-3: deployed (deploy)
+### Part 15: weforge-infra, every secret re-encrypted without the old key
 
-Labelled `deploy`. Every machine holding a re-issued secret, through the
-door's plain `deploy`. **Restarts this machine: no**: a re-issued secret of
-this guest waits for part 17's restart deploy, which carries it (Decision
-12). The part closes after part 17's deploy where it waits on it, otherwise
-here.
+Repository weforge-infra (as part 1). Built by the dispatched path after
+part 14's close. Its convoy's session asks the door to reconcile every
+machine from part 14's main, which removes the old recipient, gives every
+file a new data key (Task 13.2), mints the chosen secrets anew and copies
+the outside services' new values, and returns each result as a patch; the
+part's one merge is those patches. Its deploys remove the old key from every
+`admin` and place the re-issued secrets; the one of `metal-1` is the last by
+today's route. Done when deployed and the old outside values revoked.
 
-Verify: each deploy's confirmation in the door's journal.
+**Requirements**
+
+1. Every encrypted file is re-encrypted without the old recipient under a
+   new data key, and every chosen secret holds a new value.
+
+#### Task 15.1: the door's reconcile of every machine, applied
+
+**Covers:** 1
+
+**Files:**
+- Modify: every encrypted file and `.sops.yaml`, by the door's patches
+
+**Brief:**
+
+The spec's "A secret takes two merges". For each machine of
+`machines.toml`, `bin/ops secrets reconcile <machine>`, which on this machine
+asks the door; apply each patch the door returns with `git am` in order. Then
+check, recording on the task without values: no file's metadata names the
+old recipient; each file's `mac` differs from its value at part 14's merge;
+each chosen secret's held generation equals its declared one, and for an SSH
+key the door's `secrets public-key` differs from its public half before.
+
+Verify: `tests/run --quick`.
+
+Commit: the door's patches, as they come, with the subject each carries.
+
+- [ ] **Step 1: reconcile each machine through the door; apply the patches.**
+- [ ] **Step 2: the checks; run; push.**
+
+### Delivery 15-1: part 15's merge signed (the operator, carried by the Mayor)
+
+Part 15 changes the recipients, a signed path. The Mayor carries its merge
+commit to the operator, who signs it in Decision 18's form, before the
+door's deploy.
+
+Verify: the door's `version` answers with part 15's merge.
+
+### Delivery 15-2: the deploy of `compute-1` (deploy)
+
+Labelled `deploy`. **Restarts this machine: no.** Through the door,
+`bin/deploy .#compute-1`. The new key confirms it.
+
+Verify: the door's journal records the deploy confirmed.
+
+### Delivery 15-3: the deploy of `metal-1` (deploy)
+
+Labelled `deploy`. **Restarts this machine: yes**, and every guest whose
+secrets or `admin` keys change; by today's route from Oreb or Mani, with
+the workstation's own operator key, at the Mayor's seam: the last deploy by
+today's route. The door's restart deploy is not proven before part 17.
+
+Verify: `Deployment confirmed.`; from this machine, the kept copy of the old
+key is refused as `admin` on `metal-1` (`ssh -o BatchMode=yes -o
+IdentitiesOnly=yes -i <the kept copy> admin@<metal-1> true`).
+
+### Delivery 15-4: the old outside values revoked (the operator, carried by the Mayor)
+
+The operator revokes, at each outside service, the value it replaced in
+Delivery 14-1. The Mayor records the word and closes the part with the
+merge.
+
+Verify: the operator's word on the part.
 
 ---
 
@@ -2352,7 +2681,7 @@ with its configuration, and no host imports it yet; Oreb and Mani import it
 when they join (AGENTS.md's December note). A flake check builds a minimal
 configuration importing it and runs `tests/bitwarden.zsh` against its
 functions, as the VM check did. The secrets manager's CLI leaves this
-repository; weforge-infra gives it to the controller's account (Task 17.2),
+repository; weforge-infra's own tools carry it for the door (Task 17.2),
 and the README's consumption section stops listing `bws` as an unfree
 package the consumer must permit, while `checks/fixture.nix` drops its
 permit.
@@ -2428,9 +2757,10 @@ account is read back on the live machine.
    staging only root writes, as the spec's "Files to and from the operator's
    devices" says; or, by Gate 3-2, the inbox and outbox are made as the
    fixed places with no tailnet half.
-2. The controller's account has the secrets manager's CLI.
-3. Two checks of the machine, run as root, find no secret's exact value in
-   the journal and no key in the account's home admitted as `admin`.
+2. The door's tools carry the secrets manager's CLI without the system's.
+3. Two checks of the machine find no secret's exact value in the journals
+   of the units that handle a secret, and no key in the account's home
+   admitted as `admin`, and neither gates a restart deploy's confirmation.
 4. The input names part 16's merge, and the policy checks hold the account's
    claim.
 
@@ -2471,25 +2801,27 @@ Commit: subject `Carry files to and from the operator's devices without giving t
 - [ ] **Step 1: the tests**; expected: FAIL.
 - [ ] **Step 2: implement; run; commit.**
 
-#### Task 17.2: the secrets manager's CLI for the controller
+#### Task 17.2: the door's tools without the system's secrets manager CLI
 
 **Covers:** 2
 
 **Files:**
-- Modify: `os/mixin/door.nix`, the consumer's `nixpkgs.config` where `bws` is
-  permitted
+- Modify: `tests/nixos/door.nix`
 
 **Brief:**
 
-`bin/ops` runs `bws` for the controller's account; it was on the system path
-from pentaxis93-nix-config, which part 16 removes. Give it to the door's
-units' path, with its unfree permit in weforge-infra's own configuration.
+`bin/ops` takes `bws` from weforge-infra's own tools through
+`bin/with-tools`, not from the system path that part 16 empties of it. The
+door's VM test gains a subtest, seen failing first if the system path is its
+source: with no `bws` on the guest's system path, `bin/ops version` through
+the door, and a reconcile of a fixture machine whose secret is copied from a
+stubbed secrets manager, still run.
 
 Verify: `tests/run --check door`.
 
-Commit: subject `Give the controller the secrets manager's CLI`.
+Commit: subject `Hold that the door's tools carry the secrets manager's CLI`.
 
-- [ ] **Step 1: add; run; commit.**
+- [ ] **Step 1: the subtest; run; commit.**
 
 #### Task 17.3: the machine's two root checks
 
@@ -2502,18 +2834,26 @@ Commit: subject `Give the controller the secrets manager's CLI`.
 
 **Brief:**
 
-The spec's "The journal" and "The check". A root oneshot on a timer, part of
-the machine's health conditions: (a) for every secret this machine holds
-(sops' placed files, the controller's key and token, the door and build
-keys), search the journal for its exact value, and fail on a match printing
-only the secret's role, never the value; (b) for every public key in the
-factory's account's home (`~/.ssh/*.pub` and any private key's derived
-public half, read as root), fail if `metal-1`'s, `compute-1`'s or any guest's
-`admin` admits it, comparing against the operator keys declared in
-`keys/operators.json`, which every `admin` admits. Rust tests on plain data
-for both matches; the subtest plants a fixture secret in the journal and an
-admitted key in the home and sees each check fail, then pass with both
-removed.
+The spec's "The journal" and "The check". Two oneshots on a timer, each its
+own unit, whose failure shows in the door's `read` of the machine and in
+their own health check's ping, and neither in `weforge-health`: a session
+can write a secret it holds into the journal, or a public operator key into
+its home, and a check inside the restart deploy's confirmation would let it
+roll every restart deploy back. (a) Root's: for every secret this machine
+holds (sops' placed files, the controller's key and token, the door, fetch
+and build keys), search the journal entries whose trusted `_SYSTEMD_UNIT`
+is a unit that handles a secret (the minter's, the door's, the tailnet
+client's, the units that place secrets at activation, sshd's and `admin`'s
+sudo log), which no session can forge, for its exact value, and fail on a
+match printing only the secret's role, never the value. (b) The factory's
+account's own, unprivileged: for every private key file in its home
+(`~/.ssh/` and any file `ssh-keygen -y` reads, opened with no link
+followed), derive its public half and fail if `keys/operators.json` (which
+every `admin` admits) or any declared forced line for `admin` holds it.
+Rust tests on plain data for both matches; the subtest plants a fixture
+secret in the door's journal and an admitted private key in the home and
+sees each check fail, then pass with both removed, and sees a secret
+written by a session with `logger` leave (a) passing.
 
 Verify: `tests/run --check ops guest-weforge`.
 
@@ -2556,8 +2896,7 @@ Verify: the operator's word on the part.
 
 Labelled `deploy`. **Restarts this machine: yes**, through the door:
 `bin/deploy --restart .#metal-1` from this machine, at the Mayor's seam,
-with nothing outside reaching in. It carries part 15's re-issued secrets of
-this guest where there are any.
+with nothing outside reaching in.
 
 - [ ] **Step 1:** the Mayor's handoff taken; the request sent; the city stops
       with the machine.
@@ -2572,7 +2911,8 @@ supervisor is back.
 
 As the factory's account, recorded on the part: `sudo -n true` refuses; `id
 -nG` holds neither `wheel` nor `kvm`; `nix store info` says `Trusted: 0`;
-`tailscale set --hostname x` and `tailscale up` are refused; a file placed
+`tailscale set --hostname weforge` (the current name, so a mistaken success
+changes nothing) and `tailscale up` are refused; a file placed
 in `~/outbox/<a device>/` arrives there (the operator's word) or, by Gate
 3-2, the fixed places exist; a new session's init lists no connector
 (Task 16.2's reading, without the settings file); the two root checks pass;
@@ -2649,13 +2989,16 @@ new test.
 
 The spec's paragraph, and weforge-infra's bootstrap guide's refresh steps
 turned around. The script: `rad sync --fetch` of weforge-infra in
-`~/src/weforge-infra`, then `git fetch rad main`; stop `weforge-mirror.timer`
-and wait while `weforge-mirror.service` is active; `git merge --ff-only
-rad/main` into the reviewed checkout, refusing anything else; build `.#ops`,
+`~/src/weforge-infra`, then `git fetch rad main`; the same for
+`~/src/pentaxis93-nix-config`, so that the revision weforge-infra's lock
+pins is there for the override; stop `weforge-mirror.timer` and wait while
+`weforge-mirror.service` is active; refuse a dirty reviewed checkout; `git
+merge --ff-only rad/main` into it, refusing anything else; build `.#ops`,
 `.#tools`, `.#kexec-installer` and `.#recovery-sources` into
 `~/.local/state/weforge-infra/recovery`, each with the bootstrap guide's
-override of the `pentaxis93-nix-config` input and again with `--offline`;
-start the timer again on every exit. Oreb's lower build limits as the guide
+override of the `pentaxis93-nix-config` input and `--no-write-lock-file`, so
+the checkout stays clean for the next fast-forward, and again with
+`--offline`; start the timer again on every exit. Oreb's lower build limits as the guide
 gives them. A workstation that is off catches up when it is next on
 (`Persistent=true`). The README says what it does and that it replaces the
 controller's push.
@@ -2937,6 +3280,7 @@ merged.
 
 1. The Mayor's prompt and `city.toml` send a deploy that restarts the
    machine through the door and name no workstation as within reach.
+2. An order opens the credentials' rotation's task when its interval falls.
 
 #### Task 24.1: the prompt and the header
 
@@ -2959,7 +3303,32 @@ Verify: `gc lint .`.
 
 Commit: subject `Send the Mayor's restart deploys through the door`.
 
-- [ ] **Step 1: write; run; commit, push, open the patch.**
+- [ ] **Step 1: write; run; commit.**
+
+#### Task 24.2: the rotation's order
+
+**Covers:** 2
+
+**Files:**
+- Create: `orders/credentials-rotation.toml`
+
+**Brief:**
+
+The spec's "The credentials' rotation" and decision 21, with Decision 19.
+An order in the city's form (`orders/*.toml`, as the pack's `pin` order is
+declared) that opens, every 90 days from the date Task 24.2's commit
+records (part 15's last delivery), one task in the city's scope, "Rotate the
+factory machine's credentials", assigned to the Mayor, whose description
+points at weforge-infra's operations guide section and lists the operator's
+acts in it, and that opens none while such a task is open. `gc lint .`
+passes, and `gc order list` (or the city's equivalent) shows the order with
+its next fall.
+
+Verify: `gc lint .`, and the order listed with its next fall.
+
+Commit: subject `Open the credentials' rotation every ninety days`.
+
+- [ ] **Step 1: write; run; commit, push, open the patch with Task 24.1's.**
 
 ### Part 25: pentaxis93-nix-config, what the machine is now
 
@@ -3043,14 +3412,17 @@ machine, `metal-1`, `compute-1` and each guest; the check key and pool key
 (no shell, no other command, another client's files unreachable); the door
 key (no shell; a verb off the list, a person's verb and a commit not main
 refused); the controller's key and token and the App's key unreadable; the
-old controller key, from the copy kept in Delivery 14-2, logs in nowhere,
+old controller key, from the copy kept in Delivery 13-4, logs in nowhere,
 then the copy destroyed (`shred -u`), and the old token refused by the
 secrets manager; a new session offered no connector; the tailnet client's
 refusals and a file through the outbox; the GitHub login and the
 fine-grained token gone (or the run waits on factory-identity, What the plan
 waits on); the node a delegate of no personal project; the two root checks
 passing; the dotfiles' forwarding off (the operator's `ssh -G` on a device,
-carried by the Mayor); a deploy and a restart deploy through the door
+carried by the Mayor); the door's journal holding the refusal of Delivery
+12-2 before its signature and each request's label; `gc order list` in the
+city showing the rotation's order with its next fall; a deploy and a restart
+deploy through the door
 (Deliveries 17-2 and 23-1 cited, or a fresh plain deploy); the key refused
 on both devices (Tasks 20.3 and 20.5 cited); the machine answering as
 `weforge` on the tailnet as a tagged guest, its node's alias under the
@@ -3117,7 +3489,7 @@ This planning session makes, at the epic's priority (P2):
   in plan order.
 - No parent or blocking edge across scopes. The build's phase bead names the
   parts; the deploy's phase bead names the deploy deliveries (1-1, 3-2, 11-1,
-  11-2, 12-1, 13-1, 14-1, 15-3, 17-2, 23-1).
+  11-2, 12-1, 13-1, 15-2, 15-3, 17-2, 23-1).
 
 ## The spec's completion, mapped
 
@@ -3127,7 +3499,9 @@ This planning session makes, at the epic's priority (P2):
 | No login as `admin` anywhere with the home's keys | Task 17.3's check; Gate 26-4 |
 | The check and pool keys bounded | Delivery 11-3; Gate 26-4 |
 | The door key bounded, refusals | Task 12.5's VM test; Gate 26-4 |
-| The controller's credentials unreadable, the old key and token dead | Deliveries 14-2, 14-3; Gate 26-4 |
+| A signed path's change refused unsigned and run once signed; the label journalled | Task 12.12's and 12.13's VM tests; Deliveries 12-2, 13-2; Gate 26-4 |
+| The rotation stated with its interval, its task opened when due, its first run part 3's | Tasks 12.14, 24.2; Deliveries 12-3 to 15-4 |
+| The controller's credentials unreadable, the old key and token dead | Deliveries 13-4, 13-5, 15-3; Gate 26-4 |
 | No connector offered | Task 16.2; Delivery 17-3; Gate 26-4 |
 | The tailnet client refuses the account; the outbox delivers | Task 17.1; Delivery 17-3 |
 | The GitHub login and token gone | factory-identity's delivery; Gate 26-4 |
@@ -3154,16 +3528,70 @@ program's name, and the tests' helper names.
 - The sling of each part, in the order above, and the seams of every restart
   of this machine.
 - The rename's window (decision 12), on the spec's two conditions.
+- Carrying each of the operator's signatures: Deliveries 12-2, 13-2 and
+  15-1, and Gate 15-1 (Decision 20), and any later main of weforge-infra that
+  changes a signed path, on the door's refusal.
 - Carrying each of the operator's acts: Gates 3-1 and 26-2; Deliveries 3-4,
-  10-1, 12-3, 12-5, 14-3, 15-1, 17-1, 17-4; Tasks 4.3, 18.3, 20.2, 20.4; and
+  10-1, 12-4, 12-6, 13-5, 14-1, 15-4, 17-1, 17-4; Tasks 4.3, 18.3, 20.2,
+  20.4; an act at Robot's console where the key rotation needs one (Task
+  13.1); and
   the standing one, that the operator types no credential into a session on
-  this machine's account and forwards no agent to it.
+  this machine's account and forwards no agent to it; and, on each run of
+  the credentials' rotation, the new token, the App's new key where the App
+  exists, and the signatures its steps need.
 - The findings this change files (the spec's "Findings this change files"):
   the account's name, for the change that builds the box's definition
   (decision 10); and the users' statement on the agents' login, owed to the
   release's site and install, in the install's change. The Mayor files both
   in the city's scope when the plan merges.
+- The follow-ups this plan leaves (Decisions 12, 16 and 17): a coordinated
+  rotation of any passphrase, Borg key or Storage Box key the operator chose
+  to re-issue; weforge-method's messages under `src/` that name the machine,
+  for the pack's next change of programs; and the machine's name in
+  weforge-explorer's, gazette-works', gazette-craft's and weforge-docket's
+  current files, each for its repository.
+- No deploy between part 14's merge and part 15's, since the held secrets lag
+  the declaration until part 15 merges.
 
 ## The review's round
 
-REVIEW_PLACEHOLDER
+One review on Opus, by a fresh reader given the spec, this plan, its
+charge, CONTRIBUTING's planning sections, the derive program, a plan of the
+same form and the code of every repository, read only. It found five
+blocking problems and eleven improvements; each was checked against the code
+before it was taken, and all were taken.
+
+The blocking five: removing a recipient with `sops updatekeys` keeps each
+file's data key, so the old key with history would still read later
+values (Task 13.2 now rotates data keys, Decision 15); a reconcile that
+removes the old recipient while decrypting with it fails at its next read,
+and a `compute-1` deploy that removes the key it confirms with rolls back
+(the old key now leaves the home after the door is proven with the new one,
+Delivery 13-4, and parts 14 and 15 run through the door, the re-issue riding
+on them by a declared generation, Task 13.3 and Decision 12); the door's
+fetch key, its own key and the controller's key path were unbuildable as
+written (Task 12.5 now mints both keys as secrets of this guest, gives the
+controller's account a real shell reached only by its forced command, and
+passes the key's path, and the door's first `version` is read in Delivery
+13-3); part 5's edits under `src/` would have held the pack's pin (Decision
+16); and the re-issue's two merges in one part (folded into parts 14 and 15).
+
+The improvements taken: the machine's two root checks no longer gate the
+restart deploy's confirmation, the journal check reads only units that
+handle a secret by their trusted unit field, and the home's keys are read
+as the account with no link followed (Task 17.3); the rename's reverse
+branch acts only on a dataset whose own name is undeclared, and the mark is
+cleared after part 10 (Task 1.3, Delivery 10-2); the door checks a
+`public-key` name against the machine's declared secrets and takes the
+seed's publish version only from the merged record (Task 12.1); Task 17.2
+holds that the door's tools carry `bws` instead of adding it; Gate 11-1
+edits a scratch copy of the store's builder, and the check account's policy
+admits Task 11.6's second forced line; the refresh fetches
+pentaxis93-nix-config and leaves the lock file clean (Task 18.2); part 1's
+deploy route is the guard's to decide (Delivery 1-1); the repositories
+outside the spec's table that name the machine are follow-ups (Decision 17);
+part 13 no longer waits on the operator's re-issue decision or the token;
+the form's text, the dotfiles' commit style and Decision 2's reason are
+corrected; Gate 12-1 runs the real `check-seed`; the tailnet refusal is
+tried with the current name; old copies are found by content; and the old
+key's and token's paths are no longer named.
