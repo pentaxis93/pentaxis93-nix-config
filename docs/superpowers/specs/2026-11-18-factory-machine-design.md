@@ -1,6 +1,7 @@
 # The factory's machine: workers that hold only what the factory needs
 
-Date: 2026-11-18. Status: designed, awaiting the operator's approval. Slug:
+Date: 2026-11-18. Status: designed, awaiting the operator's approval, and
+their answer on replacing the controller's credentials (The door). Slug:
 `factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
 the operator's dotfiles, weforge-commons, weforge-method and the weforge
 city. It is a gate of the factory release.
@@ -148,7 +149,10 @@ run's record, because each is true and a reader would otherwise find it.
    threshold of one is. Review is the loop's practice, a separate session
    reading each change before it merges; no mechanism enforces it. What is
    mechanical is the record: the door writes each commit it runs to a
-   journal the workers cannot alter. Closing this door would take a person,
+   journal the workers cannot alter, and keeps that commit itself in
+   storage only the controller's account writes, so the record is the code
+   that ran and not only its name. Main, to the door, is what the factory's
+   account serves it. Closing this door would take a person,
    or a second signer, between a push and its effect. weforge-commons' ADR
    0015 rules out the person, and the operator declined the signer
    (decision 16): the door is the price of a factory that merges for itself.
@@ -157,7 +161,15 @@ run's record, because each is true and a reader would otherwise find it.
    `metal-1` in the Nix daemon's sandbox, as a build user, and a build that
    fetches has that host's network. A run on the compute pool executes the
    client's build code there, as the client's unprivileged account. Neither
-   is new: every build this machine asks for already runs so.
+   is new: every build this machine asks for already runs so. A third path
+   is older than both: this machine's own Nix daemon sends every build a
+   session asks of it to `metal-1` with a key that root holds, connecting
+   there as `admin`, a trusted Nix user. A session cannot read that key or
+   steer that connection, and weforge-infra's guide allowed it because this
+   machine's root already held an operator key, which stops being true of
+   the workers. The plan points that connection at the untrusted check
+   account if builds pass through it, and otherwise this statement names
+   the path as it is.
 3. **The door's read returns another machine's data**: the status and a
    bounded journal of a declared unit. A journal may hold whatever its
    service logs. WeForge's rule is that no service logs a secret, and the
@@ -354,8 +366,10 @@ mean a session reads every unit's journal on this machine, so each unit that
 handles a secret is held to logging none: the minter and the door, and also
 the tailnet client, the units that place secrets at activation, sshd and
 `admin`'s sudo log. The minter's and the controller's units keep the output
-of any tool they run from carrying a secret into the journal. A check reads
-all of these journals for one.
+of any tool they run from carrying a secret into the journal. A check of
+the machine, run as root, searches the journal for the exact values of the
+secrets this machine holds and fails on a match, printing nothing of the
+value. Run as the factory's account it could only guess at patterns.
 
 **Files to and from the operator's devices.** Tailscale's file sharing needs
 root or a named operator of the tailnet client, and sessions send files with
@@ -366,23 +380,44 @@ account is given no control of the client. weforge-infra, which owns this
 guest's tailnet client, declares two small units instead. One receives:
 files sent to this machine land in an inbox directory in the account's home.
 One sends: a file the account places in an outbox directory, under the name
-of one of the tailnet's devices, is sent to that device and removed. The
-sending unit holds to three rules. The device must be on a declared list of
-the operator's devices. The file's name must match a strict pattern for a
-plain name, with no leading dash, and is passed to every program after the
-marker that ends its options. And the file is opened as the factory's
-account, following no link, and its bytes are staged where that account
-cannot write before root sends them, so that no path the account names is
-opened as root and nothing can be swapped between the check and the send.
-The receiving unit likewise writes only regular files, under names it has
-made safe.
+of one of the tailnet's devices, is sent to that device and removed.
+
+Both directories are the account's, and the account can replace either, or
+anything in it, with a link to somewhere else. So root never opens, writes
+or removes a path inside them. Each unit has two halves joined by a staging
+directory that only root writes. The half that touches the inbox or the
+outbox runs as the factory's account; the half that talks to the tailnet
+client runs as root and touches only the staging directory. Sending, the
+account's half opens the file following no link, copies its bytes to the
+root half, and removes the file itself once it is sent. Receiving, root
+takes files from the client into staging, and the account's half moves them
+into the inbox as regular files under names made safe. Two more rules hold
+for sending: the device must be on a declared list of the operator's
+devices; and the file's name must match a strict pattern for a plain name,
+with no leading dash, and is passed to every program after the marker that
+ends its options.
 
 **The tailnet device.** Today the guest is the operator's own device on the
 tailnet, enrolled by hand, and reaches what their policy lets their own
 devices reach. By decision 13 it becomes a tagged guest at the rename, as
 WeForge's other machines are: the operator tags it in the tailnet's
-console, and it then reaches only what the policy grants the tag. Two
-things must hold after the tag, and the plan proves both before the window.
+console, and it then reaches only what the policy grants the tag.
+
+weforge-infra's rule for tagged guests is that the policy grants no
+connection a guest starts, and its policy tests deny a guest the operator's
+devices' SSH. Parts 2 and 3 are deployed through a workstation that this
+machine reaches by SSH, so a tag at the rename, under that rule, would
+leave nobody but a person able to deploy them. So with the tag the
+operator's policy carries one temporary grant, with its own policy test:
+from this guest to the two workstations' SSH. The operator removes it at
+part 6, with the key. The proof at part 6 is made in that order: the key is
+tried while the grant still stands, so that the refusal recorded is the
+key's and not the network's; then the grant is removed and the network's
+refusal is recorded too. If the operator would rather grant nothing, the
+tag moves to part 6, and the device changes only its name at the rename.
+
+Two more things must hold after the tag, and the plan proves both before
+the window.
 The policy must go on admitting the operator's devices to the seat and to
 the node's port, which the operator's logins and the hubs use. And files
 must still move: Tailscale's file sharing is built for a person's own
@@ -529,12 +564,20 @@ The plan reads the operations guide and a month of deploying tasks for any
 other act of this kind before the build, and what it finds is declared the
 same way or named as a person's.
 
+A named act is not a free command. It is one of three forms, and the
+declaration gives only the form's parts: start a named unit of the machine;
+remove a named marker file under a named service's state directory; or run
+a program that the guest's own definition installs for the purpose, named
+there, with arguments the door builds. The four acts above are each of
+these forms. weforge-infra's checks hold a declaration to the forms and
+refuse any other.
+
 A new routine act joins by a merged change that declares it, so the list of
 what a session can cause on another machine is a file on main, reviewed as
-any change. A named act may never be one of the acts that are a person's,
-and weforge-infra's checks refuse a declaration that runs any of those
-`bin/ops` verbs or a recovery procedure, so the rule is held by more than
-review.
+any change. A named act may never be one of the acts that are a person's.
+The forms keep a declaration from reaching for one by accident; they do not
+bound what a unit or an installed program does, which is main's to say, as
+the first statement beside the claim has it.
 
 **What it runs.** Before each verb the door brings its clone to
 weforge-infra's canonical main as this machine's node holds it, and runs
@@ -577,20 +620,40 @@ the patch and delivers it as any change. The commit holds only encrypted
 files and public facts. The factory's account needs no way into the door's
 clone, and the door writes nothing into the factory's storage.
 
-**Moving the credentials.** The controller's key and the token move from the
-factory's home to the controller's in the deploy that brings the door, by a
-step that runs as root at every boot, before sshd and before the city's
-supervisor, so that no session starts while a copy is in the factory's home.
-It removes the old copies and does nothing when it finds nothing left to
-move. The key's public half and its place among the operator keys do not
-change, so nothing changes on any other machine. The backup takes the
-controller's home in place of those two files.
+**The controller's credentials are replaced, not moved.** The key and the
+token in the factory's home today came from the machine this guest
+replaced, have sat in the workers' reach since, and are held in every
+archive and snapshot made meanwhile. Moving the files would leave every one
+of those copies working. So the design replaces them. Whether to pay for
+this is with the operator as this document is written; the paragraphs below
+are the design if they do, and the last says what stands if they do not.
 
-Removing a file does not erase it from what was written before. Archives and
-the host's snapshots made before the move hold both files at the factory's
-path until they expire. The factory's account reads neither; a restore of
-such an archive would put the files back, and the step's run at the next
-boot moves them again. The recovery guide says so.
+A new key is made inside the controller's account, where no session has
+ever read it, as the minter's key is written straight into the minter's.
+Its public half joins the operator keys and the secrets' recipients by a
+merged change, and a deploy admits it. The old key then leaves the operator
+keys and the recipients by a second change and deploy, after which it logs
+in nowhere and decrypts nothing written from then on. The old files are
+removed from the factory's home by the factory's account itself, so that
+root removes nothing by a path the account controls. The secrets manager's
+token is replaced the same way: the operator makes a new machine token and
+places it in the controller's account, as `admin` becoming that account, and
+revokes the old one. These are steps of the door's part, made by today's
+route. The backup takes the controller's home.
+
+Replacing the key does not reach back. Every secret in weforge-infra's
+history was encrypted to the old key, and a holder of both that history and
+the old key can still read those. The plan lists the secrets so held, and
+the operator decides which are themselves replaced.
+
+If the operator keeps the old key and token, they are moved once, by a step
+that runs as root in the door's own deploy, before sshd and the city's
+supervisor of that boot, guarded by a mark only root writes: it accepts
+only regular files the factory's account owns at the two exact paths,
+follows no link and overwrites nothing in the controller's home. The copies
+elsewhere then stay valid, a restore of an older archive puts the files
+back for a person to remove, and the proof run's record says so beside the
+claim.
 
 The backup and the health check run as root over paths the factory's account
 controls. The plan checks each such job, so that none carries another
@@ -621,17 +684,22 @@ picks one now. The door then:
    guest to restart and report healthy. The deploy tool is built for most of
    this: the host's activation waits for a confirmation file to be removed,
    takes its window as an option, and ignores the hangup when the connection
-   drops. Whether the switch it starts also survives the closed connection
-   is not established. The VM test settles it, and if it does not survive,
-   the door starts the activation on the host detached from the connection.
+   drops. Whether the switch it starts also survives is not established:
+   the confirmation file is made only after the switch ends, and the switch
+   may fail when it writes to a connection that has closed under it. The VM
+   test cuts the connection in the middle of the switch to settle it, and
+   if the switch does not survive, the door starts the activation on the
+   host detached from the connection.
 4. The host activates and restarts this guest. The door, the city and every
    session stop with it.
 
-After the restart, a unit of the machine that runs as the controller's
-account at boot finds the marker and has the machine's health check run
-afresh. It does not run the conditions itself, since some of them need root,
-and it does not trust a stored result: the run must belong to the current
-boot. It then waits a settle period, over which the health check goes on
+After the restart, a unit of the machine finds the marker at boot and has
+the machine's health check run afresh. The unit runs as root: it must start
+the health check, which is root's, and read its result, and an unprivileged
+account can do neither. It is the machine's own unit, declared in
+weforge-infra, takes nothing from the factory's account, and uses the
+controller's key only to confirm. It does not trust a stored result: the
+run must belong to the current boot. It then waits a settle period, over which the health check goes on
 succeeding, the city's supervisor stays up, and sshd and the door go on
 accepting, so that a machine that comes up and then fails is not confirmed.
 Only then does it confirm to the host with the controller's key,
@@ -756,9 +824,13 @@ window is one deploy.
   because it must be in the generation a rollback returns to. A change to
   the dataset preparation restarts the guest, so this deploy too goes by
   today's route.
-- The renamed configuration is then deployed. The host stops the old guest,
-  moves its state and starts `weforge`, which boots with its home, its host
-  key, its tailnet identity and its node's key. If the activation fails or
+- The renamed configuration is then deployed. Dropping a guest from the
+  host's declaration does not stop it: its runner is a template unit that a
+  deploy leaves running, which is why destroying a guest stops it by name.
+  So the forward move itself stops the earlier name's runner and its
+  file-sharing daemon before it touches the dataset, as the move back
+  does. The host then moves the state and starts `weforge`, which boots
+  with its home, its host key, its tailnet identity and its node's key. If the activation fails or
   is not confirmed, the deploy tool rolls back to the generation before, and
   that generation moves the state back and starts the guest under its old
   name.
@@ -791,7 +863,11 @@ how long it expects and how the city is seen back.
 3. weforge-infra's rename merges when the Mayor is ready to deploy it: the
    input bumped, the declarations renamed, the new health checks made. From
    this merge until the window, any deploy of `metal-1` makes the move, so
-   the two are kept close.
+   the two are kept close. The deploy guard, which today refuses only a
+   deploy that stops or restarts this guest's own runner, also refuses,
+   from inside the guest, a deploy whose target no longer declares the
+   guest it runs in; without that, an ordinary deploy from inside would
+   pass the guard and stop the machine under itself.
 4. The window: the deploy.
 5. At once after: the hubs' addresses on this machine, the node's address,
    and the tailnet name read back.
@@ -828,9 +904,10 @@ planning store's cost is built before this one.
 3. **The door.** weforge-infra. The controller's account; the door with its
    verbs, the read and the named acts; the check on named acts; `bin/deploy`
    and `bin/ops` asking the door on this guest; the restart deploy with its
-   unit, its VM test and its measured window. Its own deploy is the last by
-   today's route, and moves the controller's key and token out of the
-   factory's home.
+   unit, its VM test and its measured window; and the controller's
+   credentials replaced, in the steps the door's section gives. Its deploys
+   are the last by today's route, and at their end the factory's home holds
+   no credential of the controller's.
 4. **What leaves the workers' account.** pentaxis93-nix-config, then
    weforge-infra for the two file-sharing units and the input's bump. Its
    deploy restarts this machine and is the door's first restart deploy, so
@@ -842,8 +919,10 @@ planning store's cost is built before this one.
    proven the restart deploy and part 5 has ended the factory's last use of
    the key. No repository declares those devices' authorized keys, so the
    removal is the operator's own act. This change removes this machine's
-   aliases for the devices from its declaration and its check, and the proof
-   run tries the key against both devices and records the refusals. From
+   aliases for the devices from its declaration and its check. The proof run
+   tries the key against both devices while the tailnet's temporary grant
+   still stands, and records the key's refusal; the operator then removes
+   the grant, and the network's refusal is recorded too. From
    then the fourth statement is struck, and the route through a workstation
    is a person's recovery.
 7. **The record and the guidance.** A record proposed in weforge-commons,
@@ -876,7 +955,9 @@ success:
 - The door key gives no shell; a verb off the list, a person's verb and a
   commit that is not main are each refused.
 - The controller's key and token are unreadable, and the App's key once it
-  exists.
+  exists. The key that sat in the factory's home logs in nowhere, tried from
+  a copy kept for the trial and then destroyed; or, if the operator kept
+  that key, the record says its copies stay valid.
 - A new session is offered no connector.
 - The tailnet client refuses the account every change of its settings, and
   a file placed in the outbox arrives on the device named.
@@ -913,7 +994,11 @@ The record carries the statements beside the claim, word for word.
 
 - Unit tests on plain data for the door's reading of a request.
 - A VM test of the guest with the door and a fixture key: listed verbs
-  accepted, everything else refused.
+  accepted, everything else refused; the commit each run used kept in the
+  controller's storage.
+- The deploy guard's tests gain the case of a target that no longer
+  declares the guest it runs in.
+- A check that every named act's declaration is one of the three forms.
 - The restart deploy's VM test at both ends: confirmed after the restart,
   and rolled back when the guest comes back unhealthy.
 - The rename's VM test: a host with a guest, renamed forward, and moved back
@@ -943,7 +1028,8 @@ To prove before the build relies on it:
   that the guest's changed network card address breaks nothing, by the VM
   test.
 - That the restart deploy confirms and rolls back as designed, with the
-  deploying side cut off during the activation, by its VM test; and the
+  deploying side cut off in the middle of the switch, by its VM test; and
+  the
   measured restart from which its window is set.
 - Which other routine acts sessions make as `admin` today, from the
   operations guide and a month of deploying tasks.
@@ -969,6 +1055,12 @@ Their own acts, gathered:
 - Type no credential into a session on this machine's account, and forward
   no agent to it.
 - Register the App after part 4, unless they choose otherwise.
+- Decide whether the controller's credentials are replaced. If so: make the
+  new machine token for the secrets manager, place it in the controller's
+  account and revoke the old one; and decide which secrets in
+  weforge-infra's history are themselves replaced.
+- With the tag, add the temporary grant from this guest to the two
+  workstations' SSH, with its policy test; remove it at part 6.
 - Remove this machine's key from their devices' authorized keys at part 6.
 
 ## Findings this change files
@@ -1051,6 +1143,35 @@ the stream's framing defined, because a staging directory would bring back
 the swap the outbox rules close; and the old copies of the credentials are
 removed, not overwritten, because overwriting erases nothing on this
 machine's storage, with what still holds them said plainly.
+
+A third outside review, with checks on the live machine, read the design
+after the second. It confirmed what the design says of today, and reported
+nine problems, all taken.
+
+- Moving the controller's key and token would have left every earlier copy
+  working. The design replaces them, which is with the operator to accept.
+- A tagged guest starts no connection under weforge-infra's rule, which
+  would have cut the route parts 2 and 3 are deployed by. The policy carries
+  one temporary grant until the key comes off, and the proof tells the
+  key's refusal from the network's.
+- Dropping a guest from the declaration does not stop it. The forward move
+  stops the earlier name's runner itself, and the deploy guard refuses a
+  target that no longer declares the guest it runs in.
+- Root would have acted on paths inside directories the factory's account
+  controls. The file-sharing units are split so that root touches only its
+  own staging, and no root step moves or removes by such a path.
+- The door's journal held a commit's name with nothing behind it. The door
+  keeps each commit it ran.
+- The check on named acts was a list of things refused, which a destructive
+  command could pass. Named acts are now of three forms, and the sentence
+  that claimed more than review is gone.
+- The journal's check could not see the secrets it looked for. It runs as
+  root, on their exact values.
+- The unit that confirms a restart deploy needs root to start and read the
+  health check, and the design says so.
+- This machine's own Nix daemon reaches `metal-1` as a trusted user with a
+  key root holds. The second statement beside the claim names the path, and
+  the plan narrows it if builds allow.
 
 ## Inputs
 
