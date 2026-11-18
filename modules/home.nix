@@ -141,10 +141,6 @@ in
               HostName = "oreb.tailee4ebe.ts.net";
               User = "pentaxis93";
             };
-            weforge = {
-              HostName = "weforge.tailee4ebe.ts.net";
-              User = "core";
-            };
             "git.weforge.build".User = "git";
             "github.com" = { };
             "*" = {
