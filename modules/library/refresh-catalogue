@@ -1,0 +1,18 @@
+# Keep ~/.local/share/library at the library's main, read from this node's
+# own storage, so the copy needs no network and no checkout. The unit runs
+# only where the storage holds the library (ConditionPathIsDirectory); there,
+# a storage with no main fails the unit, so a broken copy is seen.
+umask 077
+storage="$HOME/.radicle/storage/@rid@"
+dest="$HOME/.local/share/library"
+if ! git --git-dir="$storage" rev-parse --verify --quiet refs/heads/main >/dev/null; then
+    echo "library-catalogue: no main in $storage" >&2
+    exit 1
+fi
+mkdir -p "$dest"
+chmod 0700 "$dest"
+git -C "$dest" init --quiet
+git -C "$dest" fetch --quiet --no-tags "$storage" refs/heads/main
+git -C "$dest" checkout --quiet --force --detach FETCH_HEAD
+git -C "$dest" clean --quiet -ffdx
+echo "library-catalogue: at $(git -C "$dest" rev-parse --short HEAD)"

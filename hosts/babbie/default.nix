@@ -7,6 +7,7 @@ inputs:
     ../../modules/builder.nix
     ../../modules/beads.nix
     ../../modules/gascity.nix
+    ../../modules/library.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)
   ];
 

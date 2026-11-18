@@ -16,7 +16,7 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server`, `builder`, `beads`, `gascity` and `weforge-method` itself.
+Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and `weforge-method` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -31,6 +31,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity` and `weforge-me
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs, installed from the `weforge-method` input |
+| `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
@@ -97,6 +98,65 @@ Babbie's host module lays out the pilot's directories: cities under
 `/var/mnt/worktrees/cities/weforge`, which keeps the city's worktrees on the
 bounded worktrees dataset. gc creates the city itself in `~/cities/weforge`
 when the operator runs `gc init` there.
+
+## The library
+
+The operator's reference library is read by its skill, which the
+operator's own pack carries. The skill reads the catalogue at
+`~/.local/share/library/CATALOGUE.md` and searches the originals at
+`/library/originals`. `library-catalogue.timer`, a unit of the account,
+keeps that copy at the library's `main` each hour, reading from this
+node's own storage. It runs only where the storage holds the library, and
+it fails where the storage holds it with no `main`. To refresh the copy at
+once and see where it stands, run
+`systemctl --user start library-catalogue.service` and
+`journalctl --user -u library-catalogue -n 3`, which shows
+`library-catalogue: at <commit>`. The library is a private repository with
+no allow-list, so this node must stay one of its delegates.
+
+The books are in `/var/lib/library/originals`, root's and readable by the
+group `library`, which the account is in. They are mounted read-only at
+`/library/originals`, where not even root writes without remounting it.
+Until factory-machine's lockdown, the account still reaches root, by its
+passwordless sudo and as a trusted Nix user, so a session could change the
+books through `/var/lib`. Once the lockdown removes both, no session can.
+The books are outside the home's backup and never in the Nix store: the
+workstations' replicas are their recovery.
+
+Only `admin` adds a book, from one of the operator's devices, with
+passwordless sudo on this machine (the procedure has no terminal to ask for
+a password, so `sudo -n` fails at once without it). The book goes over that
+login into the archive's private staging under a fixed name, is checked
+there against the SHA-256 on its card in the catalogue, and is then linked
+into the archive under its own name, which travels on standard input and
+so stays out of sudo's log. Set the three values and run it as a whole; the
+parentheses keep a failure from closing your shell:
+
+```sh
+(
+  set -euo pipefail
+  host=HOST book=path/to/BOOK.epub sum=SHA256
+  name=$(basename -- "$book")
+  [[ $name =~ ^[A-Za-z0-9_,+][A-Za-z0-9._,+-]*\.epub$ ]] || { echo "rename the book first: $name" >&2; exit 1; }
+  [[ $sum =~ ^[0-9a-f]{64}$ ]] || { echo "not a SHA-256: $sum" >&2; exit 1; }
+  stage=$(ssh -n "admin@$host" 'sudo -n mktemp -d /var/lib/library/.staging/add.XXXXXX')
+  echo "staging in $stage"
+  ssh "admin@$host" "sudo -n tee '$stage/incoming' >/dev/null" < "$book"
+  printf '%s\n' "$name" | ssh "admin@$host" "set -e
+    echo '$sum  $stage/incoming' | sudo -n sha256sum -c --quiet -
+    sudo -n chown root:library '$stage/incoming'
+    sudo -n chmod 0440 '$stage/incoming'
+    sudo -n sh -c 'read -r name; ln -- \"\$1\" \"/var/lib/library/originals/\$name\"' _ '$stage/incoming'
+    sudo -n rm -rf -- '$stage'"
+)
+```
+
+`ln` refuses an existing name, so a book is never replaced. The book's
+name is its file's own, without a directory, and the rule keeps it safe to
+quote, so it lands only in the archive. If a step fails, the book stays in the
+staging directory the procedure printed, which only root can read; remove
+that directory and start again. Never make a book writable to fix an
+import.
 
 ## Consumption by weforge-infra
 

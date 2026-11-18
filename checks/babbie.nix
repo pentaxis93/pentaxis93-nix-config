@@ -150,6 +150,60 @@ pkgs.testers.runNixOSTest {
     babbie.wait_until_succeeds("su - pentaxis93 -c 'rad node status'", timeout=60)
     babbie.succeed(as_user("systemctl --user cat radicle-node") + " | grep -qx ConditionUser=pentaxis93")
 
+    # The library: the read-only archive, the reading tools and the catalogue's copy.
+    babbie.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx library")
+    babbie.succeed("test \"$(stat -c %U:%G:%a /var/lib/library)\" = root:library:750")
+    babbie.succeed("test \"$(stat -c %U:%G:%a /var/lib/library/originals)\" = root:library:750")
+    babbie.succeed("test \"$(stat -c %U:%G:%a /var/lib/library/.staging)\" = root:root:700")
+    babbie.wait_for_unit("library-originals.mount")
+    babbie.succeed("findmnt -no OPTIONS /library/originals | tr , '\\n' | grep -qx ro")
+    # python3 is on neither root's nor the login's path, so the store's runs the fixture maker.
+    babbie.succeed("${pkgs.python3}/bin/python3 ${../modules/library/make-fixture.py} ncx /var/lib/library/originals/fixture.epub")
+    babbie.succeed("chown root:library /var/lib/library/originals/fixture.epub && chmod 0440 /var/lib/library/originals/fixture.epub")
+    babbie.succeed("su - pentaxis93 -c 'unzip -p /library/originals/fixture.epub OEBPS/ch1.xhtml' | grep -q 'outbox fixture phrase'")
+    babbie.succeed("su - pentaxis93 -c 'epub-utils /library/originals/fixture.epub toc --format raw' | grep -q 'ch1.xhtml#fixture'")
+    babbie.succeed("su - pentaxis93 -c \"rga --glob '*.epub' -l 'outbox fixture' /library/originals\" | grep -qx /library/originals/fixture.epub")
+    # The sessions read through the account's user manager, not a fresh login.
+    babbie.succeed(as_user("systemd-run --user --wait --pipe --quiet unzip -p /library/originals/fixture.epub OEBPS/ch1.xhtml") + " | grep -q 'outbox fixture phrase'")
+    # Only the group reads a book.
+    babbie.fail("su - admin -c 'cat /library/originals/fixture.epub'")
+    babbie.fail("su - pentaxis93 -c 'touch /library/originals/new.epub'")
+    babbie.fail("su - pentaxis93 -c 'rm -f /library/originals/fixture.epub'")
+    babbie.fail("su - pentaxis93 -c 'chmod u+w /library/originals/fixture.epub'")
+    babbie.fail("su - pentaxis93 -c 'ls /var/lib/library/.staging'")
+    # Even root cannot write through the reading path.
+    babbie.fail("touch /library/originals/new.epub")
+    babbie.succeed(as_user("systemctl --user is-active library-catalogue.timer"))
+    # With no library in the node's storage the refresh is skipped, not failed.
+    babbie.succeed(as_user("systemctl --user start library-catalogue.service"))
+    babbie.succeed(as_user("systemctl --user show -P ConditionResult library-catalogue.service") + " | grep -qx no")
+    babbie.fail("test -e /var/home/pentaxis93/.local/share/library")
+    # Storage that holds the library but no main fails, so a broken copy is seen.
+    babbie.succeed("su - pentaxis93 -c 'git init -q --bare ~/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS'")
+    babbie.fail(as_user("systemctl --user start library-catalogue.service"))
+    babbie.succeed("su - pentaxis93 -c " + shlex.quote(
+        "set -e; s=$HOME/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS; "
+        + "w=$(mktemp -d); cd \"$w\"; git init -q -b main; echo fixture-catalogue > CATALOGUE.md; "
+        + "git add CATALOGUE.md; git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qm fixture; "
+        + "git push -q \"$s\" main"))
+    babbie.succeed(as_user("systemctl --user reset-failed library-catalogue.service"))
+    babbie.succeed(as_user("systemctl --user start library-catalogue.service"))
+    babbie.succeed("su - pentaxis93 -c 'grep -qx fixture-catalogue ~/.local/share/library/CATALOGUE.md'")
+    babbie.succeed("test \"$(stat -c %a /var/home/pentaxis93/.local/share/library)\" = 700")
+    # A second run converges on the same main, and a stray file is cleaned away.
+    babbie.succeed("su - pentaxis93 -c 'touch ~/.local/share/library/stray'")
+    babbie.succeed(as_user("systemctl --user start library-catalogue.service"))
+    babbie.fail("test -e /var/home/pentaxis93/.local/share/library/stray")
+    # The copy follows main when it moves, over a tracked file changed in the copy.
+    babbie.succeed("su - pentaxis93 -c " + shlex.quote(
+        "set -e; s=$HOME/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS; "
+        + "w=$(mktemp -d); git clone -q \"$s\" \"$w\"; cd \"$w\"; echo fixture-catalogue-2 > CATALOGUE.md; "
+        + "git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qam fixture-2; "
+        + "git push -q \"$s\" main; echo local-edit > ~/.local/share/library/CATALOGUE.md"))
+    babbie.succeed(as_user("systemctl --user start library-catalogue.service"))
+    babbie.succeed("su - pentaxis93 -c 'grep -qx fixture-catalogue-2 ~/.local/share/library/CATALOGUE.md'")
+    babbie.fail(as_user("systemctl --user is-failed library-catalogue.service"))
+
     # The seat starts at boot with the login environment and survives a pane's death.
     babbie.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
     babbie.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
