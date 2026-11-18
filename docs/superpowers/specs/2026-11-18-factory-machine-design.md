@@ -98,6 +98,19 @@ All on 2026-11-18, times in UTC, each with its reason.
     the controller's key in the workers' account is the largest opening the
     brainstorm found. Shipping the product's part first and the door later,
     with the key as a recorded exception, was declined.
+12. **The Mayor picks the moment of the rename's deploy itself** (about
+    16:43). The Mayor has the visibility to see when it is truly safe.
+13. **The guest is tagged on the tailnet as a WeForge guest, at the
+    rename** (about 17:18), as WeForge's other machines are. Until then it
+    is the operator's own device there.
+14. **The operator's nodes on Mani and Oreb both become delegates of every
+    personal project, and this machine's node then removes itself** (about
+    17:18). Where those projects live in the long run is not this change's.
+15. **weforge-infra gains Mani's and Oreb's nodes as delegates** (about
+    17:18), as the operator's other private repositories have, each at a
+    threshold of one. This machine's node is its only delegate today.
+    Whether any repository's main should need a second signer is still with
+    the operator.
 
 ## The claim
 
@@ -336,9 +349,21 @@ One sends: a file the account places in an outbox directory, under the name
 of one of the tailnet's devices, is sent to that device and removed. The
 sending unit reads the file as the factory's account and hands its bytes to
 the client as root, so that no path the account names is ever opened as
-root. The device stays the operator's own on the tailnet, enrolled by hand,
-and reaches what their tailnet's policy lets their devices reach; that
-policy is theirs.
+root.
+
+**The tailnet device.** Today the guest is the operator's own device on the
+tailnet, enrolled by hand, and reaches what their policy lets their own
+devices reach. By decision 13 it becomes a tagged guest at the rename, as
+WeForge's other machines are: the operator tags it in the tailnet's
+console, and it then reaches only what the policy grants the tag. Two
+things must hold after the tag, and the plan proves both before the window.
+The policy must go on admitting the operator's devices to the seat and to
+the node's port, which the operator's logins and the hubs use. And files
+must still move: Tailscale's file sharing is built for a person's own
+devices, and whether it serves a tagged one is not established. If it does
+not, the inbox and the outbox stay as the two fixed places, and the
+operator's devices carry files to and from them over their own logins,
+which need nothing granted here.
 
 **What is the operator's alone.** The personal vault's CLI, its shell
 functions and their test, and the IRC client with its configuration move to
@@ -356,9 +381,9 @@ since some repositories without the `weforge` prefix are WeForge's or the
 machine's; any whose side is unclear goes to the operator by list first.
 Removing a checkout is not enough: this machine's node is a delegate of
 those projects, and a delegate can move their main from anywhere. So for
-each project the node first makes the operator's own node a delegate and
-then removes itself, and the cleaning is complete when this machine's node
-is a delegate of none of them.
+each project the node first makes the operator's nodes on Mani and Oreb
+delegates, by decision 14, and then removes itself, and the cleaning is
+complete when this machine's node is a delegate of none of them.
 
 **The connectors.** Claude Code's managed settings on this machine, which a
 session cannot change, switch the account's connectors off for every
@@ -644,7 +669,7 @@ store's records are not edited.
 | pentaxis93-nix-config | The host directory and the module output; the host name; the node's alias; the check; the SSH aliases (`weforge`, `weforge-seat`), the first replacing an alias of that name for a server that no longer exists; the README and agent guidance |
 | weforge-infra, declarations | The tenant and its guest directory with its encrypted files and their sops rules; the backup facts; the two health checks' names; the custodian's two secrets named for the tenant; the controller key's name among the operator keys; tests and the ops code's fixtures; the current documents |
 | `metal-1`, state | The guest's dataset with its places, their mount points, and the guest's runner state, moved in place |
-| The tailnet | The device's name, and so its MagicDNS name. weforge-infra declares the client's host name for this guest, which is enrolled by hand and has none declared today |
+| The tailnet | The device's name, and so its MagicDNS name; and its standing, from the operator's own device to a tagged guest, by their act in the console. weforge-infra declares the client's host name for this guest, which is enrolled by hand and has none declared today |
 | What peers store | The node's advertised address; the `connect` entries and SSH aliases on the operator's devices, in their dotfiles; each planning scope's hub address, stored on this machine and on those devices |
 | weforge-method, weforge-commons, weforge, the city | Current guidance and READMEs that name the machine, each by a small change of its own |
 
@@ -748,7 +773,8 @@ planning store's cost is built before this one.
    deploy restarts this machine and is the door's first restart deploy, so
    this part proves the restart deploy on the live machine.
 5. **The workstations refresh themselves.** The operator's dotfiles and
-   weforge-infra's bootstrap guide.
+   weforge-infra's bootstrap guide. With it, this machine's node makes
+   Mani's and Oreb's nodes delegates of weforge-infra, by decision 15.
 6. **The machine's key comes off the operator's devices**, once part 4 has
    proven the restart deploy and part 5 has ended the factory's last use of
    the key. No repository declares those devices' authorized keys, so the
@@ -798,8 +824,9 @@ success:
 - A deploy through the door succeeds, and a restart deploy through the door
   succeeds.
 - The machine's key is refused on both of the operator's devices.
-- The machine answers as `weforge` on the tailnet, and its node announces
-  that alias under its unchanged DID.
+- The machine answers as `weforge` on the tailnet, as a tagged guest, and
+  its node announces that alias under its unchanged DID.
+- weforge-infra's delegates are this machine's node, Mani's and Oreb's.
 
 The record carries the statements beside the claim, word for word.
 
@@ -843,6 +870,9 @@ To prove before the build relies on it:
   session, and what a process holding the login's credential can still
   reach.
 - That a pool run can reach the seed's public address.
+- That a tagged guest can still send and receive by Tailscale's file
+  sharing, and that the tailnet's policy admits the operator's devices to
+  the tagged guest's seat and node.
 - That the dataset's move keeps the guest's state forward and back, and
   that the guest's changed network card address breaks nothing, by the VM
   test.
@@ -862,12 +892,13 @@ made anew; and the wording of every refusal.
 
 Their own acts, gathered:
 
-- Confirm the list of personal projects before any is removed, and name the
-  node of theirs that takes each one's delegation.
+- Confirm the list of personal projects before any is removed.
 - Log the personal vault out on this machine and delete its state.
 - Apply the dotfiles on their devices when they change: the aliases, the
   node's address and the refresh timer; and set the hubs' addresses there.
-- Set the tailnet device's name, if it does not follow the declaration.
+- At the rename, tag the tailnet device as a WeForge guest in the tailnet's
+  console, see that the policy admits their devices to its seat and its
+  node, and set its name if it does not follow the declaration.
 - Remove the obsolete health checks.
 - Register the App after part 4, unless they choose otherwise.
 - Remove this machine's key from their devices' authorized keys at part 6.
@@ -882,14 +913,12 @@ Their own acts, gathered:
 - Who may move main. This machine's node alone can move the main of every
   repository whose threshold is one, the operator's dotfiles and
   weforge-infra among them, and the operator's devices run what those hold.
-  Requiring a second signer would put a person, or a second machine's key,
-  between a push and its effect. Whether any repository should, and which,
-  is a question for the operator that this change states and does not
-  answer.
-- The tailnet device is the operator's own, untagged, so it reaches what
-  their tailnet's policy lets their devices reach. Whether this guest
-  should be enrolled as a tagged guest, as WeForge's other machines are, is
-  theirs.
+  Decision 15 adds the operator's nodes to weforge-infra's delegates; at a
+  threshold of one that does not stop this machine's node from moving main
+  alone. Requiring a second signer would put a person, or a second
+  machine's key, between a push and its effect. Whether any repository
+  should, and which, is with the operator, and this change states it and
+  does not answer it.
 
 ## The outside review
 
@@ -926,9 +955,9 @@ Taken into the design:
   of the new name, a module output kept through the rename, and commands
   that ask a door not yet deployed are each answered where they belong.
 
-Stated and not closed, since closing them needs a person in the loop or is
-the operator's: who may move main, and what the operator's tailnet identity
-reaches. Both are under "Findings this change files".
+Two findings were the operator's to answer. What the operator's tailnet
+identity reaches is answered by decision 13: the guest is tagged. Who may
+move main is stated and not closed, under "Findings this change files".
 
 ## Inputs
 
