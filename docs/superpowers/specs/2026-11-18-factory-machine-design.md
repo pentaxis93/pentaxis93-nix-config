@@ -131,7 +131,7 @@ The claim is about a session that goes wrong in the ordinary way. It does
 not claim to withstand a session that sets out to escalate by writing a
 hostile change and having it deployed; the first statement below says why.
 
-Five statements stand beside the claim, in this document and in the proof
+Six statements stand beside the claim, in this document and in the proof
 run's record, because each is true and a reader would otherwise find it.
 
 1. **The forge is a door.** The factory writes the definitions of its own
@@ -176,6 +176,13 @@ run's record, because each is true and a reader would otherwise find it.
    in the account's home, and a process that holds it can ask the account's
    connector service itself. An adopter's factory runs on the adopter's own
    login in the same way, and the product's documents say so.
+6. **What a person brings into the account, the workers hold.** The
+   operator's logins land in the workers' account, whose shell files a
+   session can change. So the operator never types a credential into a
+   session on this account, and never forwards their SSH agent to it: a
+   forwarded agent would lend a session their operator key for as long as
+   the login lasted. Their devices' configuration turns forwarding off for
+   this machine explicitly, and a check holds it there.
 
 ## Goals
 
@@ -343,8 +350,12 @@ use.
 
 **The journal.** The account joins `systemd-journal`, so that a session can
 read why a unit of this machine failed. Reading a log is not root. It does
-mean a session reads the minter's and the door's journals, so both are held
-to logging no token, key or code, and a check looks for it.
+mean a session reads every unit's journal on this machine, so each unit that
+handles a secret is held to logging none: the minter and the door, and also
+the tailnet client, the units that place secrets at activation, sshd and
+`admin`'s sudo log. The minter's and the controller's units keep the output
+of any tool they run from carrying a secret into the journal. A check reads
+all of these journals for one.
 
 **Files to and from the operator's devices.** Tailscale's file sharing needs
 root or a named operator of the tailnet client, and sessions send files with
@@ -356,9 +367,15 @@ guest's tailnet client, declares two small units instead. One receives:
 files sent to this machine land in an inbox directory in the account's home.
 One sends: a file the account places in an outbox directory, under the name
 of one of the tailnet's devices, is sent to that device and removed. The
-sending unit reads the file as the factory's account and hands its bytes to
-the client as root, so that no path the account names is ever opened as
-root.
+sending unit holds to three rules. The device must be on a declared list of
+the operator's devices. The file's name must match a strict pattern for a
+plain name, with no leading dash, and is passed to every program after the
+marker that ends its options. And the file is opened as the factory's
+account, following no link, and its bytes are staged where that account
+cannot write before root sends them, so that no path the account names is
+opened as root and nothing can be swapped between the check and the send.
+The receiving unit likewise writes only regular files, under names it has
+made safe.
 
 **The tailnet device.** Today the guest is the operator's own device on the
 tailnet, enrolled by hand, and reaches what their policy lets their own
@@ -427,10 +444,14 @@ The runners on this guest use that account. The workstations go on as they
 do.
 
 Whether a whole check run passes through an untrusted connection is proven
-before the build relies on it. If it does not, checks build through this
-machine's own Nix daemon, which delegates with its root-held key, and their
-outputs land in the local store, which the collector and the health check
-already watch. The plan carries both routes and records which it took.
+before the build relies on it. If it does not, the plan first finds which
+setting an untrusted client cannot pass and sets it on `metal-1`'s daemon
+instead. Only if that fails do checks build through this machine's own Nix
+daemon, which delegates with its root-held key, with their outputs landing
+in the local store, which the collector and the health check already watch.
+In that case the plan states the local store's headroom and limits how many
+check runs go at once, so that the store cannot fill before a collection.
+The plan records which route it took.
 
 **Cargo, on the compute pool.** Today this machine's pool client uses the
 controller's key and shares an account on `compute-1` with the workstations.
@@ -489,11 +510,15 @@ takes today:
   reads the versions the seed's programs report and starts one oneshot unit.
 - **The seed's publish**, the last step of releasing the `weforge` command.
   It takes a version that must already be in the merged record, and the
-  release's files on the door's input. The files are data: the publisher
-  checks each against the merged record, by name, digest and a delegate's
-  signature, before it exposes anything, as it does today. The check guards
-  against a wrong file, not against the factory, whose own node is among
-  the delegates that sign.
+  release's files on the door's input. The input is a bounded stream of
+  files in the order of the merged record, which supplies their names and
+  sizes; the stream supplies bytes only, and nothing is unpacked as an
+  archive. The publisher checks every byte against the merged record, by
+  digest and a delegate's signature, before it exposes anything, as it does
+  today. A stream is used, and not a directory the factory's account writes
+  and the controller reads, because a directory would let a file be swapped
+  between its check and its use. The check guards against a wrong file, not
+  against the factory, whose own node is among the delegates that sign.
 - **A following guest's retry of its build**, after a failure whose cause
   was outside the repository: it clears the guest's failure marker and
   starts its build unit.
@@ -520,12 +545,22 @@ request, the commit and the outcome to the journal, and streams the
 command's own output and exit status to the caller.
 
 The node's storage belongs to the factory's account, so the door takes main
-from it as it would from any source it does not trust. It fetches over git's
-own transport, served by the factory's account; it opens no file of that
-account's directly, runs nothing from that repository's configuration or
-hooks, and the storage is not opened to other accounts. weforge-infra is
-private, and its existing way of opening a node's storage to a build account
-is for public repositories only, so it is not used here.
+from it as it would from any source it does not trust. It fetches over SSH
+into the factory's account, with a key that account admits for one forced
+command, git's upload of that one repository. The upload therefore runs as
+the factory's account, never as the controller over the factory's files and
+their configuration. The controller's own git configuration refuses the
+local-path transport and checks every object it receives, and the door
+checks main out by its exact commit. The storage is opened to no other
+account. weforge-infra is private, and its existing way of opening a node's
+storage to a build account is for public repositories only, so it is not
+used here.
+
+Once it holds its lock, and before every verb, the door clears a git lock
+left by an interrupted run, resets and cleans its clone, and checks main out
+afresh. `read`, `version` and `secrets public-key` do not wait on the lock a
+deploy holds: they run from the last commit fetched, so a long or hung
+deploy never blinds diagnosis.
 
 **What callers see.** `bin/deploy` and `bin/ops` remain the commands a task
 names. Run on this guest by the factory's account, each asks the door when
@@ -537,18 +572,25 @@ that it is a person's.
 **A secret takes two merges.** Today a worker declares a secret and
 reconciles it in one branch. The door runs only merged main, so the
 declaration merges first; `secrets reconcile` then commits in the door's
-clone, on a branch the factory's account can fetch; and a worker delivers
-that commit, which holds only encrypted files, as any change.
+clone and returns that commit as a patch on its output; and a worker applies
+the patch and delivers it as any change. The commit holds only encrypted
+files and public facts. The factory's account needs no way into the door's
+clone, and the door writes nothing into the factory's storage.
 
 **Moving the credentials.** The controller's key and the token move from the
 factory's home to the controller's in the deploy that brings the door, by a
-step that runs as root at every boot, removes the old copies, and does
-nothing when it finds nothing left to move. The key's public half and its
-place among the operator keys do not change, so nothing changes on any other
-machine. The backup takes the controller's home in place of those two files.
-Archives made before the move hold both files at the factory's path, so a
-restore of one would put them back; the step's run at the next boot moves
-them again, and the recovery guide says so.
+step that runs as root at every boot, before sshd and before the city's
+supervisor, so that no session starts while a copy is in the factory's home.
+It removes the old copies and does nothing when it finds nothing left to
+move. The key's public half and its place among the operator keys do not
+change, so nothing changes on any other machine. The backup takes the
+controller's home in place of those two files.
+
+Removing a file does not erase it from what was written before. Archives and
+the host's snapshots made before the move hold both files at the factory's
+path until they expire. The factory's account reads neither; a restore of
+such an archive would put the files back, and the step's run at the next
+boot moves them again. The recovery guide says so.
 
 The backup and the health check run as root over paths the factory's account
 controls. The plan checks each such job, so that none carries another
@@ -586,10 +628,13 @@ picks one now. The door then:
    session stop with it.
 
 After the restart, a unit of the machine that runs as the controller's
-account at boot finds the marker and waits until this machine's health check
-has succeeded since the boot. It reads that check's result and does not run
-the conditions itself, since some of them need root. It then confirms to the
-host with the controller's key,
+account at boot finds the marker and has the machine's health check run
+afresh. It does not run the conditions itself, since some of them need root,
+and it does not trust a stored result: the run must belong to the current
+boot. It then waits a settle period, over which the health check goes on
+succeeding, the city's supervisor stays up, and sshd and the door go on
+accepting, so that a machine that comes up and then fails is not confirmed.
+Only then does it confirm to the host with the controller's key,
 records the outcome in the journal and clears the marker. If the machine
 never becomes healthy inside the window, the unit confirms nothing; the host
 rolls back and restarts the guest into the system it ran before, and the
@@ -601,7 +646,8 @@ machine, and the task closes on the journal's record: the machine and the
 city's supervisor back on the commit asked for, or rolled back.
 
 The window's length is set from a measured restart of this machine to
-healthy, the city's supervisor included, with its margin stated. A window
+healthy, the city's supervisor and the settle period included, with its
+margin stated. A window
 guessed short rolls back a good deploy, and one guessed long leaves a failed
 one unhealthy for longer than it need.
 
@@ -675,11 +721,11 @@ store's records are not edited.
 
 | Where | What changes |
 |---|---|
-| pentaxis93-nix-config | The host directory and the module output; the host name; the node's alias; the check; the SSH aliases (`weforge`, `weforge-seat`), the first replacing an alias of that name for a server that no longer exists; the README and agent guidance |
+| pentaxis93-nix-config | The host directory and the module output; the host name; the node's alias; the check; the SSH aliases (`weforge`, `weforge-seat`), the first replacing an alias of that name for a server that no longer exists, and both turning agent and display forwarding off explicitly; the README and agent guidance |
 | weforge-infra, declarations | The tenant and its guest directory with its encrypted files and their sops rules; the backup facts; the two health checks' names; the custodian's two secrets named for the tenant; the controller key's name among the operator keys; tests and the ops code's fixtures; the current documents |
 | `metal-1`, state | The guest's dataset with its places, their mount points, and the guest's runner state, moved in place |
 | The tailnet | The device's name, and so its MagicDNS name; and its standing, from the operator's own device to a tagged guest, by their act in the console. weforge-infra declares the client's host name for this guest, which is enrolled by hand and has none declared today |
-| What peers store | The node's advertised address; the `connect` entries and SSH aliases on the operator's devices, in their dotfiles; each planning scope's hub address, stored on this machine and on those devices |
+| What peers store | The node's advertised address; the `connect` entries and SSH aliases on the operator's devices, in their dotfiles, where the two aliases for this machine also turn off agent and display forwarding explicitly, with a check; each planning scope's hub address, stored on this machine and on those devices |
 | weforge-method, weforge-commons, weforge, the city | Current guidance and READMEs that name the machine, each by a small change of its own |
 
 **How the state moves.** A guest's name is its dataset's name on the host.
@@ -701,6 +747,11 @@ window is one deploy.
   dataset it is to prepare is missing and another dataset carries that mark
   for its name, it renames that dataset back. Only when neither holds does
   it create a dataset.
+- The move back is the exact inverse of the move forward, step for step:
+  the guest stopped and its filesystems unmounted first; the dataset renamed
+  back; its children's mount points back, which a mount point inherited from
+  the parent carries with the rename; the runner's state directory back; and
+  the mark cleared. The snapshot taken before the first move is kept.
 - This logic is deployed first, under the old name, as a change of its own,
   because it must be in the generation a rollback returns to. A change to
   the dataset preparation restarts the guest, so this deploy too goes by
@@ -716,14 +767,17 @@ window is one deploy.
 
 A VM test of a host with a guest proves the move forward, the move back on a
 rollback, and that no path leaves an empty dataset in use, before the
-window.
+window. It checks each step of each direction, not only that the guest
+boots.
 
 **Who runs it.** The Mayor runs the window from a workstation, by today's
 route for a deploy that restarts this machine, and picks the moment itself.
 The operator decided this on 2026-11-18 (about 16:43): the Mayor has the
 visibility to see when it is truly safe. Before the window the tenant's
 latest backup is read back as restorable and its time recorded, so that the
-way back does not rest on the snapshot alone. The city and its sessions stop
+way back does not rest on the snapshot alone; and the tailnet is checked for
+a device already named `weforge`, since the client would otherwise take a
+numbered name. The city and its sessions stop
 with the guest through the window, and the Mayor's mail announcing it says
 how long it expects and how the city is seen back.
 
@@ -803,9 +857,9 @@ planning store's cost is built before this one.
    Mayor fragment, where it sends a restart deploy through a workstation.
    The pack's README gains the statement for users that decision 7 asks for.
    This repository's README and agent guidance say what the machine is now.
-8. **The proof run and the cleaning.** The proof run on the live machine,
-   recorded as evidence in weforge-infra; then the operator's personal
-   projects leave.
+8. **The cleaning and the proof run.** The operator's personal projects
+   leave, with their delegation; then the proof run on the live machine,
+   recorded as evidence in weforge-infra.
 
 ## Completion
 
@@ -829,7 +883,10 @@ success:
 - The stored GitHub login and the fine-grained token are gone.
 - This machine's node is a delegate of none of the operator's personal
   projects.
-- The minter's and the door's journals hold no token, key or code.
+- The journals of the units that handle a secret hold no token, key or
+  code.
+- The operator's devices' configuration turns agent and display forwarding
+  off for this machine.
 - A deploy through the door succeeds, and a restart deploy through the door
   succeeds.
 - The machine's key is refused on both of the operator's devices.
@@ -892,8 +949,8 @@ To prove before the build relies on it:
   operations guide and a month of deploying tasks.
 
 The builder's own: the names of the controller's account, the check
-account, the door's program and its unit; the git transport by which the
-door fetches main from the factory's account; the read's bounds; how the
+account, the door's program and its unit; the read's bounds; the settle
+period's length; how the
 door waits on its lock; whether the health checks are renamed in place or
 made anew; and the wording of every refusal.
 
@@ -909,6 +966,8 @@ Their own acts, gathered:
   console, see that the policy admits their devices to its seat and its
   node, and set its name if it does not follow the declaration.
 - Remove the obsolete health checks.
+- Type no credential into a session on this machine's account, and forward
+  no agent to it.
 - Register the App after part 4, unless they choose otherwise.
 - Remove this machine's key from their devices' authorized keys at part 6.
 
@@ -959,6 +1018,39 @@ Two findings were the operator's to answer. What the operator's tailnet
 identity reaches is answered by decision 13: the guest is tagged. Who may
 move main is answered by decision 16: it is stated beside the claim, and no
 second signer is built.
+
+A second outside review, which the operator obtained on 2026-11-18 and the
+liaison checked point by point, read the design after the first was taken
+in. The design takes thirteen of its points, and two in a narrower form.
+
+- The door's fetch of main is by SSH into the factory's account for one
+  forced command, with the controller's git refusing local paths and
+  checking what it receives.
+- A reconciled secret comes back as a patch on the door's output, so the
+  factory's account needs no way into the door's clone.
+- The outbox and the inbox are held to a declared list of devices, plain
+  names, no followed link, and staging the account cannot write.
+- A sixth statement stands beside the claim: what a person brings into the
+  account, the workers hold. Forwarding is turned off explicitly.
+- The check of the journals covers every unit that handles a secret.
+- A restart deploy is confirmed only on a health check of the current boot,
+  run afresh, holding over a settle period.
+- The rename's move back is the exact inverse of its move forward, and the
+  VM test checks each step.
+- The tailnet is checked for the new name before the window.
+- The door's reads do not wait on a deploy's lock, and its clone is made
+  clean before every verb.
+- The checks' fallback is taken only after the daemon's setting is tried,
+  and then with the store's headroom stated.
+- The cleaning comes before the proof run, which had been ordered against
+  its own completion list.
+- The credentials' move runs before sshd and the city's supervisor.
+
+Taken in a narrower form: the release's files stay on the door's input, with
+the stream's framing defined, because a staging directory would bring back
+the swap the outbox rules close; and the old copies of the credentials are
+removed, not overwritten, because overwriting erases nothing on this
+machine's storage, with what still holds them said plainly.
 
 ## Inputs
 
