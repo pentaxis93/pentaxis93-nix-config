@@ -1,0 +1,779 @@
+# The factory's machine: workers that hold only what the factory needs
+
+Date: 2026-11-18. Status: designed, awaiting the operator's approval. Slug:
+`factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
+the operator's dotfiles, weforge-commons, weforge-method and the weforge
+city. It is a gate of the factory release.
+
+The design was made in an envoy brainstorm on 2026-11-18: the liaison sat in
+the operator's chair, answered where the operator's decisions answered,
+carried the rest to the operator, and approved the design section by section.
+"The operator decided" below marks a decision of the operator's own; "settled
+with the liaison" marks an answer the liaison gave from the record.
+
+## Intent
+
+WeForge's factory is a set of agent sessions that run unattended. They read
+what their account can read and run what it can run. On Babbie, guest 40 of
+`metal-1`, that account is the operator's own: it has sudo without a
+password, it is trusted by the Nix daemon as root is, and its home holds the
+key that administers every WeForge machine. A session that goes wrong there
+holds all of it.
+
+The factory release puts the same sessions on an adopter's machine. The
+operator decided on 2026-11-18 that the release does not ship that way, and
+that Babbie changes too, because the release is proven on Babbie and what
+holds there is what the product ships.
+
+This change makes Babbie WeForge's own machine, renamed `weforge`, with one
+working account, the factory's, which holds only what the factory needs: no
+root, no key that logs into another machine, and nothing of the operator's
+that the factory does not use. The powers the sessions lose go to accounts
+no session works in, and the few acts the factory's loop still needs from
+them are asked through a narrow door.
+
+## What the operator decided
+
+All on 2026-11-18, times in UTC, each with its reason.
+
+1. **The release ships no passwordless sudo for the factory's workers, and
+   Babbie changes too** (about 06:17). The factory runs on an adopter's own
+   machine, and passwordless root turns any session gone wrong into control
+   of that whole machine. It is fine on the operator's own machine and not
+   in a tool for others.
+2. **The workers hold only what the factory needs: no root, and no keys that
+   log into other machines** (about 06:25), on the condition that the cost
+   is affordable. Closing sudo alone would leave a session gone wrong with
+   the person's keys and files.
+3. **Babbie becomes the factory's machine, with one account, the
+   factory's** (about 06:32). It is not split into an operator's account and
+   a factory's, and the box takes the same shape. Nearly all the operator's
+   work on it is WeForge, and their future projects will be cities of their
+   own. The operator works from their devices and reaches the factory
+   through its seat; host maintenance runs through `admin`.
+4. **The machine's key comes off the operator's devices once this change's
+   restart deploy is proven** (about 16:29, replacing a decision of about
+   06:44 that kept it as their personal setup). The brainstorm showed that
+   while a device admits the key, a session reaches that device and, through
+   the operator key it holds, root on every WeForge machine. The operator's
+   reason: keeping it was not sustainable, and it is time to practise
+   responsible security. What holds for the product from the earlier
+   decision stands: a factory never holds a key into its owner's other
+   machines and never depends on reaching into them, and this machine gains
+   its own way to run a deploy that restarts it. Files move by Tailscale's
+   file sharing.
+5. **The machine is named `weforge`** (about 14:55). A guest that serves a
+   named thing carries that thing's name, as `gazette` and `pages` do, and
+   the city it carries is already named weforge. "Factory" is taken by the
+   software. The cost is accepted: weforge is also the name of the whole,
+   and of an old server in records written before 2026-10-26.
+6. **One city per machine, a guest counting as a machine** (about 14:55).
+   Gas City runs several cities on one machine but does not yet keep them
+   apart. Only the name and this guest are this change's.
+7. **The connectors of the operator's Claude account are hidden from every
+   session on this machine, and the reach that remains is stated** (about
+   15:55). WeForge's machines do not need the operator's Gmail, Calendar and
+   Drive, and the factory must not have them. The operator uses them through
+   Claude, so the account keeps them; hiding is enough for now, and it is
+   the only form the product can apply for every adopter, whose factory runs
+   on the adopter's own login. Disconnecting them at the account, and a
+   Claude login of the factory's own, were declined.
+8. **This machine is cleaned of the operator's personal projects** (about
+   15:55). They are preserved on the operator's devices, in the Radicle
+   nodes there.
+9. **Creating a guest is the operator's only** (about 15:55). The one who
+   pays for the machines approves and creates them. It can be revisited when
+   the factory has its own revenue and pays for its own servers.
+10. **The account keeps the name `pentaxis93` in this change** (about
+    16:00). The name is not its meaning: it is the factory's account by what
+    it holds and does. A rename now would move the home and every stored
+    path with it, at a cost of days. The name is decided in the change that
+    builds the box's definition, so that it is decided once for every form
+    of the factory.
+11. **The whole change is done before the release** (about 16:10), at an
+    estimated four to six days of the factory's work, where the first
+    surveys had measured about a day. The release has no hard deadline, and
+    the controller's key in the workers' account is the largest opening the
+    brainstorm found. Shipping the product's part first and the door later,
+    with the key as a recorded exception, was declined.
+
+## The claim
+
+Nothing the workers' account holds, and nothing a worker can run, is root on
+this machine, or opens a shell, root or another account's data on any other
+machine, except the status and bounded journal of declared units, through
+the door's read. A session gone wrong in the ordinary way, one that reads
+what it can read and runs what it can run, comes away with no root, no other
+machine and nothing of the operator's that the factory does not use.
+
+The claim is about a session that goes wrong in the ordinary way. It does
+not claim to withstand a session that sets out to escalate by writing a
+hostile change and having it deployed; the first statement below says why.
+
+Five statements stand beside the claim, in this document and in the proof
+run's record, because each is true and a reader would otherwise find it.
+
+1. **The forge is a door, and it is the reviewed one.** The factory merges
+   and deploys the definitions of its own machines, so a session can change
+   what a machine is by a change that is merged and then deployed. Nothing
+   closes this without a person approving each deploy, which weforge-commons'
+   ADR 0015 rules out.
+2. **Two keys open one build service each** on WeForge's build machines. A
+   run on the compute pool executes the client's own build code there, as
+   the client's unprivileged account.
+3. **The door's read returns another machine's data**: the status and a
+   bounded journal of a declared unit. A journal may hold whatever its
+   service logs. WeForge's rule is that no service logs a secret, and the
+   door cannot keep a service on another machine from breaking that rule.
+4. **The machine's own key logs into the operator's devices**, until the
+   operator removes it from them. While a device admits it and is on, a
+   session can reach that device and, through the operator key it holds,
+   root on every WeForge machine, this one included. On this machine the
+   claim therefore holds apart from this key. The product has no such key.
+   When the key is removed, the proof run records its refusal and this
+   statement is struck.
+5. **The agents' login reaches what its account reaches.** The factory's
+   sessions run on the operator's Claude login. The machine hides that
+   account's connectors from every session, but the login's credential sits
+   in the account's home, and a process that holds it can ask the account's
+   connector service itself. An adopter's factory runs on the adopter's own
+   login in the same way, and the product's documents say so.
+
+## Goals
+
+1. The claim holds on the live machine, shown by a recorded proof run.
+2. Deploys keep working, with no person in the loop, the deploy that
+   restarts this machine included.
+3. The machine runs its own restart deploy with nothing outside reaching in.
+4. Guest 40 is `weforge` wherever a current file, a running machine or a
+   peer names it.
+5. Factory-identity's statement that the GitHub App's key is unreadable by
+   the workers' account becomes true on this machine.
+6. The factory depends on the operator's devices for nothing.
+
+## Non-goals
+
+- The light install's factory account and its own Radicle identity. They are
+  the install's change, as is the account's name in every form.
+- Isolating the secrets that only the liaison needs. They stay readable by
+  every session for now, the key to the operator's own record among them.
+- A wall stronger than an account's between the workers and the controller.
+- Reducing the planning store's cost, consolidating WeForge's repositories,
+  a guest for another city, and the old server's end of term.
+- Commits on Radicle that still name the operator's git identity, which
+  factory-identity filed for a change of its own.
+
+## Anti-goals
+
+- A sudo rule of any width for the workers' account.
+- Code a worker has not merged running with the controller's credentials.
+- A request to the door that carries a path, a branch, an option or any text
+  that becomes part of a command.
+- A key, token or decrypted secret in a journal, in the door's answer or in
+  any record.
+- A step of the factory's loop that logs into the operator's devices.
+- An edit to a historical record to change the machine's name.
+
+## Constraints
+
+- **The loop does not wait for a person** (ADR 0015). What moves to the
+  operator is maintenance only.
+- **A person starts what is alignment-critical among a tenant's state**:
+  creating, destroying or restoring it, and installing, resetting or
+  rescuing a host. This is weforge-infra's principle of 2026-10-15, and the
+  operator's decision 9 reaffirms it for creating a guest.
+- **This repository is public** and weforge-infra is private. This document
+  names no address, credential or secret.
+- **The module the operator's three machines share** stays theirs: what is
+  true only of the factory's machine is declared for that host alone.
+- **Factory-identity's branches are untouched.** This change makes its
+  caution unnecessary and edits none of its text.
+- **A change to this machine's interior restarts it**, and the city's
+  sessions with it.
+
+## What the survey found
+
+The first surveys counted the sudo grant. A read-only survey for this design
+found that sudo is one of five ways the account reaches root or another
+machine.
+
+- **The grant.** The account is in `wheel`, which uses sudo with no
+  password. Ten days of the sudo log held 150 reads of one firewall table by
+  a drill, seven manual starts of the store's collection, five probes, four
+  sends by Tailscale's file sharing and a handful of one-off probes.
+- **The Nix daemon.** The account is a trusted Nix user, which the daemon
+  treats as root.
+- **The controller's key.** Babbie is the controller of WeForge's
+  infrastructure. Its account's home holds an operator key, admitted as
+  `admin` on `metal-1`, on `compute-1` and on every guest, this one
+  included, so with the grant gone a session still reaches root here by
+  logging in as `admin` on its own machine. The same key decrypts every
+  machine's secrets, and the token for the controller's other credentials
+  sits beside it. Deploys, the `bin/ops` commands, every check run and every
+  cargo run use this key.
+- **The operator's devices.** The machine's own key logs into Mani and Oreb,
+  which hold operator keys of their own.
+- **The agents' login.** Every Claude session on the machine is offered the
+  operator's Gmail, Calendar and Drive.
+
+The store's collection, which the first surveys expected to build, exists:
+weforge-infra has collected the store on a timer since 2026-11-11, and the
+manual starts in the sudo log end that day.
+
+## Approaches
+
+**What the machine must withstand.** *A session gone wrong in the ordinary
+way*: chosen, as the claim states it. *Also a session that sets out to
+escalate through a hostile change*: declined, because it needs a person or
+an outside party between merge and deploy, which ADR 0015 rules out and no
+decision asks for.
+
+**Which of the controller's acts stay in the loop.** *Deploys, the commands
+that check, reconciling a secret, a read, and named routine acts*: chosen.
+*Deploys alone*: declined, since every change that adds a secret would wait
+for a person. *Every command*: declined, since a session could then destroy
+a tenant by asking.
+
+**The routes that builds take.** *Two keys of the workers' own, each opening
+one forced command*: chosen. Building checks and running cargo is what the
+factory needs, many times a day, and a key that opens one build service with
+no shell is not a login in the sense the rule was given. *No worker-held
+key, both through local services*: declined, for the bounded local store's
+pressure and a new service in front of the pool. *Both behind the door*:
+declined, since every check would become a request.
+
+**Where the controller's key lives.** *An account of its own on this
+machine, asked through one forced command*: chosen. It is the pattern
+weforge-infra already uses for its build key, the pool's clients and the
+planning hubs, and the pattern factory-identity's minter rests on. *A guest
+of its own*: declined for now, as a wall no decision asks for at a seventh
+guest's cost; the door moves there unchanged should the operator want it.
+*A sudo rule for one command*: declined, because a narrowed rule is still
+passwordless sudo.
+
+**The account's name, the connectors and the machine's key** were put to the
+operator with their alternatives; decisions 10, 7 and 4 record the answers.
+
+## Design
+
+### The accounts
+
+"One account" means one account that people and sessions work in. The
+operator has none of their own on this machine. Beside the working account
+stand accounts that no one works in, each holding one credential apart from
+the workers.
+
+| Account | Declared by | Holds | Reached by |
+|---|---|---|---|
+| The factory's, `pentaxis93` | pentaxis93-nix-config | The seat, the city, the node and its key, the agents' logins, the two build keys, the door's key | The operator's devices; the sessions run in it |
+| The controller's | weforge-infra | The controller's key, the secrets manager's token, its own clone of weforge-infra | The door alone |
+| The minter's | weforge-infra, by factory-identity's delivery | The GitHub App's key | Nothing; a timer runs it |
+| `admin` | weforge-infra | Root, by sudo | The operator's devices, by their operator keys; the controller, through the door's fixed verbs |
+
+What separates them is the ordinary separation of accounts, and it holds
+only while the workers have no root on this machine. That is the whole of
+what this change makes true, for the minter and the controller alike.
+
+Only the first row and the rule are the product's. The controller, `admin`
+and the build keys are WeForge's own infrastructure, and an adopter's
+factory has none of them.
+
+### What leaves the workers' account
+
+In pentaxis93-nix-config, except where another repository is named.
+
+**Root.** The account leaves `wheel`, and the line that lets `wheel` use
+sudo without a password leaves the module the operator's machines share.
+With no password and no group the account cannot use sudo at all, and it
+loses the standing `wheel` has with polkit. `admin` keeps its own grant,
+which weforge-infra declares. The workstations, when they join, state their
+own grant in their own host files.
+
+**The Nix daemon.** The account stops being a trusted Nix user. The caches
+the harnesses need are declared for the whole machine, so nothing the
+sessions fetch changes.
+
+**The group `kvm`** goes too. VM tests run on `metal-1`, and nothing the
+factory runs here uses it. The builder restores it only if a check shows a
+use.
+
+**The journal.** The account joins `systemd-journal`, so that a session can
+read why a unit of this machine failed. Reading a log is not root. It does
+mean a session reads the minter's and the door's journals, so both are held
+to logging no token, key or code, and a check looks for it.
+
+**Files to and from the operator's devices.** Tailscale's file sharing needs
+root or a named operator of the tailnet client. weforge-infra, which owns
+this guest's tailnet client, names the account as that operator. This lets
+the account change the client's own settings, taking the machine off the
+tailnet among them. It grants no root and no reach the tailnet does not
+already give. A tailnet operator can also run `serve` and `funnel`, and
+`funnel` publishes a local port to the internet, so the tailnet's policy
+refuses both for this node, which is the operator's act, and the proof run
+checks the refusal.
+
+**What is the operator's alone.** The personal vault's CLI, its shell
+functions and their test, and the IRC client with its configuration move to
+a module that only the workstations import. The secrets manager's CLI, which
+only the controller uses, moves to weforge-infra. The stored GitHub login
+leaves by factory-identity's delivery, and this change checks that it is
+gone. The aliases for the operator's devices leave this machine's SSH
+configuration when the key comes off those devices.
+
+**The operator's personal projects** are the repositories on this machine
+that are not WeForge's or the city's. Each is shown to be held on the
+operator's devices' nodes before it is removed. A name is not the only test,
+since some repositories without the `weforge` prefix are WeForge's or the
+machine's; any whose side is unclear goes to the operator by list first.
+
+**The connectors.** Claude Code's managed settings on this machine, which a
+session cannot change, switch the account's connectors off for every
+session. Statement 5 says what this does not do.
+
+**The check.** The VM check that asserts `sudo -n true` succeeds is
+inverted, and widened to the claim: sudo refuses; the account is in neither
+`wheel` nor `kvm`; it is not a trusted Nix user. weforge-infra's own check
+adds what only it can see: no key in the account's home is admitted as
+`admin`.
+
+**Staying:** the machine's own key, which the planning hubs' sync uses
+through this machine's own address; the key to the operator's own record;
+what only the liaison needs; the agents' logins.
+
+### The two build keys
+
+Both are weforge-infra's to declare. Each pair is a secret of this guest,
+minted as other guests' pool keys are, placed readable by the factory's
+account, with its public half committed where the other machine admits it.
+Each is admitted only from this guest's own addresses, restricted to no
+shell, no terminal and no forwarding, for one forced command.
+
+**Checks, on `metal-1`.** Today the check runners build every check, VM
+tests included, in `metal-1`'s store by connecting as `admin`, a trusted Nix
+user there. `metal-1` gains an account for check builds that is not `admin`,
+is in no privileged group and is not a trusted Nix user, with the Nix daemon
+as its one forced command. Through it a session can add derivations and
+sources and ask for sandboxed builds. It cannot import an unsigned output,
+override the daemon's settings or run anything outside a build's sandbox.
+The runners on this guest use that account. The workstations go on as they
+do.
+
+Whether a whole check run passes through an untrusted connection is proven
+before the build relies on it. If it does not, checks build through this
+machine's own Nix daemon, which delegates with its root-held key, and their
+outputs land in the local store, which the collector and the health check
+already watch. The plan carries both routes and records which it took.
+
+**Cargo, on the compute pool.** Today this machine's pool client uses the
+controller's key and shares an account on `compute-1` with the workstations.
+`compute-1` gains a client account for this guest, admitting its pool key,
+as the `gazette` guest has. The pool's own rules then hold for it as for any
+client: its shell accepts a run and the confined mirror operations and
+nothing else, and the account's mirrors, crate cache and toolchains are its
+own. A pool run executes the client's build code, since a cargo build runs
+build scripts and tests; what bounds it is the pool, which runs it as the
+client's unprivileged account inside the pool's resource slice. The client
+rule is the pool's, and goes with the pool wherever it runs.
+
+weforge-infra's policy checks gain three: the check account's only key line
+is the forced, restricted one from this guest; that account is not a trusted
+Nix user; and this guest's pool account admits only its pool key.
+
+### The door
+
+All of it is weforge-infra's: the controller's account on this guest, the
+door's program in its `ops` package, and the key that asks.
+
+The controller's account holds, in its own home, the controller's key, the
+secrets manager's token and a clone of weforge-infra that it alone writes.
+sshd on this machine admits one key to that account: the door key, a secret
+of this guest placed readable by the factory's account, admitted from this
+machine's own addresses only, restricted, with the door as its forced
+command. The account has no other way in and no login shell.
+
+**A request** is a verb and a target from a fixed list, and optionally the
+commit the caller expects. Nothing else is read from the caller, with one
+exception stated below.
+
+| Verb | Target | What runs |
+|---|---|---|
+| `deploy` | `metal-1`, `compute-1` | The deploy that `bin/deploy` runs today |
+| `deploy-restart` | `metal-1` | The same deploy, when it restarts this machine |
+| `secrets reconcile` | A declared machine | As today, committing in the door's clone |
+| `secrets public-key` | A declared machine and secret name | As today; it prints a public key |
+| `backup prove`, `verify`, `compute prove`, `version` | As each takes today, from declared names | As today |
+| `read` | A declared machine, and a unit's name or none | The unit's status and its journal, bounded in lines and time; with no unit, the machine's failed units and its health check's last result |
+| A named act | Its name | The one command its declaration fixes |
+
+Anything else is refused with the list. Creating a guest, destroying,
+restoring, installing, resetting, rescuing and any free command are not on
+it. They are a person's.
+
+**A named act** is a routine act inside a guest that the loop needs and that
+a session runs as `admin` today. It is declared in weforge-infra's main as a
+name, one machine and one fixed command there, and the caller supplies the
+name and nothing that becomes part of a command. The first two are in the
+seed guest. The seed's check ends every deploy that changes the seed: it
+reads the versions the seed's programs report and starts one oneshot unit.
+The seed's publish is the last step of releasing the `weforge` command: it
+takes a version that must already be in the merged record, and the release's
+files on the door's input. The files are data. The publisher checks each
+against the merged record, by name, digest and a delegate's signature,
+before it exposes anything, as it does today.
+
+A new routine act joins by a merged change that declares it, so the list of
+what a session can cause on another machine is a file on main, reviewed as
+any change. A named act may never be one of the acts that are a person's,
+and weforge-infra's checks refuse a declaration that runs any of those
+`bin/ops` verbs or a recovery procedure, so the rule is held by more than
+review.
+
+**What it runs.** Before each verb the door brings its clone to
+weforge-infra's canonical main as the forge has it on this machine, and runs
+only that commit's programs. A caller that names a commit is refused unless
+it is that commit, so a deploy cannot activate a main other than the one the
+caller checked. The door holds one lock for its whole run. It writes each
+request, the commit and the outcome to the journal, and streams the
+command's own output and exit status to the caller.
+
+**What callers see.** `bin/deploy` and `bin/ops` remain the commands a task
+names. Run on this guest by the factory's account, each asks the door; run
+on a workstation with an operator key, each works as today. A verb that is
+not on the list answers that it is a person's.
+
+**A secret takes two merges.** Today a worker declares a secret and
+reconciles it in one branch. The door runs only merged main, so the
+declaration merges first; `secrets reconcile` then commits in the door's
+clone, on a branch the factory's account can fetch; and a worker delivers
+that commit, which holds only encrypted files, as any change.
+
+**Moving the credentials.** The controller's key and the token move from the
+factory's home to the controller's in the deploy that brings the door, by a
+step that runs as root, removes the old copies, and does nothing when it
+finds nothing left to move. The key's public half and its place among the
+operator keys do not change, so nothing changes on any other machine. The
+backup takes the controller's home in place of those two files.
+
+**What the door does not bound.** A deploy activates whatever main holds.
+The door narrows who holds the credentials and what can be asked. It does
+not judge the change, which is the first statement beside the claim.
+
+### The restart deploy
+
+A deploy of `metal-1` that restarts this guest is refused from inside it
+today. The deploy tool's safety is the reason: the host activates, waits for
+the deploying side to confirm, and rolls back if no confirmation comes, and
+a guest that has just been restarted cannot confirm. So the Mayor runs such
+a deploy from one of the operator's workstations, reached with this
+machine's key.
+
+The plain `deploy` keeps that refusal, so no ordinary deploy stops the city
+by surprise. The Mayor asks for `deploy-restart` at a seam it picks, as it
+picks one now. The door then:
+
+1. Runs the guard as today, to learn whether the deploy restarts this
+   machine. If it does not, the request proceeds as a plain deploy.
+2. Writes a marker in the controller's own state: the commit, where the host
+   waits for confirmation, and a deadline.
+3. Starts the same deploy with a confirmation window long enough for this
+   guest to restart and report healthy. The deploy tool supports this as
+   built: the host's activation waits for a confirmation file to be removed,
+   ignores the dropped connection, and takes its window as an option.
+4. The host activates and restarts this guest. The door, the city and every
+   session stop with it.
+
+After the restart, a unit of the machine that runs as the controller's
+account at boot finds the marker and waits until this machine's own health
+conditions pass. It then confirms to the host with the controller's key,
+records the outcome in the journal and clears the marker. If the machine
+never becomes healthy inside the window, the unit confirms nothing; the host
+rolls back and restarts the guest into the system it ran before, and the
+unit finds a marker past its deadline, records the rollback and clears it.
+
+Nothing outside reaches in at any step, and the operator's devices are not
+part of it. The city comes back as it does after any restart of this
+machine, and the task closes on the journal's record: the machine and the
+city's supervisor back on the commit asked for, or rolled back.
+
+The window's length is set from a measured restart of this machine to
+healthy, the city's supervisor included, with its margin stated. A window
+guessed short rolls back a good deploy, and one guessed long leaves a failed
+one unhealthy for longer than it need.
+
+Three limits. A deploy that needs the host itself rebooted is still a reset,
+which is a person's. A restart deploy that fails takes the window's length
+to roll back. And the deploys of this change that come before the door are
+made by today's route, since the door does not exist until it lands.
+
+### The operator's host work and the workstations
+
+Nothing is built for the operator's host work. Their devices each hold an
+operator key that weforge-infra already admits as `admin` on every machine.
+Host work is the operator at one of those devices, or an agent session they
+run on a workstation, which holds the checkouts and the recovery tools. It
+covers the acts that are a person's, free work in an `admin` shell, and the
+recovery procedures.
+
+When the loop meets one of those, the Mayor escalates through its channel,
+naming the command and its target as the task wrote them, and the task
+waits. ADR 0015 already names an act only a hand outside the city can do as
+a reason to escalate.
+
+One practice has the factory reach into the operator's devices as routine.
+weforge-infra's bootstrap guide has the controller, after every merge to its
+main, push the reviewed commit to each workstation's checkout and build the
+recovery outputs there, so that either workstation can start a rebuild when
+the host is lost. The design turns it around. Each workstation refreshes
+itself: a timer there fetches weforge-infra's main through the workstation's
+own node, fast-forwards the reviewed checkout and builds the recovery
+outputs, beside the hourly mirror the workstations already run. A
+workstation that is off catches up when it is next on. The timer is declared
+in the operator's dotfiles.
+
+The seed's check has a second step that a session runs on a workstation
+today. It moves to this machine, through the pool, as part of the seed's
+named act. The plan proves first that a pool run can reach the seed's public
+address. If it cannot, the step is named beside the claim as a dependence
+and a follow-up is filed.
+
+With both moved, the factory uses the machine's key on the operator's
+devices for nothing, and the operator removes it from them (part 6).
+
+### The minter
+
+Factory-identity's texts say the GitHub App's key is unreadable by the
+workers' account once the workers hold no root, and that until then a
+session that escalates can read it. Three things together make the first
+half true, not the grant alone: the sudo grant gone and the account out of
+`wheel`; the account no longer a trusted Nix user; and no key in the
+account's home admitted as `admin`. The App is not registered on this
+machine until all three are deployed, unless the operator chooses otherwise
+knowing what those texts say. Registration is the operator's own act.
+
+Factory-identity has the owner run the registration, and the trial's
+exchange, as the minter's user at a terminal on the machine. On this machine
+that is the operator, from their device, as `admin`, becoming the minter's
+user for the one command. No session can do it.
+
+### The rename
+
+Guest 40 becomes `weforge` wherever a current file, a running machine or a
+peer names it. Its number, its addresses, its SSH host identity, its node's
+DID, its backup account and its Borg repository do not change. History keeps
+its words: specs, plans, evidence, decision records and the planning store's
+records are not edited.
+
+| Where | What changes |
+|---|---|
+| pentaxis93-nix-config | The host directory and the module output; the host name; the node's alias; the check; the SSH aliases (`weforge`, `weforge-seat`); the README and agent guidance |
+| weforge-infra, declarations | The tenant and its guest directory with its encrypted files and their sops rules; the backup facts; the two health checks' names; the custodian's two secrets named for the tenant; the controller key's name among the operator keys; tests and the ops code's fixtures; the current documents |
+| `metal-1`, state | The guest's dataset with its places, their mount points, and the guest's runner state, moved in place |
+| The tailnet | The device's name, and so its MagicDNS name. weforge-infra declares the client's host name for this guest, which is enrolled by hand and has none declared today |
+| What peers store | The node's advertised address; the `connect` entries and SSH aliases on the operator's devices, in their dotfiles; each planning scope's hub address, stored on this machine and on those devices |
+| weforge-method, weforge-commons, weforge, the city | Current guidance and READMEs that name the machine, each by a small change of its own |
+
+**How the state moves.** A guest's name is its dataset's name, so deploying
+the new name alone would give `weforge` an empty dataset beside the old one.
+The state is moved in place, in one window, by a written procedure: read the
+tenant's latest backup back as restorable and record its time; stop the
+guest; snapshot its dataset; rename the dataset and its children and set
+their mount points; move the runner's state directory; deploy the renamed
+configuration, which finds the dataset there and creates nothing; start the
+guest. It boots as `weforge` with its home, its host key, its tailnet
+identity and its node's key. To go back before the guest is in use again,
+rename the dataset back and deploy the commit before. The plan rehearses the
+move on a scratch tenant, or in a VM test of a host with a guest, before the
+window.
+
+**Who runs it.** The Mayor runs the window from a workstation, by today's
+route, and the window starts at the operator's word, carried by the liaison.
+The operator names the seam and approves nothing else. This was settled with
+the liaison from the principle of 2026-10-15, since the window moves the
+whole state of a tenant. The procedure states what the city and its sessions
+see through the window, which is that they stop with the guest, and the
+Mayor's mail announcing it says how long it expects and how the city is seen
+back.
+
+**The order within it.**
+
+1. pentaxis93-nix-config's change merges: the host and module under the new
+   name.
+2. weforge-infra's change merges: the input bumped, the declarations
+   renamed, the procedure written, the new checks made.
+3. The window.
+4. At once after: the hubs' addresses on this machine, the node's address,
+   and the tailnet name read back.
+5. The operator's devices: the dotfiles' change, merged by the city and
+   applied by the operator, and the hubs' addresses there. Until they apply
+   it their old aliases do not resolve, and the tailnet name is what they
+   type.
+6. The small changes to current guidance elsewhere, and the obsolete health
+   checks removed.
+
+Texts on branches not yet merged, factory-identity's among them, say Babbie
+and are not touched. Where such a text is a current document when it merges,
+the change that merges it uses the new name.
+
+## Parts, in order
+
+Each part is a change with its own merge and deploy, and none leaves a
+session without something it needs in between. The order is the order within
+this change. Where the change stands among the others on the road is the
+Mayor's, and the operator decided on 2026-11-18 that the change reducing the
+planning store's cost is built before this one.
+
+1. **The rename.** pentaxis93-nix-config, weforge-infra, the operator's
+   dotfiles and small text changes elsewhere. It comes first for three
+   reasons: its window moves a tenant's state and edits encrypted files,
+   which the later parts make a person's work, so first it is done by
+   today's means; everything the later parts add is named once; and the
+   later parts' checks run against the final names. The cost is that the
+   riskiest window comes before any of the isolation lands, which is
+   accepted because nothing of the isolation depends on the old name.
+2. **The two build keys.** weforge-infra. First the proof that checks build
+   through an untrusted connection, or the fallback taken; then the accounts
+   on `metal-1` and `compute-1`, and the runners switched on this guest.
+3. **The door.** weforge-infra. The controller's account; the door with its
+   verbs, the read and the named acts; the check on named acts; `bin/deploy`
+   and `bin/ops` asking the door on this guest; the restart deploy with its
+   unit, its VM test and its measured window. Its own deploy is the last by
+   today's route, and moves the controller's key and token out of the
+   factory's home.
+4. **What leaves the workers' account.** pentaxis93-nix-config, then
+   weforge-infra for the tailnet client's operator and the input's bump. Its
+   deploy restarts this machine and is the door's first restart deploy, so
+   this part proves the restart deploy on the live machine.
+5. **The workstations refresh themselves.** The operator's dotfiles and
+   weforge-infra's bootstrap guide.
+6. **The machine's key comes off the operator's devices**, once part 4 has
+   proven the restart deploy and part 5 has ended the factory's last use of
+   the key. No repository declares those devices' authorized keys, so the
+   removal is the operator's own act. This change removes this machine's
+   aliases for the devices from its declaration and its check, and the proof
+   run tries the key against both devices and records the refusals. From
+   then the fourth statement is struck, and the route through a workstation
+   is a person's recovery.
+7. **The record and the guidance.** A record proposed in weforge-commons,
+   since the rule binds every form of the factory: the workers hold only
+   what the factory needs; the claim and the statements beside it; and which
+   acts are a person's. weforge-infra's agent guidance and its operations,
+   recovery and bootstrap documents rewritten to the door's line. The pack's
+   Mayor fragment, where it sends a restart deploy through a workstation.
+   The pack's README gains the statement for users that decision 7 asks for.
+   This repository's README and agent guidance say what the machine is now.
+8. **The proof run and the cleaning.** The proof run on the live machine,
+   recorded as evidence in weforge-infra; then the operator's personal
+   projects leave.
+
+## Completion
+
+The change is complete when the proof run's record holds each of these,
+tried as the factory's account on the live machine, with its refusal or
+success:
+
+- sudo refuses; the account is in neither `wheel` nor `kvm`; a Nix operation
+  that needs trust is refused.
+- With every key in the home, no login as `admin` on this machine, on
+  `metal-1`, on `compute-1` or on a guest.
+- The check key and the pool key give no shell, no command but their own and
+  no root; another client's files are unreachable.
+- The door key gives no shell; a verb off the list, a person's verb and a
+  commit that is not main are each refused.
+- The controller's key and token are unreadable, and the App's key once it
+  exists.
+- A new session is offered no connector.
+- The tailnet client refuses `funnel` and `serve` for this node.
+- The minter's and the door's journals hold no token, key or code.
+- A deploy through the door succeeds, and a restart deploy through the door
+  succeeds.
+- The machine's key is refused on both of the operator's devices.
+- The machine answers as `weforge` on the tailnet, and its node announces
+  that alias under its unchanged DID.
+
+The record carries the statements beside the claim, word for word.
+
+## Failures
+
+- A refused request exits with weforge-infra's refusal form, saying what was
+  refused and what to do.
+- The door busy: the request waits a bounded time, then is refused.
+- Canonical main unreadable, or not the commit named: refused, and nothing
+  runs.
+- A deploy that fails rolls back as today. A restart deploy that fails rolls
+  back at the window's end.
+- The door itself broken: recovery is a person's, from a workstation with
+  its own operator key, as the recovery guide has it. Once the machine's key
+  is off the operator's devices, no session can start it.
+
+## Tests
+
+- Unit tests on plain data for the door's reading of a request.
+- A VM test of the guest with the door and a fixture key: listed verbs
+  accepted, everything else refused.
+- The restart deploy's VM test at both ends: confirmed after the restart,
+  and rolled back when the guest comes back unhealthy.
+- This repository's VM check, inverted and widened.
+- weforge-infra's policy checks for the three accounts' keys, and for a
+  named act that runs a person's verb.
+- The check that the minter's and the door's journals hold no secret.
+
+## Left to the plan and the builder
+
+To prove before the build relies on it:
+
+- That a whole check run passes through an untrusted connection to
+  `metal-1`'s Nix daemon.
+- That the sessions' ordinary commands work as an untrusted Nix user.
+- That the managed setting hides the account's connectors from a new
+  session, and what a process holding the login's credential can still
+  reach.
+- That a pool run can reach the seed's public address.
+- That the dataset's move keeps the guest's state, by rehearsal.
+- That the restart deploy confirms and rolls back as designed, by its VM
+  test, and the measured restart from which its window is set.
+
+The builder's own: the names of the controller's account, the check
+account, the door's program and its unit; how the controller's account reads
+the node's storage for canonical main, after weforge-infra's precedent for a
+build account reading a node's storage read-only; the read's bounds; how the
+door waits on its lock; whether the health checks are renamed in place or
+made anew; and the wording of every refusal.
+
+## For the operator
+
+Their own acts, gathered:
+
+- Give the word that starts the rename's window.
+- Confirm the list of personal projects before any is removed.
+- Log the personal vault out on this machine and delete its state.
+- Apply the dotfiles on their devices when they change: the aliases, the
+  node's address and the refresh timer; and set the hubs' addresses there.
+- Set the tailnet's policy to refuse `funnel` and `serve` for this node, and
+  the device's name if it does not follow the declaration.
+- Remove the obsolete health checks.
+- Register the App after part 4, unless they choose otherwise.
+- Remove this machine's key from their devices' authorized keys at part 6.
+
+## Findings this change files
+
+- The account's name, for the change that builds the box's definition
+  (decision 10).
+- The statement for users about the agents' login, which the pack's README
+  gains here, is also owed to the release's site and install, in the
+  install's change.
+
+## Inputs
+
+- The liaison's handover of 2026-11-18, and the operator's decisions of that
+  day as the liaison recorded them.
+- weforge-commons' ADR 0015 and ADR 0019, and ADR 0033 as proposed on its
+  branch `factory-identity`.
+- weforge-method's `github-adapter` design as revised on its branch
+  `factory-identity`, for the minter.
+- weforge-infra's private-cloud design of 2026-10-14, for the naming rule of
+  2026-10-17 and the principle of 2026-10-15, and its current operations,
+  recovery and bootstrap documents and guest definitions.
+- This repository's design of 2026-10-28, which took the guest as the
+  isolation boundary; this design replaces that choice for this machine.
+- A read-only survey of the machine on 2026-11-18: its accounts, groups,
+  keys, timers, ten days of its sudo log, and the deploy tool's own options.
