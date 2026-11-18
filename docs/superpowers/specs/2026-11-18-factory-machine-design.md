@@ -126,6 +126,16 @@ All on 2026-11-18, times in UTC, each with its reason.
     weighed, and the most valuable re-issued. The cost, half a day to a day
     more, is accepted. Moving the key and stating that old copies may exist
     was declined.
+18. **With the tag at the rename, the tailnet's policy carries one
+    temporary, tested grant from this guest to the two workstations' SSH,
+    removed at part 6 with the key** (about 18:55). It is narrower than
+    leaving the guest untagged until part 6, when it would reach everything
+    the operator's own devices reach. Tagging at part 6 was declined.
+19. **The estimate, now six to seven days with the replacement and the
+    reviews' changes, is accepted** (about 18:55). Each change was weighed
+    one by one for the first release, and the work is the price of gaps in
+    security, policy and configuration that came from the operator's
+    personal setup carrying into WeForge as a product.
 
 ## The claim
 
@@ -421,8 +431,8 @@ from this guest to the two workstations' SSH. The operator removes it at
 part 6, with the key. The proof at part 6 is made in that order: the key is
 tried while the grant still stands, so that the refusal recorded is the
 key's and not the network's; then the grant is removed and the network's
-refusal is recorded too. If the operator would rather grant nothing, the
-tag moves to part 6, and the device changes only its name at the rename.
+refusal is recorded too. The operator chose this over tagging at part 6
+(decision 18).
 
 Two more things must hold after the tag, and the plan proves both before
 the window.
