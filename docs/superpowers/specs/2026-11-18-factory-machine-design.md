@@ -152,7 +152,8 @@ All on 2026-11-18, times in UTC, each with its reason.
 20. **The door's journal records a label for the calling session** (about
     20:55), as untrusted information and never as part of a command, so
     that one session's request can be told from another's and from the
-    operator's.
+    operator's. Its sources: Defensive Security Handbook 2e, ch10 on
+    accounts; Practical Cloud Security 2e, ch04 on shared identities.
 21. **The credentials' replacement becomes a repeatable procedure, run on a
     set interval** (about 20:55), for the controller's key and token, the
     door key, the two build keys and the App's key. The operator gave the
@@ -184,17 +185,21 @@ run's record, because each is true and a reader would otherwise find it.
    repository and of the operator's dotfiles, and where a repository's
    threshold is one, what the node pushes is main. The door runs main's
    programs with the controller's credentials, and a deploy activates main
-   as root. Four of weforge-infra's paths decide who holds `admin`
-   everywhere, who can decrypt and what the door itself will do: the door's
-   own code, the operator keys, the secrets' recipients and the named acts'
+   as root. Four of weforge-infra's paths are signed: the door's own code,
+   the operator keys, the secrets' recipients and the named acts'
    declarations. The door refuses a main in which any of them changed since
-   the last commit it ran until one of the operator's own devices has signed
-   it (decision 16), so a hostile change there waits for a person, whether a
-   session set out to write it or was pushed out of alignment by text it
-   read. Every other change runs as the factory merges it. A change to a
-   machine's definition reaches root on that machine when it is deployed,
-   and with it what that machine holds, its own `admin` keys and its
-   secrets among them; and main reaches the operator's devices wherever they
+   the last commit it accepted until one of the operator's own devices has
+   signed it (decision 16), so a hostile change to those declarations waits
+   for a person, whether a session set out to write it or was pushed out of
+   alignment by text it read. The signature holds those declarations and no
+   more. Every other change runs as the factory merges it: the programs the
+   door runs with the controller's key (the rest of weforge-infra's `ops`
+   crate and its `bin/` commands), their build inputs, and this machine's own
+   definition with what it imports can each reach the controller's key
+   without a signature; a change to a machine's definition reaches root on
+   that machine when it is deployed, and with it what that machine holds,
+   its own `admin` keys and its secrets among them; and main reaches the
+   operator's devices wherever they
    run what main holds: their dotfiles when applied, weforge-infra's
    checkout when refreshed, this repository when the workstations import
    it. This machine's node is a fully trusted delegate, as each delegate of
@@ -648,16 +653,22 @@ request, the caller's label, the commit and the outcome to the journal, and
 streams the command's own output and exit status to the caller.
 
 **The signed paths.** weforge-infra declares the four high-value paths of
-decision 16, the door's own code, the operator keys, the secrets' recipients
-and the named acts' declarations, in a file that is itself among them.
-Before it runs a commit, the door compares those paths between that commit
-and the last commit it ran. Where any differs, it runs the commit only if
-the commit carries a signature made with the key of one of the operator's
-own devices, verified against the devices that the operator keys named at
-the last commit it ran, so that no change can name its own signer. The
-first commit the door runs is signed the same way. Otherwise it refuses,
-naming the paths that changed and saying that a device's signature is a
-person's act. A signed commit is recorded as such in the journal.
+decision 16 in a file that is itself among them: the door's own program and
+its declaration on this machine; the operator keys; the secrets' recipients,
+which are the committed rules and every machine's public key they are
+rendered from; and the named acts' declarations, which the door reads from
+their own file. Before it runs a commit, the door compares those paths
+between that commit and the last commit it accepted. Where any differs, it
+runs the commit only if the commit carries a signature made with the key of
+one of the operator's own devices. The devices' keys are a file the operator
+places in the controller's account, as they place the token, and no change
+to main can alter it, so that no change can name its own signer. The first
+commit the door runs is signed the same way. Otherwise it refuses, naming
+the commit and the paths that changed and saying that a device's signature
+is a person's act. A reconcile is refused while the recipients the door
+would render differ from the committed rules, so that a recipient changes
+only by a signed change. A signed commit is recorded as such in the
+journal.
 
 The node's storage belongs to the factory's account, so the door takes main
 from it as it would from any source it does not trust. It fetches over SSH
@@ -674,13 +685,15 @@ used here.
 Once it holds its lock, and before every verb, the door clears a git lock
 left by an interrupted run, resets and cleans its clone, and checks main out
 afresh. `read`, `version` and `secrets public-key` do not wait on the lock a
-deploy holds: they run from the last commit fetched, so a long or hung
-deploy never blinds diagnosis.
+deploy holds: they run from the last commit the door accepted, kept apart
+from the clone the lock resets, so a long or hung deploy never blinds
+diagnosis.
 
 **What callers see.** `bin/deploy` and `bin/ops` remain the commands a task
 names. Run on this guest by the factory's account, each asks the door, with
-the calling session's name as its label, when the door is there, and runs as it does today until then, so the change that
-brings the door can merge before its deploy. Run on a workstation with an
+the calling session's name as its label, when the door is there, and runs
+as it does today until then, so the change that brings the door can merge
+before its deploy. Run on a workstation with an
 operator key, each works as today. A verb that is not on the list answers
 that it is a person's.
 
@@ -731,9 +744,11 @@ door key and the build keys are issued anew by their declaration and the
 door's reconcile, and the machines that admit them are deployed; the token
 and the App's key are made by the operator, the token at the secrets manager
 and the App's key at GitHub, and placed as at their first making. A step
-that changes a signed path waits for a device's signature. The interval is
-declared beside the procedure, and the city opens the procedure's task when
-it falls due.
+that changes a signed path waits for a device's signature. While a key is
+being replaced the door offers both the current key and the next, so that no
+deploy confirms with a key the machine no longer admits. The interval is
+declared with the city's order that opens the procedure's task when it falls
+due, and the procedure names it.
 
 A restore of an archive made before the replacement would put the old files
 back in the factory's home. They would be dead, since the old key and token
@@ -991,7 +1006,7 @@ planning store's cost is built before this one.
    journal's label; the restart deploy with its unit, its VM test and its
    measured window; and the controller's credentials replaced, in the steps
    the door's section gives, as the first run of the credentials' rotation,
-   whose procedure, interval and task the city's order states. Its deploys
+   whose procedure weforge-infra's operations guide states. Its deploys
    are the last by today's route, and at their end the factory's home holds
    no credential of the controller's.
 4. **What leaves the workers' account.** pentaxis93-nix-config, then
@@ -1014,12 +1029,17 @@ planning store's cost is built before this one.
 7. **The record and the guidance.** A record proposed in weforge-commons,
    since the rule binds every form of the factory: the workers hold only
    what the factory needs; the claim and the statements beside it; and which
-   acts are a person's. The record says which earlier records it amends:
-   ADR 0015, where a worker runs with its machine's keys, and ADR 0019,
+   acts are a person's, a device's signature on the few signed paths among
+   them. The record says which earlier records it amends:
+   ADR 0015, where a worker runs with its machine's keys and where no person
+   stands between a merge and its effect, and ADR 0019,
    where the factory works with the person's keys, as ADR 0033 already
    amends it. weforge-infra's agent guidance and its operations,
    recovery and bootstrap documents rewritten to the door's line. The pack's
-   Mayor fragment, where it sends a restart deploy through a workstation.
+   Mayor fragment, where it sends a restart deploy through a workstation, and
+   the Mayor's guidance on carrying a signature to the operator when the door
+   refuses a signed path. The city's order that opens the credentials'
+   rotation when its interval falls.
    The pack's README gains the statement for users that decision 7 asks for.
    This repository's README and agent guidance say what the machine is now.
 8. **The cleaning and the proof run.** The operator's personal projects
@@ -1167,6 +1187,10 @@ Their own acts, gathered:
   main of weforge-infra that changes a signed path, before the door runs it.
 - On each run of the credentials' rotation, make the new token and, where
   the App exists, its new key, and place them as at their first making.
+- Place the file of their devices' signing keys in the controller's account,
+  as `admin` becoming it, before the door's first run, and change it when a
+  device changes; read each signed path's change in their own checkout on a
+  device before signing it.
 
 ## Findings this change files
 
