@@ -1,7 +1,6 @@
 # The factory's machine: workers that hold only what the factory needs
 
-Date: 2026-11-18. Status: designed, awaiting the operator's approval, and
-their answer on replacing the controller's credentials (The door). Slug:
+Date: 2026-11-18. Status: designed, awaiting the operator's approval. Slug:
 `factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
 the operator's dotfiles, weforge-commons, weforge-method and the weforge
 city. It is a gate of the factory release.
@@ -118,6 +117,15 @@ All on 2026-11-18, times in UTC, each with its reason.
     the price of that autonomy, and it is revisited only if that trust is
     withdrawn. A second signer, a person or a machine, now or later, was
     declined.
+17. **The controller's key and token are replaced, not moved** (about
+    18:27). Without replacement the change would rest on no copy of the old
+    key existing anywhere, and three places may hold one: the server this
+    guest replaced, left unwiped until about 2026-12-02; sixteen days of
+    session records and scratch on this machine; and archives made before
+    the move. The secrets in git history that the old key can still read are
+    weighed, and the most valuable re-issued. The cost, half a day to a day
+    more, is accepted. Moving the key and stating that old copies may exist
+    was declined.
 
 ## The claim
 
@@ -624,9 +632,8 @@ clone, and the door writes nothing into the factory's storage.
 token in the factory's home today came from the machine this guest
 replaced, have sat in the workers' reach since, and are held in every
 archive and snapshot made meanwhile. Moving the files would leave every one
-of those copies working. So the design replaces them. Whether to pay for
-this is with the operator as this document is written; the paragraphs below
-are the design if they do, and the last says what stands if they do not.
+of those copies working. So they are replaced, by the operator's decision
+17.
 
 A new key is made inside the controller's account, where no session has
 ever read it, as the minter's key is written straight into the minter's.
@@ -643,17 +650,16 @@ route. The backup takes the controller's home.
 
 Replacing the key does not reach back. Every secret in weforge-infra's
 history was encrypted to the old key, and a holder of both that history and
-the old key can still read those. The plan lists the secrets so held, and
-the operator decides which are themselves replaced.
+the old key can still read those. The plan lists each secret so held, with
+what its holder could do with it, and proposes which are re-issued, in this
+order of value: first what opens a service from outside WeForge's machines,
+such as an enrollment secret, a storage account's key or an API key; then
+keys that log into a machine; last the passphrases that only guard data
+behind those. The operator decides from that list.
 
-If the operator keeps the old key and token, they are moved once, by a step
-that runs as root in the door's own deploy, before sshd and the city's
-supervisor of that boot, guarded by a mark only root writes: it accepts
-only regular files the factory's account owns at the two exact paths,
-follows no link and overwrites nothing in the controller's home. The copies
-elsewhere then stay valid, a restore of an older archive puts the files
-back for a person to remove, and the proof run's record says so beside the
-claim.
+A restore of an archive made before the replacement would put the old files
+back in the factory's home. They would be dead, since the old key and token
+are revoked, and the recovery guide has the person restoring remove them.
 
 The backup and the health check run as root over paths the factory's account
 controls. The plan checks each such job, so that none carries another
@@ -956,8 +962,8 @@ success:
   commit that is not main are each refused.
 - The controller's key and token are unreadable, and the App's key once it
   exists. The key that sat in the factory's home logs in nowhere, tried from
-  a copy kept for the trial and then destroyed; or, if the operator kept
-  that key, the record says its copies stay valid.
+  a copy kept for the trial and then destroyed, and the old token is
+  refused.
 - A new session is offered no connector.
 - The tailnet client refuses the account every change of its settings, and
   a file placed in the outbox arrives on the device named.
@@ -1055,10 +1061,9 @@ Their own acts, gathered:
 - Type no credential into a session on this machine's account, and forward
   no agent to it.
 - Register the App after part 4, unless they choose otherwise.
-- Decide whether the controller's credentials are replaced. If so: make the
-  new machine token for the secrets manager, place it in the controller's
-  account and revoke the old one; and decide which secrets in
-  weforge-infra's history are themselves replaced.
+- At part 3, make the new machine token for the secrets manager, place it
+  in the controller's account and revoke the old one; and decide, from the
+  plan's list, which secrets in weforge-infra's history are re-issued.
 - With the tag, add the temporary grant from this guest to the two
   workstations' SSH, with its policy test; remove it at part 6.
 - Remove this machine's key from their devices' authorized keys at part 6.
@@ -1136,7 +1141,8 @@ in. The design takes thirteen of its points, and two in a narrower form.
   and then with the store's headroom stated.
 - The cleaning comes before the proof run, which had been ordered against
   its own completion list.
-- The credentials' move runs before sshd and the city's supervisor.
+- The credentials' move was ordered before sshd and the city's supervisor;
+  the third review's first finding then replaced the move itself.
 
 Taken in a narrower form: the release's files stay on the door's input, with
 the stream's framing defined, because a staging directory would bring back
@@ -1149,7 +1155,7 @@ after the second. It confirmed what the design says of today, and reported
 nine problems, all taken.
 
 - Moving the controller's key and token would have left every earlier copy
-  working. The design replaces them, which is with the operator to accept.
+  working. They are replaced, by the operator's decision.
 - A tagged guest starts no connection under weforge-infra's rule, which
   would have cut the route parts 2 and 3 are deployed by. The policy carries
   one temporary grant until the key comes off, and the proof tells the
