@@ -109,8 +109,14 @@ All on 2026-11-18, times in UTC, each with its reason.
 15. **weforge-infra gains Mani's and Oreb's nodes as delegates** (about
     17:18), as the operator's other private repositories have, each at a
     threshold of one. This machine's node is its only delegate today.
-    Whether any repository's main should need a second signer is still with
-    the operator.
+16. **No second signer is built, and what this machine's node can do is
+    stated plainly** (about 17:41). A threshold of one is the ordinary
+    reality of Radicle, as Radicle's own repository, Heartwood, shows, with
+    three delegates at a threshold of one: it trusts each delegate fully.
+    WeForge chose to trust its factory to merge for itself, so the gap is
+    the price of that autonomy, and it is revisited only if that trust is
+    withdrawn. A second signer, a person or a machine, now or later, was
+    declined.
 
 ## The claim
 
@@ -137,12 +143,15 @@ run's record, because each is true and a reader would otherwise find it.
    controller reaches, its key and every machine's secrets included, and it
    reaches the operator's devices wherever they run what main holds: their
    dotfiles when applied, weforge-infra's checkout when refreshed, this
-   repository when the workstations import it. Review is the loop's
-   practice, a separate session reading each change before it merges; no
-   mechanism enforces it. What is mechanical is the record: the door writes
-   each commit it runs to a journal the workers cannot alter. Nothing closes
-   this door without a person, or a second signer, between a push and its
-   effect, which weforge-commons' ADR 0015 rules out.
+   repository when the workstations import it. This machine's node is a
+   fully trusted delegate, as each delegate of a Radicle repository at a
+   threshold of one is. Review is the loop's practice, a separate session
+   reading each change before it merges; no mechanism enforces it. What is
+   mechanical is the record: the door writes each commit it runs to a
+   journal the workers cannot alter. Closing this door would take a person,
+   or a second signer, between a push and its effect. weforge-commons' ADR
+   0015 rules out the person, and the operator declined the signer
+   (decision 16): the door is the price of a factory that merges for itself.
 2. **Two keys open one build service each** on WeForge's build machines,
    and both services run the caller's build code. A check build runs on
    `metal-1` in the Nix daemon's sandbox, as a build user, and a build that
@@ -910,15 +919,6 @@ Their own acts, gathered:
 - The statement for users about the agents' login, which the pack's README
   gains here, is also owed to the release's site and install, in the
   install's change.
-- Who may move main. This machine's node alone can move the main of every
-  repository whose threshold is one, the operator's dotfiles and
-  weforge-infra among them, and the operator's devices run what those hold.
-  Decision 15 adds the operator's nodes to weforge-infra's delegates; at a
-  threshold of one that does not stop this machine's node from moving main
-  alone. Requiring a second signer would put a person, or a second
-  machine's key, between a push and its effect. Whether any repository
-  should, and which, is with the operator, and this change states it and
-  does not answer it.
 
 ## The outside review
 
@@ -957,7 +957,8 @@ Taken into the design:
 
 Two findings were the operator's to answer. What the operator's tailnet
 identity reaches is answered by decision 13: the guest is tagged. Who may
-move main is stated and not closed, under "Findings this change files".
+move main is answered by decision 16: it is stated beside the claim, and no
+second signer is built.
 
 ## Inputs
 
