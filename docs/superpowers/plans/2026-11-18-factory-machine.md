@@ -275,20 +275,35 @@ Within the spec and its "Left to the plan and the builder".
     tag on the main commit, made from one of the operator's devices with
     git's SSH signing (`git -c gpg.format=ssh -c user.signingkey=<the
     device's key> tag -s door/<commit> <commit> -m "Signed for the door"`)
-    and pushed through the device's own node into its namespace of
-    weforge-infra, which this machine's node fetches and the door's fetch
-    reads. A tag, not a signed commit, because the factory writes the
-    commits and the operator signs one after it exists; a device's node may
-    push its own namespace of the private repository, whose allow list
-    already holds both devices' nodes.
-19. **The rotation's interval is 90 days,** declared in weforge-infra beside
-    the procedure, so a credential copied before a rotation stops working
-    within a quarter; the city's order opens the task (Task 24.2), and its
-    first fall is 90 days after part 15's last delivery.
-20. **The signatures fall where the door first runs a signed path's
-    change:** part 12's merge (its first run, Delivery 12-2), part 13's
-    (Delivery 13-2), part 14's (Gate 15-1) and part 15's (Delivery 15-1).
-    No other part of this plan changes a signed path.
+    after the operator has read the change in their own checkout (`git diff
+    <last accepted>..<commit> -- <the paths the refusal names>`), and pushed
+    alone, `git push rad refs/tags/door/<commit>`, never with a branch, so
+    that no stale `main` lands in a namespace that becomes a delegate's at
+    Delivery 19-1. The device's node carries it into its namespace of
+    weforge-infra, which this machine's node fetches (Gate 12-2 proves it)
+    and the door's fetch reads (Task 12.3). A tag, not a signed commit,
+    because the factory writes the commits and the operator signs one after
+    it exists.
+19. **The rotation's interval is 90 days,** declared once, in the city's
+    order that opens the task (Task 24.2), which the operations guide's
+    procedure names, so that a credential copied before a rotation stops
+    working within a quarter; its first fall is 90 days after part 15's last
+    delivery.
+20. **The signed paths are the four the operator named, read narrowly,
+    and the signatures fall where the door first runs a change to them:**
+    part 12's merge (its first run, Delivery 12-2), part 13's (Delivery
+    13-2), part 14's (Gate 15-1) and part 15's (Delivery 15-1). "The door's
+    own code" is the door's program and its declaration on this machine,
+    not the whole `ops` crate it is built in: the crate, `bin/`, the flake's
+    inputs and this machine's definition change in most of weforge-infra's
+    merges (178 of 511 since 2026-10-18 touched `bin/`, `ops/` or `flake.*`,
+    against 9 for the operator keys and the rules), and holding them would
+    make the signature a step of nearly every change, against the decision's
+    "such changes are rare". So part 17's new files in the crate need no
+    signature, and the spec's first statement says plainly that those
+    programs, their inputs and this machine's definition reach the
+    controller's key unsigned. Whether that narrow set meets the decision's
+    reason is the operator's to weigh (Left to the Mayor).
 
 ## The routine acts sessions make as `admin` today
 
@@ -341,6 +356,7 @@ that proves it, the first task that rests on it, and what happens if it fails.
 | A tagged guest can still send and receive by Tailscale's file sharing, and the policy admits the operator's devices to the tagged guest's seat and node | Gates 3-1 and 3-2 | Delivery 3-4 (the tag) and Task 17.1 | Policy: the operator's policy tests fail on save and nothing is tagged until they pass; file sharing: the inbox and the outbox stay as the two fixed places and the operator's devices carry files over their own logins (the spec's fallback); Task 17.1 then builds no tailnet half |
 | The dataset's move keeps the guest's state forward and back, and the changed network card address breaks nothing | Tasks 1.2 and 1.3 (the VM test) | Delivery 3-2 (the window) | The part does not merge; a failing step returns the move to the builder, and the window waits |
 | The restart deploy confirms and rolls back as designed, with the deploying side cut off in the middle of the switch | Tasks 12.8 and 12.9 (the VM test) | Delivery 17-2 | If the switch does not survive the cut, the door starts the activation on the host detached from the connection (the spec's fallback), and the VM test proves that form |
+| A device's signed tag reaches this machine's storage and the door's fetch | Gate 12-2 | Task 12.12 | Part 12 is not slung; the Mayor brings Decision 18 back for another carrier |
 | The measured restart from which the window is set | Deliveries 1-1 (where it restarts this machine), 3-2 and 11-2 record it | Task 12.9 | With no reading, Task 12.9 waits for the next restart of this machine and its reading |
 | Which other routine acts sessions make as `admin` today | This plan's reading, above | Task 12.2 | Acts found later are declared by a merged change or named as a person's |
 | Which secrets in weforge-infra's history the old key can still read | Delivery 12-5 | Part 14 | It is a list for the operator's decision, not a proof |
@@ -1602,6 +1618,23 @@ cannot run through the pool" --deps discovered-from:<this task> -p 3`.
 
 Verify: the part records the outcome, and the follow-up where one is filed.
 
+### Gate 12-2: a device's tag reaches this machine's storage (a hand, with the operator)
+
+Before part 12 is slung: Decision 18 rests on it, and this machine's storage
+of weforge-infra holds only its own node's namespace today. The operator, on
+Oreb, tags a commit of weforge-infra's main `door/test-<date>`, signed in
+Decision 18's form, and pushes only that tag (`git push rad
+refs/tags/door/test-<date>`). A hand on this machine shows the tag under
+that device's namespace in this node's storage (`git for-each-ref
+refs/namespaces/<the device's node DID>/refs/tags/door/` in the storage),
+and in what `git-upload-pack` advertises for that storage, and verifies its
+signature with the device's key. Then the operator deletes the tag on
+Oreb and pushes the deletion. Record the outcome on the part. If the tag
+does not arrive, part 12 is not slung: the hand mails the Mayor, which
+brings it back, since Decision 18's form needs another carrier.
+
+Verify: the tag's arrival and its verification on the part.
+
 ### Part 12: weforge-infra, the door and the restart deploy
 
 Repository weforge-infra (as part 1). Built by the dispatched path after
@@ -1653,9 +1686,10 @@ the list of secrets in history before the operator.
     commit it ran.
 13. Each request carries the calling session's label, held to a strict
     pattern, written to the journal and never part of a command.
-14. `controller next-key` makes the controller's next key in its account,
-    and the operations guide states the credentials' rotation with its
-    interval.
+14. `controller next-key` makes, promotes and retires the controller's
+    next key in its account; while a key is replaced the door offers both
+    and the pool and check accounts admit two; and the operations guide
+    states each covered credential's rotation.
 
 #### Task 12.1: the request
 
@@ -1707,7 +1741,7 @@ Commit: subject `Read a request to the door as a verb and a target from a fixed 
 **Files:**
 - Create: `os/door-acts.nix` (the declarations; the builder may place them
   elsewhere in the os tree), `ops/src/door/acts.rs`
-- Modify: `os/checks.nix`, `flake.nix` (the declarations exported to the door)
+- Modify: `os/checks.nix`
 - Test: `os/checks.nix`, `ops/src/door/acts.rs` (`mod tests`)
 
 **Brief:**
@@ -1759,11 +1793,16 @@ The spec's "What it runs", whole, and its "Failures". The program, run as
 the controller's account by sshd's forced command:
 
 - reads the request (Task 12.1); for `read`, `version` and `secrets
-  public-key`, runs from the last commit fetched without the lock; for every
+  public-key`, runs without the lock from the last commit it accepted, kept
+  in a worktree of its own apart from the clone the lock resets; for every
   other verb takes one lock for the whole run, waiting a bounded time
   (the builder's) and then refusing as busy;
 - once it holds the lock: removes a git lock left by an interrupted run,
-  resets and cleans its clone, fetches canonical main from this machine's
+  resets and cleans its clone, fetches canonical main
+  (`+refs/heads/main:refs/remotes/node/main`, the storage's top-level
+  branch) and each device's door tags
+  (`+refs/namespaces/<device node DID>/refs/tags/door/*:refs/door/signed/<DID>/*`,
+  for the DIDs in the placed signers file, Task 12.12) from this machine's
   node's storage over SSH into the factory's account with the fetch key
   (Task 12.5), the controller's git configured with `protocol.file.allow =
   never` and `transfer.fsckObjects = true`, checks main out by its exact
@@ -2056,30 +2095,40 @@ Commit: subject `Say how the door is asked, and how a restore leaves the old cre
 **Files:**
 - Create: `os/signed-paths.nix` (the builder may place it elsewhere; it names
   itself among the paths), `ops/src/door/signed.rs`
-- Modify: `ops/src/door/run.rs`, `tests/nixos/door.nix`
+- Modify: `ops/src/door/run.rs`, `ops/src/door/acts.rs` (read the
+  declarations' file directly), `tests/nixos/door.nix`
 - Test: `ops/src/door/signed.rs` (`mod tests`), `tests/nixos/door.nix`
 
 **Brief:**
 
-The spec's "The signed paths" and decision 16, with Decision 18. The
-declaration lists the paths: the door's own code (`ops/src/door/`, the
-door's binary, `os/mixin/door.nix`), `keys/operators.json`, `.sops.yaml`,
-the named acts' declarations, and the declaration itself; and the operator
-keys' entries that are the operator's devices, by name. Before running a
-commit, the door diffs those paths between it and the last commit it ran
-(none for its first run: every path counts as changed). If any differs, it
-looks for a signed tag on that commit in Decision 18's form among the refs
-it fetched, and verifies it with `git verify-tag` against an allowed-signers
-file built from the device entries of `keys/operators.json` and the device
-list, both read at the last commit it ran (for the first run, at the commit
-itself, since there is no earlier trust to read). No valid tag: refuse,
-naming the changed paths, and saying that a device's signature is a
-person's act. A signed run is journalled as signed. Tests on plain data:
-each path's change needs a signature; a change elsewhere does not; signers
-are read at the last commit; a tag by a key that is not a device's, or on
-another commit, is refused. The door's VM test gains: a fixture main
-changing `keys/operators.json` refused, then run once a fixture device key
-signs it; a change that adds a new device and signs with it refused.
+The spec's "The signed paths" and decision 16, with Decisions 18 and 20.
+The declaration lists the paths: the door's own program (`ops/src/door/`,
+`ops/src/bin/door.rs`) and its declaration on this machine
+(`os/mixin/door.nix`); `keys/operators.json`; the recipients, `.sops.yaml`
+and every `os/{host,guest}/*/ssh_host_ed25519_key.pub` they are rendered
+from; the named acts' declarations, which the door reads from their own file
+and not through `flake.nix`; and the declaration itself. The signers are the
+file the operator places in the controller's account (Delivery 12-2): each
+device's signing key and its node's DID, and nothing main holds can change
+it. Before running a commit, the door diffs those paths between it and the
+last commit it accepted (none for its first run: every path counts as
+changed). If any differs, it looks for the tag `door/<commit>` on that
+commit among the device tags it fetched (Task 12.3), and verifies it with
+`git verify-tag` against an allowed-signers file built from the placed
+file alone. No valid tag: refuse, naming the commit and the changed paths,
+and saying that a device's signature is a person's act. A signed run is
+journalled as signed, and only an accepted commit becomes the last accepted.
+Before any `secrets reconcile`, the door renders the recipients' rules as
+`ops` does (`sops::rules`) and refuses if they differ from the committed
+`.sops.yaml`, so a recipient changes only by a signed change. Tests on plain
+data: each path's change needs a signature; a change elsewhere does not; a
+tag by a key not in the placed file, or on another commit, is refused; a
+swapped host public key makes the rendered rules differ and the reconcile is
+refused. The door's VM test gains: a fixture main changing
+`keys/operators.json` refused, then run once a fixture device key in the
+placed file signs it; a first commit that names a new key in
+`keys/operators.json` and signs with it refused; a reconcile after a swapped
+host key refused.
 
 Verify: `tests/run --check ops door`.
 
@@ -2093,6 +2142,7 @@ Commit: subject `Hold weforge-infra's signed paths behind a device's signature a
 **Covers:** 13
 
 **Files:**
+- Create: `ops/src/door/journal.rs` (the native protocol)
 - Modify: `ops/src/door/request.rs`, `ops/src/door/run.rs`, `bin/deploy`,
   `bin/ops`, `tests/nixos/door.nix`
 - Test: `ops/src/door/request.rs` (`mod tests`), `tests/ops-launcher.sh`
@@ -2100,11 +2150,13 @@ Commit: subject `Hold weforge-infra's signed paths behind a device's signature a
 **Brief:**
 
 The spec's "A request" and decision 20. A request carries `--label
-<label>`, matching `^[A-Za-z0-9._@/-]{1,64}$`; anything else is replaced by
-`invalid` rather than refused, so a request is never lost for its label; a
-request with none is `unlabelled`. The door writes the label beside the
-request in the journal and passes it to no command, environment or file
-name. `bin/deploy` and `bin/ops` on this guest send the session's name
+<label>`, matching `^[A-Za-z0-9._@/][A-Za-z0-9._@/-]{0,63}$` (no leading
+dash), and exempt from Task 12.1's plain-word rule; anything else is
+replaced by `invalid` rather than refused, so a request is never lost for
+its label; a request with none is `unlabelled`. The door writes the label
+beside the request in the journal by journald's native protocol on its
+socket, never through a command such as `logger`, and passes it to no
+command, environment or file name. `bin/deploy` and `bin/ops` on this guest send the session's name
 (`GC_SESSION_NAME`, else `GC_ALIAS`, else `unlabelled`). Tests on plain
 data: a label kept, an invalid one replaced, none defaulted; the VM test
 asserts the label in the journal and in no process's arguments but the
@@ -2122,27 +2174,55 @@ Commit: subject `Journal the calling session's label at the door`.
 **Covers:** 14
 
 **Files:**
-- Create: `ops/src/door/next_key.rs`, `os/rotation.nix` (the interval)
+- Create: `ops/src/door/next_key.rs`
 - Modify: `ops/src/door/request.rs`, `ops/src/door/run.rs`,
+  `os/host/compute-1/default.nix`, `os/hypervisor/guests.nix` (two keys
+  while a rotation is open), `tests/compute-policy.nix`, `os/checks.nix`,
   `docs/operations.md`
 - Test: `ops/src/door/next_key.rs` (`mod tests`), `tests/nixos/door.nix`
 
 **Brief:**
 
 The spec's "The credentials' rotation" and decision 21, with Decision 19.
-`controller next-key`, under the lock: if no next key exists, make one
-(`ssh-keygen -t ed25519 -N ""`) beside the current key in the controller's
-home, and print the next key's public half; if one exists, print it again.
-The rotation's later steps promote it: once the operator keys admit it and
-the recipients hold it (signed), the door's operator key is the next key,
-and the old one is removed after it leaves the declaration. The interval is
-declared in `os/rotation.nix`. The operations guide gains "Rotate the
-factory machine's credentials": for each covered credential, its steps in
-order, which merge and deploy each needs, which step changes a signed path
-and so waits for a device's signature, and which are the operator's (the
-token, the App's key, the signatures), as parts 12 to 15 run them the first
-time. Tests: the verb's two cases on a fixture home; the VM test asserts the
-private half is readable by the controller's account alone.
+`controller next-key`, under the lock, a small state machine on the
+controller's home: with no next key, make one (`ssh-keygen -t ed25519 -N
+""`) beside the current and print its public half; with one that the
+operator keys of the accepted main do not yet name alone, print it again;
+once the accepted main's operator keys name the next key and not the
+current, make the next current and remove the old. While a next key exists,
+the door offers both keys: both as SSH identities to `bin/deploy` and
+`bin/ops`, and both as age identities to `sops` (as `bin/ops` derives one
+from a key today), so no step confirms or decrypts with a key the machines
+no longer admit. The policy that admits this guest's pool key on
+`compute-1`, and its check key on `metal-1`, admits two keys of this guest's
+while a rotation is open and one otherwise, each still forced and
+restricted. The operations guide gains "Rotate the factory machine's
+credentials", whose interval is the city's order's (Task 24.2), with each
+credential's sequence:
+
+- The controller's key: `controller next-key`; a change adding its public
+  half to the operator keys (signed); the door's reconcile of every machine,
+  its patch merged (signed); deploys of every machine through the door, the
+  restart deploy for this one; a change removing the old key (signed); the
+  door's reconcile, with Task 13.2's rotation, merged (signed); the deploys
+  again; `controller next-key`, which retires the old key.
+- The door key: its declared generation raised; the door's reconcile merged;
+  the controller's account admitting both public halves until this
+  machine's restart deploy places the new; then the old half removed
+  (signed, since the admission is the door's declaration) and deployed.
+- The check key and the pool key, each: its generation raised; the door's
+  reconcile merged; the new public half committed beside the old where
+  `metal-1` or `compute-1` admits it; `compute-1` and `metal-1` deployed
+  through the door; the old half removed and deployed again.
+- The token: made by the operator, placed in the controller's account,
+  tested through the door's `verify`, the old revoked.
+- The App's key: made by the operator at GitHub and placed for the minter as
+  factory-identity's procedure says, the old deleted at GitHub.
+
+Tests: the verb's three states on a fixture home; the policy checks with one
+and two keys, refusing three or a key not this guest's; the VM test asserts
+the private halves are readable by the controller's account alone and that
+both identities are offered while a next key exists.
 
 Verify: `tests/run --check ops door`.
 
@@ -2160,19 +2240,26 @@ today (Decision 9).
 Verify: `Deployment confirmed.`; the controller's account, the door key and
 the fetch key present with their owners; `ssh` with the door key asking for a
 shell, and asking for a verb off the list, are each refused. The door's
-first fetch and its `version` are read in Delivery 13-3, once the
-controller's key exists.
+first fetch is Delivery 12-2's.
 
-### Delivery 12-2: the first commit the door runs, signed (the operator, carried by the Mayor)
+### Delivery 12-2: the devices' keys placed, and the door's first commit signed (the operator, carried by the Mayor)
 
-The spec's "The signed paths": the first commit the door runs is signed by
-one of the operator's devices. The Mayor carries part 12's merge commit to
-the operator, who signs it from Oreb or Mani in Decision 18's form and
-pushes the signature. Before it, a hand asks the door for `version` with the
-door key and records the refusal that names the signed paths; after it, the
-same request answers with part 12's merge. Both readings go on the part.
+The spec's "The signed paths": the signers are a file the operator places,
+and the first commit the door runs is signed. First the operator, from their
+device, as `admin` becoming the controller's account, places the file of
+their devices' signing keys and their nodes' DIDs at the path Task 12.12
+names (`install -m 0400`), as they place the token. Then the first
+signature. A hand asks the door for `verify`, a verb under the lock that fetches main
+and applies the signed-path check, and records the refusal, which names the
+commit to sign and the signed paths that changed since the last commit the
+door accepted. The Mayor carries that commit and those paths to the
+operator, who reads the change in their own checkout on Oreb or Mani (`git
+diff <last accepted>..<commit> -- <the paths>`), signs that exact commit in
+Decision 18's form and pushes only the tag. The hand asks for `verify`
+again: it now runs on that commit. If another merge has landed meanwhile,
+the refusal names the newer commit and the signature is asked again for it.
 
-Verify: the refusal and the answer on the part.
+Verify: the file placed; the refusal and the run on the part.
 
 ### Delivery 12-3: the new controller key, by the door (a hand)
 
@@ -2346,10 +2433,17 @@ Verify: each `Deployment confirmed.`
 ### Delivery 13-2: part 13's merge signed (the operator, carried by the Mayor)
 
 Part 13 changes the operator keys and the recipients, two signed paths, so
-the door refuses its main until a device signs it. The Mayor carries part
-13's merge commit to the operator, who signs it in Decision 18's form.
+the door refuses its main until a device signs it. A hand asks the door for `verify`, a verb under the lock that fetches main
+and applies the signed-path check, and records the refusal, which names the
+commit to sign and the signed paths that changed since the last commit the
+door accepted. The Mayor carries that commit and those paths to the
+operator, who reads the change in their own checkout on Oreb or Mani (`git
+diff <last accepted>..<commit> -- <the paths>`), signs that exact commit in
+Decision 18's form and pushes only the tag. The hand asks for `verify`
+again: it now runs on that commit. If another merge has landed meanwhile,
+the refusal names the newer commit and the signature is asked again for it.
 
-Verify: the door's `version` answers with part 13's merge.
+Verify: the refusal and the run on the part.
 
 ### Delivery 13-3: the door with the new key (a hand)
 
@@ -2437,11 +2531,17 @@ Verify: the operator's word on the part.
 ### Gate 15-1: part 14's merge signed (the operator, carried by the Mayor)
 
 Before part 15 is slung: part 14 changes the operator keys, a signed path,
-and part 15's reconcile runs through the door from part 14's main. The Mayor
-carries part 14's merge commit to the operator, who signs it in Decision
-18's form.
+and part 15's reconcile runs through the door from part 14's main. A hand asks the door for `verify`, a verb under the lock that fetches main
+and applies the signed-path check, and records the refusal, which names the
+commit to sign and the signed paths that changed since the last commit the
+door accepted. The Mayor carries that commit and those paths to the
+operator, who reads the change in their own checkout on Oreb or Mani (`git
+diff <last accepted>..<commit> -- <the paths>`), signs that exact commit in
+Decision 18's form and pushes only the tag. The hand asks for `verify`
+again: it now runs on that commit. If another merge has landed meanwhile,
+the refusal names the newer commit and the signature is asked again for it.
 
-Verify: the door's `version` answers with part 14's merge.
+Verify: the refusal and the run on the part.
 
 ### Part 15: weforge-infra, every secret re-encrypted without the old key
 
@@ -2485,11 +2585,18 @@ Commit: the door's patches, as they come, with the subject each carries.
 
 ### Delivery 15-1: part 15's merge signed (the operator, carried by the Mayor)
 
-Part 15 changes the recipients, a signed path. The Mayor carries its merge
-commit to the operator, who signs it in Decision 18's form, before the
-door's deploy.
+Part 15 changes the recipients, a signed path, so the door's deploy waits
+for its signature. A hand asks the door for `verify`, a verb under the lock that fetches main
+and applies the signed-path check, and records the refusal, which names the
+commit to sign and the signed paths that changed since the last commit the
+door accepted. The Mayor carries that commit and those paths to the
+operator, who reads the change in their own checkout on Oreb or Mani (`git
+diff <last accepted>..<commit> -- <the paths>`), signs that exact commit in
+Decision 18's form and pushes only the tag. The hand asks for `verify`
+again: it now runs on that commit. If another merge has landed meanwhile,
+the refusal names the newer commit and the signature is asked again for it.
 
-Verify: the door's `version` answers with part 15's merge.
+Verify: the refusal and the run on the part.
 
 ### Delivery 15-2: the deploy of `compute-1` (deploy)
 
@@ -3171,7 +3278,9 @@ the operator's decisions 1 to 3 and 11, the release proven on this
 machine); `## Decision` (the rule; the claim; the six statements, which
 hold on WeForge's own machine and of which the fourth is struck once the
 key is off the devices; the acts that are a person's: creating, destroying,
-restoring, installing, resetting, rescuing, and any free command;
+restoring, installing, resetting, rescuing, any free command, and the
+device's signature on the few signed paths, which amends ADR 0015 where no
+person stands between a merge and its effect;
 everything else the loop needs asked through a door of fixed verbs where a
 machine has one); `## Consequences` (the light install's account and the
 box's definition apply the rule; the users' statement on the agents' login
@@ -3295,8 +3404,10 @@ The prompt's two passages on a deploy that restarts the machine, run from a
 workstation, and on the workstations within the Mayor's reach, become: such
 a deploy is asked of the door with `bin/deploy --restart`, at a seam the
 Mayor picks, and its outcome read from the journal after the city is back;
-the workstations are the operator's, reached by no session. `city.toml`'s
-header follows. Where the prompt lives in the pack by then, Task 22.1 has
+the workstations are the operator's, reached by no session. When the door
+refuses a main for a signed path, the Mayor carries the commit and the paths
+the refusal names to the operator for a device's signature, as the plan's
+signature tasks do, and the task waits. `city.toml`'s header follows. Where the prompt lives in the pack by then, Task 22.1 has
 done it, and this task edits `city.toml` alone.
 
 Verify: `gc lint .`.
@@ -3310,21 +3421,25 @@ Commit: subject `Send the Mayor's restart deploys through the door`.
 **Covers:** 2
 
 **Files:**
-- Create: `orders/credentials-rotation.toml`
+- Create: `orders/credentials-rotation.toml` and its script
 
 **Brief:**
 
 The spec's "The credentials' rotation" and decision 21, with Decision 19.
-An order in the city's form (`orders/*.toml`, as the pack's `pin` order is
-declared) that opens, every 90 days from the date Task 24.2's commit
-records (part 15's last delivery), one task in the city's scope, "Rotate the
-factory machine's credentials", assigned to the Mayor, whose description
-points at weforge-infra's operations guide section and lists the operator's
-acts in it, and that opens none while such a task is open. `gc lint .`
-passes, and `gc order list` (or the city's equivalent) shows the order with
-its next fall.
+The city's orders are cooldown or cron triggers, and a cooldown with no
+history fires on its first tick, so "90 days from a date" is an exec order,
+in the city's form (`orders/*.toml`, as the pack's `pin` order is declared,
+with its script beside it): it runs daily, reads the city's scope for the
+newest closed task labelled `credentials-rotation` (or, with none, the date
+of part 15's last delivery, which the order holds as its start), and when 90
+days have passed and no such task is open, creates one, "Rotate the factory
+machine's credentials", labelled `credentials-rotation` and assigned to the
+Mayor, whose description points at weforge-infra's operations guide section
+and lists the operator's acts in it. The 90 days are declared here alone.
+`gc lint .` passes, and a dry run of the script with a start date 91 days
+back reports that it would create the task.
 
-Verify: `gc lint .`, and the order listed with its next fall.
+Verify: `gc lint .`, and the script's dry run.
 
 Commit: subject `Open the credentials' rotation every ninety days`.
 
@@ -3552,6 +3667,16 @@ program's name, and the tests' helper names.
   current files, each for its repository.
 - No deploy between part 14's merge and part 15's, since the held secrets lag
   the declaration until part 15 merges.
+- **A question for the operator** (Decision 20): read as the four paths they
+  named, the signature holds the declarations of who holds `admin`, who
+  decrypts, and what the door is and may do, but not the programs the door
+  runs with the controller's key, their build inputs, or this machine's own
+  definition, which most of weforge-infra's changes touch. The spec's first
+  statement now says so. The Mayor carries this to the operator, through the
+  liaison, before part 12 is slung: they may keep the narrow set, widen it
+  at the cost of a signature on most changes, or choose otherwise; a widening
+  re-pours Task 12.12's list and Decision 20, and adds a signature task
+  wherever the door first runs a change to the wider set.
 
 ## The review's round
 
@@ -3595,3 +3720,33 @@ the form's text, the dotfiles' commit style and Decision 2's reason are
 corrected; Gate 12-1 runs the real `check-seed`; the tailnet refusal is
 tried with the current name; old copies are found by content; and the old
 key's and token's paths are no longer named.
+
+A second review on Opus, by a fresh reader, read the spec's amendments and
+the plan level with them. It found the amendments taken in faithfully, and
+six blocking problems and nine improvements in their working, each checked
+against the code and taken. The blocking six: the first run's signers came
+from the commit itself, so a change could name its own signer (the signers
+are now a file the operator places in the controller's account, Delivery
+12-2); the recipients are rendered from every machine's public key, so a
+swapped host key changed who decrypts without a signed path (those keys are
+signed paths, and the door refuses a reconcile whose rendered rules differ
+from the committed ones, Task 12.12); the door's own code, read as its
+program, leaves the programs it runs and this machine's definition
+unsigned, which the first statement had claimed more than (the spec's
+statement now says what the signature holds, Decision 20 keeps the
+operator's four paths, and the question goes to the operator through the
+Mayor before part 12); that a device's tag reaches the door was unproven
+(Gate 12-2, and Task 12.3's refspec); the signature tasks were read with a
+verb that does not fetch, on a commit that may not be main (they now provoke
+the refusal with `verify` and sign the commit it names); and the controller
+key's later rotations had no safe switch, with the pool account unable to
+hold two keys (the door offers both keys while one is replaced, the
+accounts admit two during a rotation, and Task 12.14 writes each
+credential's sequence). Of the improvements: the lock-free verbs run from
+the last accepted commit, apart from the reset clone; the label is exempt
+from the plain-word rule, has no leading dash and reaches the journal by
+journald's own protocol; the rotation's order is an exec order and the only
+place its interval is declared; the named acts are read from their own file;
+the operator reads each change on a device and pushes only its tag; the
+Mayor's guidance and ADR 0034 name the signature; and the spec's parts 3 and
+7 and decision 20 are re-poured.
