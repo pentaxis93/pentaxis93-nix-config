@@ -169,7 +169,7 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports eight checks under `checks.x86_64-linux`:
+The flake exports nine checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
@@ -180,6 +180,7 @@ The flake exports eight checks under `checks.x86_64-linux`:
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
 | `gascity-pins` | The pinned `gc` build reports its version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
+| `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
 | `worktree-hooks` | Worktree creation and removal hooks |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a

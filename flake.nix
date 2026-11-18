@@ -129,6 +129,9 @@
               touch "$out"
             '';
           codex-settings = pkgs.callPackage ./modules/home/codex/package.nix { };
+          library-tools = pkgs.callPackage ./modules/library/check.nix {
+            epub-utils = pkgs.callPackage ./modules/library/epub-utils.nix { };
+          };
         };
 
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
