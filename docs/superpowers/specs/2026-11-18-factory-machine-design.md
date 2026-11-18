@@ -1,6 +1,8 @@
 # The factory's machine: workers that hold only what the factory needs
 
-Date: 2026-11-18. Status: designed, awaiting the operator's approval. Slug:
+Date: 2026-11-18. Status: approved by the operator on 2026-11-18 (about
+19:17 UTC), after three outside reviews, as it stood at commit `9fc47ad`;
+the plan follows on it without a separate approval of theirs. Slug:
 `factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
 the operator's dotfiles, weforge-commons, weforge-method and the weforge
 city. It is a gate of the factory release.
