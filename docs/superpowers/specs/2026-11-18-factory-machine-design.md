@@ -1,7 +1,8 @@
 # The factory's machine: workers that hold only what the factory needs
 
 Date: 2026-11-18. Status: approved by the operator on 2026-11-18 (about
-19:17 UTC), after three outside reviews, as it stood at commit `9fc47ad`;
+19:17 UTC), after three outside reviews, as it stood at commit `9fc47ad`, and
+amended by the operator on 2026-11-18 (about 20:55 UTC), with their approval;
 the plan follows on it without a separate approval of theirs. Slug:
 `factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
 the operator's dotfiles, weforge-commons, weforge-method and the weforge
@@ -111,14 +112,24 @@ All on 2026-11-18, times in UTC, each with its reason.
 15. **weforge-infra gains Mani's and Oreb's nodes as delegates** (about
     17:18), as the operator's other private repositories have, each at a
     threshold of one. This machine's node is its only delegate today.
-16. **No second signer is built, and what this machine's node can do is
-    stated plainly** (about 17:41). A threshold of one is the ordinary
-    reality of Radicle, as Radicle's own repository, Heartwood, shows, with
-    three delegates at a threshold of one: it trusts each delegate fully.
-    WeForge chose to trust its factory to merge for itself, so the gap is
-    the price of that autonomy, and it is revisited only if that trust is
-    withdrawn. A second signer, a person or a machine, now or later, was
-    declined.
+16. **A second signature is required for weforge-infra's few high-value
+    paths** (about 20:55): the door's own code, the operator keys, the
+    secrets' recipients and the named acts' declarations. The door refuses
+    to run a main in which any of those paths changed since the last commit
+    it ran, without a signature from one of the operator's own devices.
+    Everything else, deploys included, stays autonomous, and the factory's
+    node stays a delegate at a threshold of one. The reason: the security
+    books the operator's audit read (Zero Trust Networks 2e, ch07 on code
+    reviews and ch06 on group authorisation; Practical Cloud Security 2e,
+    ch07 on privileged user access; The Developer's Playbook for LLM
+    Security, ch07 on excessive autonomy) hold that a sensitive change needs
+    a second party; a session pushed out of alignment by prompt injection
+    writes a hostile change without setting out to; and Heartwood's
+    delegates at a threshold of one are people, where this delegate is an
+    unattended agent whose compromise is the threat. It fits the operator's
+    principle of 2026-10-15 that a person starts what is alignment-critical,
+    and such changes are rare. Keeping the node's full trust and naming
+    prompt injection beside the claim was declined.
 17. **The controller's key and token are replaced, not moved** (about
     18:27). Without replacement the change would rest on no copy of the old
     key existing anywhere, and three places may hold one: the server this
@@ -138,6 +149,16 @@ All on 2026-11-18, times in UTC, each with its reason.
     one by one for the first release, and the work is the price of gaps in
     security, policy and configuration that came from the operator's
     personal setup carrying into WeForge as a product.
+20. **The door's journal records a label for the calling session** (about
+    20:55), as untrusted information and never as part of a command, so
+    that one session's request can be told from another's and from the
+    operator's.
+21. **The credentials' replacement becomes a repeatable procedure, run on a
+    set interval** (about 20:55), for the controller's key and token, the
+    door key, the two build keys and the App's key. The operator gave the
+    books it follows (Identity Security for Software Development, ch05;
+    Practical Cloud Security 2e, ch04 on secrets management) and no reason
+    beyond them.
 
 ## The claim
 
@@ -149,33 +170,45 @@ what it can read and runs what it can run, comes away with no root, no other
 machine and nothing of the operator's that the factory does not use.
 
 The claim is about a session that goes wrong in the ordinary way. It does
-not claim to withstand a session that sets out to escalate by writing a
-hostile change and having it deployed; the first statement below says why.
+not claim to withstand a hostile change that a deploy activates, whether a
+session set out to write it or was pushed out of alignment by text it read;
+the first statement below says which changes wait for a person's signature
+and what the rest can reach.
 
 Six statements stand beside the claim, in this document and in the proof
 run's record, because each is true and a reader would otherwise find it.
 
-1. **The forge is a door.** The factory writes the definitions of its own
-   machines and moves their main branches: this machine's node is a delegate
-   of weforge-infra, of this repository and of the operator's dotfiles, and
-   where a repository's threshold is one, what the node pushes is main. The
-   door runs main's programs with the controller's credentials, and a deploy
-   activates main as root. So a change to main can reach everything the
-   controller reaches, its key and every machine's secrets included, and it
-   reaches the operator's devices wherever they run what main holds: their
-   dotfiles when applied, weforge-infra's checkout when refreshed, this
-   repository when the workstations import it. This machine's node is a
-   fully trusted delegate, as each delegate of a Radicle repository at a
-   threshold of one is. Review is the loop's practice, a separate session
-   reading each change before it merges; no mechanism enforces it. What is
-   mechanical is the record: the door writes each commit it runs to a
-   journal the workers cannot alter, and keeps that commit itself in
-   storage only the controller's account writes, so the record is the code
-   that ran and not only its name. Main, to the door, is what the factory's
-   account serves it. Closing this door would take a person,
-   or a second signer, between a push and its effect. weforge-commons' ADR
-   0015 rules out the person, and the operator declined the signer
-   (decision 16): the door is the price of a factory that merges for itself.
+1. **The forge is a door, and its few high-value paths are signed.** The
+   factory writes the definitions of its own machines and moves their main
+   branches: this machine's node is a delegate of weforge-infra, of this
+   repository and of the operator's dotfiles, and where a repository's
+   threshold is one, what the node pushes is main. The door runs main's
+   programs with the controller's credentials, and a deploy activates main
+   as root. Four of weforge-infra's paths decide who holds `admin`
+   everywhere, who can decrypt and what the door itself will do: the door's
+   own code, the operator keys, the secrets' recipients and the named acts'
+   declarations. The door refuses a main in which any of them changed since
+   the last commit it ran until one of the operator's own devices has signed
+   it (decision 16), so a hostile change there waits for a person, whether a
+   session set out to write it or was pushed out of alignment by text it
+   read. Every other change runs as the factory merges it. A change to a
+   machine's definition reaches root on that machine when it is deployed,
+   and with it what that machine holds, its own `admin` keys and its
+   secrets among them; and main reaches the operator's devices wherever they
+   run what main holds: their dotfiles when applied, weforge-infra's
+   checkout when refreshed, this repository when the workstations import
+   it. This machine's node is a fully trusted delegate, as each delegate of
+   a Radicle repository at a threshold of one is. Review is the loop's
+   practice, a separate session reading each change before it merges, and
+   outside the four paths no mechanism enforces it. What is mechanical is the
+   signature on those paths and the record: the door writes each commit it
+   runs, with the label of the session that asked, to a journal the workers
+   cannot alter, and keeps that commit itself in storage only the
+   controller's account writes, so the record is the code that ran and not
+   only its name. Main, to the door, is what the factory's account serves
+   it. A person between every merge and its effect is what weforge-commons'
+   ADR 0015 rules out; the signature stands only where the operator decided
+   a person must.
 2. **Two keys open one build service each** on WeForge's build machines,
    and both services run the caller's build code. A check build runs on
    `metal-1` in the Nix daemon's sandbox, as a build user, and a build that
@@ -219,8 +252,8 @@ run's record, because each is true and a reader would otherwise find it.
 ## Goals
 
 1. The claim holds on the live machine, shown by a recorded proof run.
-2. Deploys keep working, with no person in the loop, the deploy that
-   restarts this machine included.
+2. Deploys keep working, with no person in the loop outside the signed
+   paths, the deploy that restarts this machine included.
 3. The machine runs its own restart deploy with nothing outside reaching in.
 4. Guest 40 is `weforge` wherever a current file, a running machine or a
    peer names it.
@@ -257,7 +290,8 @@ run's record, because each is true and a reader would otherwise find it.
 ## Constraints
 
 - **The loop does not wait for a person** (ADR 0015). What moves to the
-  operator is maintenance only.
+  operator is maintenance, and the signature that a change to a signed path
+  needs (decision 16), which is rare.
 - **A person starts what is alignment-critical among a tenant's state**:
   creating, destroying or restoring it, and installing, resetting or
   rescuing a host. This is weforge-infra's principle of 2026-10-15, and the
@@ -305,10 +339,12 @@ manual starts in the sudo log end that day.
 ## Approaches
 
 **What the machine must withstand.** *A session gone wrong in the ordinary
-way*: chosen, as the claim states it. *Also a session that sets out to
-escalate through a hostile change*: declined, because it needs a person or
-an outside party between merge and deploy, which ADR 0015 rules out and no
-decision asks for.
+way*: chosen, as the claim states it. *A hostile change to the paths that
+decide who holds `admin`, who decrypts and what the door does*: chosen, by a
+signature from one of the operator's devices before the door runs it
+(decision 16); such changes are rare. *A hostile change anywhere*: declined,
+because it needs a person or an outside party between every merge and its
+deploy, which ADR 0015 rules out.
 
 **Which of the controller's acts stay in the loop.** *Deploys, the commands
 that check, reconciling a secret, a read, and named routine acts*: chosen.
@@ -535,9 +571,12 @@ of this guest placed readable by the factory's account, admitted from this
 machine's own addresses only, restricted, with the door as its forced
 command. The account has no other way in and no login shell.
 
-**A request** is a verb and a target from a fixed list, and optionally the
-commit the caller expects. Nothing else is read from the caller, with one
-exception stated below.
+**A request** is a verb and a target from a fixed list, optionally the
+commit the caller expects, and the caller's label. Nothing else is read from
+the caller, with one exception stated below. The label names the calling
+session (decision 20): held to a strict pattern, it is written to the
+journal beside the request as information the caller chose and the door
+does not trust, and it is never part of a command.
 
 | Verb | Target | What runs |
 |---|---|---|
@@ -548,6 +587,7 @@ exception stated below.
 | `backup prove` | A declared tenant | As today |
 | `verify`, `compute prove`, `version` | None. Where the command takes a checkout or a vantage host today, the door supplies its own clone and a declared host | As today |
 | `read` | A declared machine, and a unit's name or none | The unit's status and its journal, bounded in lines and time; with no unit, the machine's failed units and its health check's last result |
+| `controller next-key` | None | Makes the controller's next key in its own account and prints its public half, for the credentials' rotation |
 | A named act | Its name | The one command its declaration fixes |
 
 Anything else is refused with the list. Creating a guest, destroying,
@@ -604,8 +644,20 @@ weforge-infra's canonical main as this machine's node holds it, and runs
 only that commit's programs. A caller that names a commit is refused unless
 it is that commit, so a deploy cannot activate a main other than the one the
 caller checked. The door holds one lock for its whole run. It writes each
-request, the commit and the outcome to the journal, and streams the
-command's own output and exit status to the caller.
+request, the caller's label, the commit and the outcome to the journal, and
+streams the command's own output and exit status to the caller.
+
+**The signed paths.** weforge-infra declares the four high-value paths of
+decision 16, the door's own code, the operator keys, the secrets' recipients
+and the named acts' declarations, in a file that is itself among them.
+Before it runs a commit, the door compares those paths between that commit
+and the last commit it ran. Where any differs, it runs the commit only if
+the commit carries a signature made with the key of one of the operator's
+own devices, verified against the devices that the operator keys named at
+the last commit it ran, so that no change can name its own signer. The
+first commit the door runs is signed the same way. Otherwise it refuses,
+naming the paths that changed and saying that a device's signature is a
+person's act. A signed commit is recorded as such in the journal.
 
 The node's storage belongs to the factory's account, so the door takes main
 from it as it would from any source it does not trust. It fetches over SSH
@@ -626,8 +678,8 @@ deploy holds: they run from the last commit fetched, so a long or hung
 deploy never blinds diagnosis.
 
 **What callers see.** `bin/deploy` and `bin/ops` remain the commands a task
-names. Run on this guest by the factory's account, each asks the door when
-the door is there, and runs as it does today until then, so the change that
+names. Run on this guest by the factory's account, each asks the door, with
+the calling session's name as its label, when the door is there, and runs as it does today until then, so the change that
 brings the door can merge before its deploy. Run on a workstation with an
 operator key, each works as today. A verb that is not on the list answers
 that it is a person's.
@@ -668,6 +720,20 @@ order of value: first what opens a service from outside WeForge's machines,
 such as an enrollment secret, a storage account's key or an API key; then
 keys that log into a machine; last the passphrases that only guard data
 behind those. The operator decides from that list.
+
+**The credentials' rotation.** The replacement above is the first run of a
+procedure that weforge-infra's operations guide states and the city repeats
+on a set interval (decision 21), for the controller's key and token, the
+door key, the two build keys and the App's key. The door makes the
+controller's next key in its own account (`controller next-key`), and the
+key then joins and leaves the operator keys and the recipients as above; the
+door key and the build keys are issued anew by their declaration and the
+door's reconcile, and the machines that admit them are deployed; the token
+and the App's key are made by the operator, the token at the secrets manager
+and the App's key at GitHub, and placed as at their first making. A step
+that changes a signed path waits for a device's signature. The interval is
+declared beside the procedure, and the city opens the procedure's task when
+it falls due.
 
 A restore of an archive made before the replacement would put the old files
 back in the factory's home. They would be dead, since the old key and token
@@ -921,9 +987,11 @@ planning store's cost is built before this one.
    on `metal-1` and `compute-1`, and the runners switched on this guest.
 3. **The door.** weforge-infra. The controller's account; the door with its
    verbs, the read and the named acts; the check on named acts; `bin/deploy`
-   and `bin/ops` asking the door on this guest; the restart deploy with its
-   unit, its VM test and its measured window; and the controller's
-   credentials replaced, in the steps the door's section gives. Its deploys
+   and `bin/ops` asking the door on this guest; the signed paths and the
+   journal's label; the restart deploy with its unit, its VM test and its
+   measured window; and the controller's credentials replaced, in the steps
+   the door's section gives, as the first run of the credentials' rotation,
+   whose procedure, interval and task the city's order states. Its deploys
    are the last by today's route, and at their end the factory's home holds
    no credential of the controller's.
 4. **What leaves the workers' account.** pentaxis93-nix-config, then
@@ -972,6 +1040,12 @@ success:
   no root; another client's files are unreachable.
 - The door key gives no shell; a verb off the list, a person's verb and a
   commit that is not main are each refused.
+- A main that changed a signed path is refused without a device's
+  signature and runs once one of the operator's devices has signed it; the
+  journal names each request's label.
+- The credentials' rotation is in weforge-infra's operations guide with its
+  interval, the city opens its task when it falls due, and its first run is
+  part 3's replacement.
 - The controller's key and token are unreadable, and the App's key once it
   exists. The key that sat in the factory's home logs in nowhere, tried from
   a copy kept for the trial and then destroyed, and the old token is
@@ -1002,6 +1076,9 @@ The record carries the statements beside the claim, word for word.
 - The door busy: the request waits a bounded time, then is refused.
 - Canonical main unreadable, or not the commit named: refused, and nothing
   runs.
+- A signed path changed without a device's signature: refused, naming the
+  paths; the task waits while the Mayor carries the signature to the
+  operator.
 - A deploy that fails rolls back as today. A restart deploy that fails rolls
   back at the window's end.
 - The door itself broken: recovery is a person's, from a workstation with
@@ -1010,10 +1087,15 @@ The record carries the statements beside the claim, word for word.
 
 ## Tests
 
-- Unit tests on plain data for the door's reading of a request.
+- Unit tests on plain data for the door's reading of a request, its label,
+  and its decision on the signed paths: a change to each path needs a
+  signature, the signers are read at the last commit run, and an unsigned
+  commit, or one signed by a key that is not a device's, is refused.
 - A VM test of the guest with the door and a fixture key: listed verbs
   accepted, everything else refused; the commit each run used kept in the
-  controller's storage.
+  controller's storage; a signed path changed without a signature refused,
+  then run once signed; the caller's label in the journal and in no
+  command.
 - The deploy guard's tests gain the case of a target that no longer
   declares the guest it runs in.
 - A check that every named act's declaration is one of the three forms.
@@ -1052,9 +1134,11 @@ To prove before the build relies on it:
 - Which other routine acts sessions make as `admin` today, from the
   operations guide and a month of deploying tasks.
 
+The plan's: the signature's form, and the rotation's interval.
+
 The builder's own: the names of the controller's account, the check
-account, the door's program and its unit; the read's bounds; the settle
-period's length; how the
+account, the door's program and its unit; the read's bounds; the label's
+pattern; the settle period's length; how the
 door waits on its lock; whether the health checks are renamed in place or
 made anew; and the wording of every refusal.
 
@@ -1079,6 +1163,10 @@ Their own acts, gathered:
 - With the tag, add the temporary grant from this guest to the two
   workstations' SSH, with its policy test; remove it at part 6.
 - Remove this machine's key from their devices' authorized keys at part 6.
+- Sign, from one of their devices, the first commit the door runs and each
+  main of weforge-infra that changes a signed path, before the door runs it.
+- On each run of the credentials' rotation, make the new token and, where
+  the App exists, its new key, and place them as at their first making.
 
 ## Findings this change files
 
@@ -1125,8 +1213,9 @@ Taken into the design:
 
 Two findings were the operator's to answer. What the operator's tailnet
 identity reaches is answered by decision 13: the guest is tagged. Who may
-move main is answered by decision 16: it is stated beside the claim, and no
-second signer is built.
+move main is answered by decision 16: a device's signature for the paths that
+decide who holds `admin`, who decrypts and what the door does, and the rest
+stated beside the claim.
 
 A second outside review, which the operator obtained on 2026-11-18 and the
 liaison checked point by point, read the design after the first was taken
