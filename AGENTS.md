@@ -42,7 +42,8 @@ for local writable storage, `pentaxis93.radicle.listen` and
 `pentaxis93.radicle.externalAddresses` for node addresses, and
 `pentaxis93.builder.{enable,hostName,sshUser,publicHostKey,keyFile}` for build
 delegation and SSH access. These options have no defaults; their meanings
-are documented in the README. `hosts/babbie` sets
+are documented in the README, as is `pentaxis93.localPaths`, which the
+consumer may set to hold directories on the local filesystem. `hosts/babbie` sets
 `pentaxis93.workspace.{scratch,worktrees}`. weforge-infra owns secrets,
 deployment listen addresses and the guest's shell: grant, volumes, backup,
 health checks and secret provisioning.

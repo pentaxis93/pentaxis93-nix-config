@@ -26,6 +26,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and 
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
+| `modules/local-paths.nix`, `modules/local-paths.sh` | Directories held on the local filesystem and bound over their own paths |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
@@ -34,8 +35,8 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and 
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
-`common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux` and
-`podman`, so hosts receive those together.
+`common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
+`podman` and `local-paths`, so hosts receive those together.
 
 `beads` holds WeForge's planning store, whose scopes belong to the weforge
 city during weforge-commons' `gascity-pilot` change: one database per scope on
@@ -204,6 +205,26 @@ The consumer supplies the following options, which have no defaults:
 | `pentaxis93.builder.sshUser` | SSH user for the remote builder |
 | `pentaxis93.builder.publicHostKey` | Base64 encoding of the builder's complete SSH public host key line |
 | `pentaxis93.builder.keyFile` | Root-readable SSH private key path outside the Nix store |
+
+The consumer may also set `pentaxis93.localPaths`, absolute directories held
+on `pentaxis93.local` instead of the filesystem they appear in; it defaults
+to none. `pentaxis93-local-paths.service` copies each, whole, to
+`<local>/paths/<path>` at the first boot that declares it. Only then does it
+move the original aside to `<path>.held-locally`, on the path's own
+filesystem, and leave at the path an empty directory that only root may
+enter. Every boot then binds the copy over the path, before the operator's
+user manager starts, which requires each mount.
+
+The held original is the record of the move. A moved path whose local copy
+is missing fails rather than being copied anew from the original, and a
+configuration without the mount finds the path unusable, so nothing runs on
+a stale copy. A failed copy, or a failed mount of a moved path, keeps the
+user manager down. A path is never copied while its owner, if not root, runs
+any process. A path that does not exist is left alone and its mount
+skipped, so it stays where it appears until a boot finds it; a symbolic link
+is refused. The held original keeps the path's contents as they were at the
+move; empty it once the move is proved, but keep the directory, since a
+moved path without it fails rather than being taken for a fresh one.
 
 `hosts/babbie` sets `pentaxis93.workspace.scratch` and
 `pentaxis93.workspace.worktrees`, the locations for temporary work and Git

@@ -14,6 +14,16 @@ pkgs.testers.runNixOSTest {
       isNormalUser = true;
       uid = 1001;
     };
+    # One declared directory that holds a record before the first boot, as
+    # Babbie's stores did, and one that does not exist.
+    pentaxis93.localPaths = [
+      "/var/home/pentaxis93/kept"
+      "/var/home/pentaxis93/fresh"
+    ];
+    systemd.tmpfiles.rules = [
+      "d /var/home/pentaxis93/kept 0700 pentaxis93 users -"
+      "f /var/home/pentaxis93/kept/record 0600 pentaxis93 users - fixture-record"
+    ];
   };
   testScript = ''
     import shlex
@@ -297,6 +307,60 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
     babbie.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -q '^/var/lib/pentaxis93-local/containers/pentaxis93'")
     babbie.succeed("su - pentaxis93 -c 'docker --version'")
+
+    # A declared directory lives on the local volume, bound over its own path
+    # before the user manager starts, which requires the mount.
+    local = "/var/lib/pentaxis93-local/paths"
+    kept = "var-home-pentaxis93-kept.mount"
+    babbie.wait_for_unit("pentaxis93-local-paths.service")
+    babbie.wait_for_unit(kept)
+    babbie.succeed(f"findmnt -no SOURCE --mountpoint /var/home/pentaxis93/kept | grep -qF '[{local}/var/home/pentaxis93/kept]'")
+    babbie.succeed(f"systemctl show -P Requires user@1000.service | tr ' ' '\\n' | grep -qx {kept}")
+    babbie.succeed(f"systemctl show -P Before {kept} | tr ' ' '\\n' | grep -qx user@1000.service")
+    babbie.succeed(f"test \"$(stat -c %U:%G:%a {local}/var/home/pentaxis93/kept)\" = pentaxis93:users:700")
+    # The original is held aside, whole, and the path beneath the mount is an
+    # empty directory only root may enter.
+    babbie.succeed("grep -qx fixture-record /var/home/pentaxis93/kept.held-locally/record")
+    babbie.succeed("mkdir -p /mnt/beneath && mount --bind /var /mnt/beneath")
+    babbie.succeed("test \"$(stat -c %U:%G:%a /mnt/beneath/home/pentaxis93/kept)\" = root:root:0")
+    babbie.succeed("test -z \"$(ls -A /mnt/beneath/home/pentaxis93/kept)\"")
+    babbie.succeed("umount /mnt/beneath")
+    # A declared directory that does not exist is left alone, its mount
+    # skipped, and the user manager runs regardless.
+    babbie.succeed("test ! -e /var/home/pentaxis93/fresh && test ! -e /var/home/pentaxis93/fresh.held-locally")
+    babbie.succeed(f"test ! -e {local}/var/home/pentaxis93/fresh")
+    babbie.succeed("systemctl show -P ConditionResult var-home-pentaxis93-fresh.mount | grep -qx no")
+    babbie.succeed("systemctl is-active --quiet user@1000.service")
+    # The record was copied whole, and what the user writes lands on the volume.
+    babbie.succeed("su - pentaxis93 -c 'grep -qx fixture-record ~/kept/record'")
+    babbie.succeed("su - pentaxis93 -c 'echo after > ~/kept/after'")
+    babbie.succeed(f"grep -qx after {local}/var/home/pentaxis93/kept/after")
+    babbie.succeed("test ! -e /var/home/pentaxis93/kept.held-locally/after")
+    # A second run neither copies again nor changes what is held.
+    babbie.succeed("systemctl restart pentaxis93-local-paths.service")
+    babbie.succeed("su - pentaxis93 -c 'grep -qx after ~/kept/after'")
+    babbie.succeed("test \"$(journalctl -b -u pentaxis93-local-paths.service | grep -c 'kept: copied')\" = 1")
+    # The copier refuses a link and a path whose owner runs processes, copies
+    # again over a half-made copy, holds the original aside, and fails for a
+    # moved path whose copy is gone.
+    move = "$(systemctl show -P ExecStart pentaxis93-local-paths.service | grep -o '/nix/store/[^ ]*/bin/pentaxis93-local-paths' | head -1)"
+    babbie.succeed("mkdir -p /tmp/src/a && echo one > /tmp/src/a/f && ln -s /tmp/src/a /tmp/src/link")
+    babbie.fail(f"{move} /tmp/held /tmp/src/link")
+    babbie.succeed("test ! -e /tmp/held/tmp/src/link && test ! -e /tmp/src/link.held-locally")
+    babbie.succeed("install -d -o pentaxis93 /tmp/src/busy")
+    babbie.fail(f"{move} /tmp/held /tmp/src/busy")
+    babbie.succeed("test -d /tmp/src/busy && test ! -e /tmp/src/busy.held-locally && test ! -e /tmp/held/tmp/src/busy")
+    babbie.succeed("mkdir -p /tmp/held/tmp/src/a && echo stale > /tmp/held/tmp/src/a/g")
+    babbie.succeed(f"{move} /tmp/held /tmp/src/a")
+    babbie.succeed("grep -qx one /tmp/held/tmp/src/a/f && test ! -e /tmp/held/tmp/src/a/g")
+    babbie.succeed("grep -qx one /tmp/src/a.held-locally/f && test \"$(stat -c %a /tmp/src/a)\" = 0")
+    babbie.succeed("mv /tmp/held/tmp/src/a /tmp/held/tmp/src/a.kept")
+    babbie.fail(f"{move} /tmp/held /tmp/src/a")
+    babbie.succeed("test ! -e /tmp/held/tmp/src/a && mv /tmp/held/tmp/src/a.kept /tmp/held/tmp/src/a")
+    # Without its held original, a moved path is never copied over its copy.
+    babbie.succeed("rm -rf /tmp/src/a.held-locally")
+    babbie.fail(f"{move} /tmp/held /tmp/src/a")
+    babbie.succeed("grep -qx one /tmp/held/tmp/src/a/f")
 
     # The Nix daemon evaluates in the guest and builds on the remote builder.
     babbie.succeed("test \"$(nix config show max-jobs)\" = 0")

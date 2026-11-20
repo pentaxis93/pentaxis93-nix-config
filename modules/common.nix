@@ -13,6 +13,7 @@ inputs:
     ./radicle.nix
     ./tmux.nix
     ./podman.nix
+    ./local-paths.nix
   ];
 
   options.pentaxis93.local = lib.mkOption {
