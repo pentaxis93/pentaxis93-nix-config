@@ -234,7 +234,11 @@ pkgs.testers.runNixOSTest {
     # A deploy must not take the city's sessions down with the unit.
     babbie.succeed(as_user("systemctl --user cat gascity") + " | grep -qx X-RestartIfChanged=false")
     babbie.succeed(as_user("systemctl --user show gascity -p KillMode") + " | grep -qx KillMode=process")
-    babbie.succeed(as_user("systemctl --user show gascity -p Restart") + " | grep -qx Restart=on-failure")
+    # The supervisor signals systemd after each reconcile; one that stops
+    # signalling is stopped by the signal it answers by its preserve path
+    # (SIGTERM, 15) and started again, as is one that exits cleanly by mistake.
+    for prop, value in [("Type", "notify"), ("NotifyAccess", "main"), ("WatchdogUSec", "10min"), ("WatchdogSignal", "15"), ("Restart", "always")]:
+        babbie.succeed(as_user(f"systemctl --user show gascity -p {prop}") + f" | grep -qx {prop}={value}")
     # One agent's OOM kill leaves the supervisor up, and a duplicate supervisor
     # that loses the API port (gc's exit code 3) is not restarted in a loop.
     babbie.succeed(as_user("systemctl --user show gascity -p OOMPolicy") + " | grep -qx OOMPolicy=continue")

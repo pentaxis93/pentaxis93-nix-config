@@ -84,7 +84,24 @@ in
         KillMode = "process";
         # The kernel killing one agent for memory leaves the supervisor up.
         OOMPolicy = "continue";
-        Restart = "on-failure";
+        # The supervisor tells systemd it is ready, and signals again after
+        # each reconcile of its cities, every 10 seconds; the signal reaches
+        # systemd through the exec chain above, so the main process may send
+        # it. gc's own unit is a simple unit with no watchdog.
+        Type = "notify";
+        NotifyAccess = "main";
+        # A supervisor that hangs is otherwise seen by nothing. Ten minutes is
+        # well above the longest the host's supervisor has taken from its start
+        # to its cities' readiness, under three minutes.
+        WatchdogSec = "10min";
+        # A missed watchdog sends the signal the supervisor answers by its
+        # preserve path, so one that can still answer stops with its sessions
+        # kept; one that cannot is killed at the stop timeout, and its sessions
+        # live because KillMode=process kills nothing else.
+        WatchdogSignal = "SIGTERM";
+        # A supervisor that exits cleanly by mistake would otherwise stay down;
+        # gc's own unit restarts on any exit too.
+        Restart = "always";
         RestartSec = "5s";
         # A duplicate supervisor that loses the API port exits 3; restarting it
         # would loop forever. gc's own unit sets the same.
