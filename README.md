@@ -230,6 +230,17 @@ is refused. The held original keeps the path's contents as they were at the
 move; empty it once the move is proved, but keep the directory, since a
 moved path without it fails rather than being taken for a fresh one.
 
+A path that nests with another is refused too, in either direction: one
+beneath a held path, one above a held path, two declared paths where one
+holds the other, or one path declared twice. A copy first removes its local
+target, so a path beneath a held one would erase part of that one's copy,
+and a path above one would erase all of it. A held path is known by its held
+original or, where that is gone, by the empty directory its move left. Paths
+are compared as spelled, so a path that resolves elsewhere, through a link or
+with `.` or `..`, is refused; declare it as it resolves. A path whose
+surroundings cannot be read is refused rather than taken to nest with
+nothing.
+
 `hosts/babbie` sets `pentaxis93.workspace.scratch` and
 `pentaxis93.workspace.worktrees`, the locations for temporary work and Git
 worktrees. These are host facts rather than inputs weforge-infra must supply.

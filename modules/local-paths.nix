@@ -12,7 +12,9 @@
 # unusable instead of serving the original's stale contents. The user
 # manager requires every mount, so no session starts after a failed copy or
 # on a moved path whose mount failed. A path that does not exist is left
-# alone, and its mount is skipped rather than failed.
+# alone, and its mount is skipped rather than failed. A path that nests with
+# a held or declared one is refused, since its copy would erase that one's,
+# and so is one spelled other than as it resolves.
 {
   config,
   lib,
@@ -28,6 +30,7 @@ let
     name = "pentaxis93-local-paths";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.findutils
       pkgs.procps
       pkgs.util-linux
     ];

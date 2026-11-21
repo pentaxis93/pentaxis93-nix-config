@@ -361,6 +361,35 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("rm -rf /tmp/src/a.held-locally")
     babbie.fail(f"{move} /tmp/held /tmp/src/a")
     babbie.succeed("grep -qx one /tmp/held/tmp/src/a/f")
+    # The copy removes its local target first, so a path nested in another
+    # path's copy, in either direction, is refused and both copies kept.
+    babbie.succeed("mkdir -p /tmp/nest/outer/inner && echo outer > /tmp/nest/outer/inner/f")
+    babbie.succeed(f"{move} /tmp/held /tmp/nest/outer")
+    babbie.succeed("install -d -m 0755 /tmp/nest/outer/inner")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/outer/inner")
+    babbie.succeed("grep -qx outer /tmp/held/tmp/nest/outer/inner/f && test ! -e /tmp/nest/outer/inner.held-locally")
+    babbie.succeed("mkdir -p /tmp/nest/upper/lower && echo lower > /tmp/nest/upper/lower/f")
+    babbie.succeed(f"{move} /tmp/held /tmp/nest/upper/lower")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/upper")
+    babbie.succeed("grep -qx lower /tmp/held/tmp/nest/upper/lower/f && test ! -e /tmp/nest/upper.held-locally")
+    # A move whose held original is gone is still known by the directory it left.
+    babbie.succeed("mkdir -p /tmp/nest/mark/lost && echo mark > /tmp/nest/mark/lost/f")
+    babbie.succeed(f"{move} /tmp/held /tmp/nest/mark/lost")
+    babbie.succeed("rm -rf /tmp/nest/mark/lost.held-locally")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/mark")
+    babbie.succeed("grep -qx mark /tmp/held/tmp/nest/mark/lost/f && test ! -e /tmp/nest/mark.held-locally")
+    # Two declared paths that nest would copy into one another at once.
+    babbie.succeed("mkdir -p /tmp/nest/both/one && echo both > /tmp/nest/both/one/f")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/both /tmp/nest/both/one")
+    babbie.succeed("test ! -e /tmp/nest/both.held-locally && test ! -e /tmp/nest/both/one.held-locally && test ! -e /tmp/held/tmp/nest/both")
+    babbie.succeed("mkdir -p /tmp/nest/twice && echo twice > /tmp/nest/twice/f")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/twice /tmp/nest/twice")
+    babbie.succeed("test ! -e /tmp/nest/twice.held-locally && test ! -e /tmp/held/tmp/nest/twice")
+    # Paths are compared as spelled, so one that resolves elsewhere is refused.
+    babbie.succeed("mkdir -p /tmp/nest/real/x && ln -s /tmp/nest/real /tmp/nest/alias")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/alias/x")
+    babbie.fail(f"{move} /tmp/held /tmp/nest/real/./x")
+    babbie.succeed("test ! -e /tmp/nest/real/x.held-locally && test ! -e /tmp/held/tmp/nest/alias && test ! -e /tmp/held/tmp/nest/real")
 
     # The Nix daemon evaluates in the guest and builds on the remote builder.
     babbie.succeed("test \"$(nix config show max-jobs)\" = 0")
