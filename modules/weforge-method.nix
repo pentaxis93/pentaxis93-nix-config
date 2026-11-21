@@ -7,13 +7,19 @@
 # system PATH. They also join the supervisor's tool directory, because a
 # step's exec check gets only gc's whitelist PATH, and the publish gate runs
 # weforge-merged-check.
+# Babbie's gc is the pack's carried build too, `gc-unwrapped`: the pack's
+# ledger records each Gas City patch that build carries, so taking it here
+# leaves one copy of each. The pack's wrapped `gc` is not Babbie's, since it
+# sets the factory's own supervisor unit.
 # A pack change reaches Babbie through this input's `rev` in flake.nix.
 inputs:
 { pkgs, ... }:
 let
-  weforge-method = inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  packages = inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system};
+  weforge-method = packages.default;
 in
 {
   environment.systemPackages = [ weforge-method ];
   pentaxis93.gascity.supervisorPackages = [ weforge-method ];
+  pentaxis93.gascity.package = packages.gc-unwrapped;
 }

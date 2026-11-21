@@ -117,15 +117,18 @@
               [[ "$dolt" == "dolt version 2.6.2"* ]] || { echo "dolt reports: $dolt"; exit 1; }
               touch "$out"
             '';
+          # The system's gc is the pack's carried build, whose patches the
+          # pack's ledger records, so the version it reports is that build's
+          # own and moves with the weforge-method input.
           gascity-pins =
             let
-              gascity = pkgs.callPackage ./modules/gascity/packages.nix { };
+              gascity = self.nixosConfigurations.babbie.config.pentaxis93.gascity.package;
             in
             pkgs.runCommand "gascity-pins" { } ''
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"
-              gc=$(${gascity.gc}/bin/gc version)
-              [[ "$gc" == "1.5.1+7497" ]] || { echo "gc reports: $gc"; exit 1; }
+              gc=$(${gascity}/bin/gc version)
+              [[ "$gc" == "${gascity.version}" ]] || { echo "gc reports: $gc, its build ${gascity.version}"; exit 1; }
               touch "$out"
             '';
           codex-settings = pkgs.callPackage ./modules/home/codex/package.nix { };

@@ -236,7 +236,7 @@ pkgs.testers.runNixOSTest {
     assert babbie.succeed(as_user("tmux display -p '#{pid}'")).strip() == tmux_pid
 
     # Gas City: the pinned binary, its tools, the supervisor and the layout.
-    babbie.succeed("su - pentaxis93 -c 'gc version' | grep -Fqx 1.5.1+7497")
+    babbie.succeed("su - pentaxis93 -c 'gc version' | grep -Fqx ${self.nixosConfigurations.babbie.config.pentaxis93.gascity.package.version}")
     babbie.succeed("su - pentaxis93 -c 'for t in gc tmux jq git flock pgrep lsof bd dolt; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
     babbie.succeed("su - pentaxis93 -c 'test \"$GC_SUPERVISOR_SYSTEMD_UNIT\" = gascity.service && test \"$GC_SUPERVISOR_SYSTEMD_SCOPE\" = user'")
     babbie.wait_until_succeeds(as_user("systemctl --user is-active gascity"), timeout=60)

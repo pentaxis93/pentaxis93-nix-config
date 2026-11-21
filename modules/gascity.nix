@@ -1,8 +1,10 @@
-# Gas City on Babbie (the gascity-pilot change): the pinned gc, the tools its
-# sessions need, and the machine-wide supervisor as an operator-managed user
-# unit. The two GC_SUPERVISOR_SYSTEMD_* variables are upstream's delegation
-# contract: gc start and gc supervisor start drive this unit, and
-# gc supervisor install refuses to write a unit of its own.
+# Gas City on Babbie (the gascity-pilot change): gc, the tools its sessions
+# need, and the machine-wide supervisor as an operator-managed user unit. gc is
+# whatever pentaxis93.gascity.package names; the weforge-method module sets it
+# to the WeForge pack's carried build. The two GC_SUPERVISOR_SYSTEMD_*
+# variables are upstream's delegation contract: gc start and gc supervisor
+# start drive this unit, and gc supervisor install refuses to write a unit of
+# its own.
 {
   config,
   lib,
@@ -10,7 +12,7 @@
   ...
 }:
 let
-  inherit (pkgs.callPackage ./gascity/packages.nix { }) gc;
+  gc = config.pentaxis93.gascity.package;
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
   # One directory holding what a step's exec checks need: gc's tools; python3
   # with PyYAML, with which the gascity pack's artifact gates and task
@@ -32,6 +34,13 @@ let
   };
 in
 {
+  # No default: a second build of gc here would carry its own copy of the
+  # pack's Gas City patches, and two copies of a carried patch drift apart.
+  options.pentaxis93.gascity.package = lib.mkOption {
+    type = lib.types.package;
+    description = "The gc build installed on the system and run by the supervisor's unit.";
+  };
+
   options.pentaxis93.gascity.supervisorPackages = lib.mkOption {
     type = lib.types.listOf lib.types.package;
     default = [ ];

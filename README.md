@@ -30,8 +30,8 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and 
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
-| `modules/gascity.nix`, `modules/gascity/` | Gas City: pinned `gc`, its runtime tools and the supervisor's user unit |
-| `modules/weforge-method.nix` | The WeForge pack's programs, installed from the `weforge-method` input |
+| `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
+| `modules/weforge-method.nix` | The WeForge pack's programs and Babbie's `gc`, installed from the `weforge-method` input |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
@@ -65,10 +65,14 @@ The
 explains the architecture and its decisions.
 
 `gascity` prepares Babbie for Gas City, which runs agent sessions for
-WeForge's city during weforge-commons' `gascity-pilot` change. Gas City is not
-in nixpkgs, so it builds `gc` 1.5.1 from the release's source with one upstream
-fix that no release carries yet, #7497, which keeps expanded workflow latches
-out of worker claims; `gc version` reports `1.5.1+7497`. It declares the
+WeForge's city during weforge-commons' `gascity-pilot` change. It installs the
+`gc` that `pentaxis93.gascity.package` names, and `weforge-method` sets that
+to the WeForge pack's carried build, `gc-unwrapped` from the `weforge-method`
+input. The pack builds Gas City with the upstream fixes no release carries yet
+and records each in its ledger, so Babbie runs that one build rather than a
+second copy of its patches, which would drift from the first; `gc version`
+reports that build's version. The pack's wrapped `gc` is not Babbie's, because
+it sets the factory's own supervisor unit. `gascity` declares the
 tools gc requires beside it: tmux, jq, git, `flock`, `pgrep` and `lsof`. gc's
 machine-wide supervisor runs as the account's user unit `gascity`, whose log
 is in `journalctl --user -u gascity`. The unit is not named
@@ -259,7 +263,7 @@ The flake exports nine checks under `checks.x86_64-linux`:
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
 | `agent-shortcuts` | The `cl` and `cx` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
-| `gascity-pins` | The pinned `gc` build reports its version |
+| `gascity-pins` | Babbie's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
 | `worktree-hooks` | Worktree creation and removal hooks |
