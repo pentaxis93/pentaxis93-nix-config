@@ -6,23 +6,23 @@
 }:
 let
   cfg = config.pentaxis93.radicle;
+  # The node dials only these: the operator's workstations over the tailnet
+  # and the city's seed, which finds public peers for the public
+  # repositories itself. No peer is found dynamically and no public seed is
+  # preferred, so the node keeps no session with a public peer.
+  seed = "z6MkusZXALaFL46hkVKbJEXNV3VHz3yd2qNBdD6t6rt8RHo2@seed.weforge.build:8776";
   rawConfig = (pkgs.formats.json { }).generate "radicle-config.json" {
     publicExplorer = "https://radicle.network/nodes/$host/$rid$path";
-    preferredSeeds = [
-      "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@iris.radicle.network:8776"
-      "z6MkrLMMsiPWUcNPHcRajuMi9mDfYckSoJyPwwnknocNYPm7@irisradizskwweumpydlj4oammoshkxxjur3ztcmo7cou5emc6s5lfid.onion:8776"
-      "z6Mkmqogy2qEM2ummccUthFEaaHvyYmYBYh3dbe9W4ebScxo@rosa.radicle.network:8776"
-      "z6Mkmqogy2qEM2ummccUthFEaaHvyYmYBYh3dbe9W4ebScxo@rosarad5bxgdlgjnzzjygnsxrwxmoaj4vn7xinlstwglxvyt64jlnhyd.onion:8776"
-    ];
+    preferredSeeds = [ seed ];
     cli.hints = true;
     node = {
       alias = "babbie";
       listen = cfg.listen;
-      peers.type = "dynamic";
+      peers.type = "static";
       connect = [
         "z6MkjhPJfa5NTXyCzafzYns8BgQVois3BDxjPm8oJhbduf5F@mani.tailee4ebe.ts.net:8776"
         "z6MkvmyaPn1RRY3T2CcRxRWQjCgkapnVbQSdyzKRpAiMZgjh@oreb.tailee4ebe.ts.net:8776"
-        "z6MkusZXALaFL46hkVKbJEXNV3VHz3yd2qNBdD6t6rt8RHo2@seed.weforge.build:8776"
+        seed
       ];
       externalAddresses = cfg.externalAddresses;
       network = "main";
