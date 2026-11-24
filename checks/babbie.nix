@@ -257,6 +257,16 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("test \"$(stat -c %a /var/home/pentaxis93/cities/weforge/.gc)\" = 700")
     # gc drains every session on SIGTERM unless told to preserve them.
     babbie.succeed(as_user("systemctl --user show gascity -p Environment") + " | grep -q 'GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1'")
+    # The supervisor is set to read the lane's file when it exists, and starts
+    # without it, as it has here, with the lane off; gc reports no usage, from
+    # the unit or from a login.
+    babbie.succeed(as_user("systemctl --user show gascity -p EnvironmentFiles") + " | grep -qx 'EnvironmentFiles=/var/home/pentaxis93/.config/gascity/lane.env (ignore_errors=yes)'")
+    # The unit carries the opt-outs itself, apart from the login environment
+    # its shell would also give the supervisor.
+    for var in ["DO_NOT_TRACK=1", "GC_DISABLE_USAGE_METRICS=1"]:
+        babbie.succeed(as_user("systemctl --user show gascity -p Environment") + f" | tr ' ' '\\n' | grep -qx {var}")
+    babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); ! tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_BEADS_PROXIED_NATIVE='")
+    babbie.succeed("su - pentaxis93 -c 'test \"$DO_NOT_TRACK\" = 1 && test \"$GC_DISABLE_USAGE_METRICS\" = 1'")
     # The supervisor and its sessions take their store from gc, not from the
     # login environment's settings for the planning store.
     babbie.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); test \"$pid\" -gt 0 && tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_SUPERVISOR_LOG_TEE=0$' && ! tr '\\0' '\\n' < /proc/$pid/environ | grep -Eq '^BEADS_(DIR|DOLT_SERVER_MODE|DOLT_SERVER_PORT)='")

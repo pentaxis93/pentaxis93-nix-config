@@ -13,6 +13,14 @@
 }:
 let
   gc = config.pentaxis93.gascity.package;
+  # gc reports usage to an address compiled into it unless told not to, and
+  # the operator decided on 2026-11-22 that this machine reports none. Every
+  # gc a login starts gets both opt-outs from the machine's environment, and
+  # the supervisor gets them from its unit, so neither depends on the other.
+  usageMetricsOff = {
+    DO_NOT_TRACK = "1";
+    GC_DISABLE_USAGE_METRICS = "1";
+  };
   inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
   # One directory holding what a step's exec checks need: gc's tools; python3
   # with PyYAML, with which the gascity pack's artifact gates and task
@@ -62,7 +70,8 @@ in
     environment.variables = {
       GC_SUPERVISOR_SYSTEMD_UNIT = "gascity.service";
       GC_SUPERVISOR_SYSTEMD_SCOPE = "user";
-    };
+    }
+    // usageMetricsOff;
 
     # Not gascity-supervisor: gc treats a unit of that name, or of its
     # gascity-supervisor-* prefix, as its own, and gc supervisor uninstall
@@ -117,7 +126,14 @@ in
         RestartPreventExitStatus = "3";
         StandardOutput = "journal";
         StandardError = "journal";
-        Environment = [
+        # The lane's file. With the proxied-native lane on it holds
+        # GC_BEADS_PROXIED_NATIVE=1; with the lane off it is absent or empty,
+        # and the leading "-" lets the unit start without it. Nix does not
+        # write it, so a deploy leaves the lane as it found it: the lane
+        # changes only by editing the file and restarting the supervisor, one
+        # line and a restart with no rebuild.
+        EnvironmentFile = "-%h/.config/gascity/lane.env";
+        Environment = lib.mapAttrsToList (name: value: "${name}=${value}") usageMetricsOff ++ [
           # The journal already keeps the supervisor's output.
           "GC_SUPERVISOR_LOG_TEE=0"
           # On SIGTERM gc drains every session unless told to preserve them;

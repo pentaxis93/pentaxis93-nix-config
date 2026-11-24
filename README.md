@@ -97,6 +97,19 @@ the unit is set up to keep them through its own lifecycle:
 The supervisor starts through a login zsh, like the tmux seat, so that its
 sessions find `~/.local/bin` and the harnesses. No planning store's `BEADS_*`
 variable reaches it or its sessions: gc names each session's store itself.
+
+gc reports usage to an address compiled into it unless told not to, and the
+operator decided on 2026-11-22 that this machine reports none, so
+`DO_NOT_TRACK=1` and `GC_DISABLE_USAGE_METRICS=1` are in the unit's
+environment and the machine's.
+
+The unit also reads `~/.config/gascity/lane.env` when it exists. That file
+turns on Gas City's proxied-native lane, in which gc answers its reads of a
+store natively instead of starting a `bd` process for each, by holding
+`GC_BEADS_PROXIED_NATIVE=1`; it is absent or empty while the lane is off. Nix
+does not write it, so a deploy leaves the lane as it is: the lane changes by
+editing the file and restarting the unit, with no rebuild.
+
 Babbie's host module lays out the pilot's directories: cities under
 `~/cities`, checkouts flat under `~/src`, and the weforge city's
 `.gc/worktrees`, gc's fixed worktree path, as a link to
