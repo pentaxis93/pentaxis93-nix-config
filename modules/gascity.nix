@@ -128,7 +128,8 @@ in
         StandardError = "journal";
         # The lane's file. With the proxied-native lane on it holds
         # GC_BEADS_PROXIED_NATIVE=1; with the lane off it is absent or empty,
-        # and the leading "-" lets the unit start without it. Nix does not
+        # and the leading "-" lets the unit start without it. Only the pack's
+        # main-line gc reads the variable; the release build, 1.5.1, ignores it. Nix does not
         # write it, so a deploy leaves the lane as it found it: the lane
         # changes only by editing the file and restarting the supervisor, one
         # line and a restart with no rebuild.

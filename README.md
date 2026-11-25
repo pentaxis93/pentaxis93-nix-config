@@ -106,9 +106,12 @@ environment and the machine's.
 The unit also reads `~/.config/gascity/lane.env` when it exists. That file
 turns on Gas City's proxied-native lane, in which gc answers its reads of a
 store natively instead of starting a `bd` process for each, by holding
-`GC_BEADS_PROXIED_NATIVE=1`; it is absent or empty while the lane is off. Nix
-does not write it, so a deploy leaves the lane as it is: the lane changes by
-editing the file and restarting the unit, with no rebuild.
+`GC_BEADS_PROXIED_NATIVE=1`; it is absent or empty while the lane is off. Only
+the WeForge pack's main-line build of gc carries the lane; the release build,
+1.5.1, does not read the variable, so the file changes nothing while Babbie
+runs it. Nix does not write the file, so a deploy leaves the lane as it is: on
+the main-line build the lane changes by editing the file and restarting the
+unit, with no rebuild.
 
 Babbie's host module lays out the pilot's directories: cities under
 `~/cities`, checkouts flat under `~/src`, and the weforge city's
