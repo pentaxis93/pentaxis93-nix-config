@@ -9,7 +9,7 @@
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
     weforge-method = {
-      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=2a2135a07855ddf69a8cf49cd195ad627d113a31";
+      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=6468c01ad6f40c94e344f02d23f2b12aacdd8971";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
