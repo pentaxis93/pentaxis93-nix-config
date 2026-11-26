@@ -32,10 +32,12 @@ holds there is what the product ships.
 
 This change makes Babbie WeForge's own machine, renamed `weforge`, with one
 working account, the factory's, which holds only what the factory needs: no
-root, no key that logs into another machine, and nothing of the operator's
-that the factory does not use. The powers the sessions lose go to accounts
-no session works in, and the few acts the factory's loop still needs from
-them are asked through a narrow door.
+root, no key that logs into another of WeForge's machines, and nothing of the
+operator's that the factory does not use. The powers the sessions lose go to
+accounts no session works in, and the few acts the factory's loop still needs
+from them are asked through a narrow door. The machine's own key logs into
+the operator's own computers, where its sessions do the work those computers
+need (decision 4).
 
 ## What the operator decided
 
@@ -47,26 +49,26 @@ All on 2026-11-18, times in UTC, each with its reason.
    of that whole machine. It is fine on the operator's own machine and not
    in a tool for others.
 2. **The workers hold only what the factory needs: no root, and no keys that
-   log into other machines** (about 06:25), on the condition that the cost
-   is affordable. Closing sudo alone would leave a session gone wrong with
-   the person's keys and files.
+   log into WeForge's other machines** (about 06:25), on the condition that
+   the cost is affordable. Closing sudo alone would leave a session gone
+   wrong with the person's keys and files.
 3. **Babbie becomes the factory's machine, with one account, the
    factory's** (about 06:32). It is not split into an operator's account and
    a factory's, and the box takes the same shape. Nearly all the operator's
    work on it is WeForge, and their future projects will be cities of their
    own. The operator works from their devices and reaches the factory
    through its seat; host maintenance runs through `admin`.
-4. **The machine's key comes off the operator's devices once this change's
-   restart deploy is proven** (about 16:29, replacing a decision of about
-   06:44 that kept it as their personal setup). The brainstorm showed that
-   while a device admits the key, a session reaches that device and, through
-   the operator key it holds, root on every WeForge machine. The operator's
-   reason: keeping it was not sustainable, and it is time to practise
-   responsible security. What holds for the product from the earlier
-   decision stands: a factory never holds a key into its owner's other
-   machines and never depends on reaching into them, and this machine gains
-   its own way to run a deploy that restarts it. Files move by Tailscale's
-   file sharing.
+4. **The machine's key stays in the authorized keys of the operator's
+   devices, as their own setup** (about 06:44). Sessions on this machine log
+   into those devices with it and do there the work they need, so that the
+   operator's hands are kept for what only they can do: a physical act at a
+   device, a password only they receive, a decision. The operator's reason:
+   their devices hold little, since almost everything of theirs is in the
+   cloud, and they do not see the key as a big issue. What must hold for the
+   product: it inherits no such key. A factory never holds a key into its
+   owner's other machines and never depends on reaching into them, and this
+   machine gains its own way to run a deploy that restarts it, with nothing
+   outside reaching in. Files move by Tailscale's file sharing.
 5. **The machine is named `weforge`** (about 14:55). A guest that serves a
    named thing carries that thing's name, as `gazette` and `pages` do, and
    the city it carries is already named weforge. "Factory" is taken by the
@@ -139,11 +141,11 @@ All on 2026-11-18, times in UTC, each with its reason.
     weighed, and the most valuable re-issued. The cost, half a day to a day
     more, is accepted. Moving the key and stating that old copies may exist
     was declined.
-18. **With the tag at the rename, the tailnet's policy carries one
-    temporary, tested grant from this guest to the two workstations' SSH,
-    removed at part 6 with the key** (about 18:55). It is narrower than
-    leaving the guest untagged until part 6, when it would reach everything
-    the operator's own devices reach. Tagging at part 6 was declined.
+18. **With the tag at the rename, the tailnet's policy carries one tested
+    grant from this guest to the two workstations' SSH** (about 18:55),
+    which the machine's key uses (decision 4). It is narrower than leaving
+    the guest untagged, when it would reach everything the operator's own
+    devices reach.
 19. **The estimate, now six to seven days with the replacement and the
     reviews' changes, is accepted** (about 18:55). Each change was weighed
     one by one for the first release, and the work is the price of gaps in
@@ -232,14 +234,11 @@ run's record, because each is true and a reader would otherwise find it.
    bounded journal of a declared unit. A journal may hold whatever its
    service logs. WeForge's rule is that no service logs a secret, and the
    door cannot keep a service on another machine from breaking that rule.
-4. **The machine's own key logs into the operator's devices**, until the
-   operator removes it from them. While a device admits it and is on, a
-   session can reach that device and, through the operator key it holds,
-   root on every WeForge machine, this one included. On this machine the
-   claim therefore holds apart from this key. The product has no such key.
-   When the key is removed, the proof run records its refusal and this
-   statement is struck. The first statement's reach onto those devices does
-   not go with it.
+4. **The machine's own key logs into the operator's devices**, where its
+   sessions do the work those devices need (decision 4). While a device is
+   on, a session can reach it and, through the operator key it holds, root
+   on every WeForge machine, this one included. On this machine the claim
+   therefore holds apart from this key. The product has no such key.
 5. **The agents' login reaches what its account reaches.** The factory's
    sessions run on the operator's Claude login. The machine hides that
    account's connectors from every session, but the login's credential sits
@@ -264,7 +263,7 @@ run's record, because each is true and a reader would otherwise find it.
    peer names it.
 5. Factory-identity's statement that the GitHub App's key is unreadable by
    the workers' account becomes true on this machine.
-6. The factory depends on the operator's devices for nothing.
+6. No step of the factory's loop depends on the operator's devices.
 
 ## Non-goals
 
@@ -286,9 +285,10 @@ run's record, because each is true and a reader would otherwise find it.
   that becomes part of a command.
 - A key, token or decrypted secret in a journal, in the door's answer or in
   any record.
-- A step of the factory's loop that logs into the operator's devices, once
-  the change is complete. Until part 3 lands, deploys that restart this
-  machine go through a workstation as they do today.
+- A step of the factory's loop that rests on the operator's devices, once
+  the change is complete: every deploy of a WeForge machine, this one's
+  restart included, then runs from this machine. Until part 3 lands, deploys
+  that restart this machine go through a workstation as they do today.
 - A tailnet client the workers' account controls.
 - An edit to a historical record to change the machine's name.
 
@@ -466,16 +466,12 @@ console, and it then reaches only what the policy grants the tag.
 
 weforge-infra's rule for tagged guests is that the policy grants no
 connection a guest starts, and its policy tests deny a guest the operator's
-devices' SSH. Parts 2 and 3 are deployed through a workstation that this
-machine reaches by SSH, so a tag at the rename, under that rule, would
-leave nobody but a person able to deploy them. So with the tag the
-operator's policy carries one temporary grant, with its own policy test:
-from this guest to the two workstations' SSH. The operator removes it at
-part 6, with the key. The proof at part 6 is made in that order: the key is
-tried while the grant still stands, so that the refusal recorded is the
-key's and not the network's; then the grant is removed and the network's
-refusal is recorded too. The operator chose this over tagging at part 6
-(decision 18).
+devices' SSH. This machine's sessions log into those devices with its key
+(decision 4), and parts 2 and 3 are deployed through a workstation that this
+machine reaches by SSH, so a tag at the rename, under that rule, would cut
+both. So with the tag the operator's policy carries one grant, with its own
+policy test: from this guest to the two workstations' SSH. The operator
+chose this over leaving the guest untagged (decision 18).
 
 Two more things must hold after the tag, and the plan proves both before
 the window.
@@ -493,8 +489,7 @@ a module that only the workstations import. The secrets manager's CLI, which
 only the controller uses, moves to weforge-infra. The stored GitHub login
 and the fine-grained GitHub token that weforge-infra places for the account
 both leave by factory-identity's delivery, and this change checks that they
-are gone. The aliases for the operator's devices leave this machine's SSH
-configuration when the key comes off those devices.
+are gone.
 
 **The operator's personal projects** are the repositories on this machine
 that are not WeForge's or the city's. Each is shown to be held on the
@@ -518,8 +513,9 @@ adds what only it can see: no key in the account's home is admitted as
 `admin`.
 
 **Staying:** the machine's own key, which the planning hubs' sync uses
-through this machine's own address; the key to the operator's own record;
-what only the liaison needs; the agents' logins.
+through this machine's own address and which logs into the operator's
+devices (decision 4), with this machine's SSH aliases for them; the key to
+the operator's own record; what only the liaison needs; the agents' logins.
 
 ### The two build keys
 
@@ -837,14 +833,15 @@ naming the command and its target as the task wrote them, and the task
 waits. ADR 0015 already names an act only a hand outside the city can do as
 a reason to escalate.
 
-One practice has the factory reach into the operator's devices as routine.
+One practice makes the factory's loop rest on the operator's devices.
 weforge-infra's bootstrap guide has the controller, after every merge to its
 main, push the reviewed commit to each workstation's checkout and build the
 recovery outputs there, so that either workstation can start a rebuild when
-the host is lost. The design turns it around. Each workstation refreshes
-itself: a timer there fetches weforge-infra's main through the workstation's
-own node, fast-forwards the reviewed checkout and builds the recovery
-outputs, beside the hourly mirror the workstations already run. A
+the host is lost; every merge's delivery then reaches into both devices and
+waits on one that is off. The design turns it around. Each workstation
+refreshes itself: a timer there fetches weforge-infra's main through the
+workstation's own node, fast-forwards the reviewed checkout and builds the
+recovery outputs, beside the hourly mirror the workstations already run. A
 workstation that is off catches up when it is next on. The timer is declared
 in the operator's dotfiles. It does not change what the workstations trust:
 their mirror already builds and runs weforge-infra's programs from that
@@ -856,8 +853,8 @@ named act. The plan proves first that a pool run can reach the seed's public
 address. If it cannot, the step is named beside the claim as a dependence
 and a follow-up is filed.
 
-With both moved, the factory uses the machine's key on the operator's
-devices for nothing, and the operator removes it from them (part 6).
+With both moved, no step of the factory's loop rests on the operator's
+devices.
 
 ### The minter
 
@@ -971,9 +968,10 @@ how long it expects and how the city is seen back.
 5. At once after: the hubs' addresses on this machine, the node's address,
    and the tailnet name read back.
 6. The operator's devices: the dotfiles' change, merged by the city and
-   applied by the operator, and the hubs' addresses there. Until they apply
-   it their old aliases do not resolve, and the tailnet name is what they
-   type.
+   applied on each device by a session over SSH, with the operator giving
+   there what only they hold if an apply asks for it, and the hubs'
+   addresses there. Until it is applied on a device, the old aliases do not
+   resolve there, and the tailnet name is what the operator types.
 7. The small changes to current guidance elsewhere; the old module output
    and the earlier name removed; and the obsolete health checks removed.
 
@@ -1016,17 +1014,7 @@ planning store's cost is built before this one.
 5. **The workstations refresh themselves.** The operator's dotfiles and
    weforge-infra's bootstrap guide. With it, this machine's node makes
    Mani's and Oreb's nodes delegates of weforge-infra, by decision 15.
-6. **The machine's key comes off the operator's devices**, once part 4 has
-   proven the restart deploy and part 5 has ended the factory's last use of
-   the key. No repository declares those devices' authorized keys, so the
-   removal is the operator's own act. This change removes this machine's
-   aliases for the devices from its declaration and its check. The proof run
-   tries the key against both devices while the tailnet's temporary grant
-   still stands, and records the key's refusal; the operator then removes
-   the grant, and the network's refusal is recorded too. From
-   then the fourth statement is struck, and the route through a workstation
-   is a person's recovery.
-7. **The record and the guidance.** A record proposed in weforge-commons,
+6. **The record and the guidance.** A record proposed in weforge-commons,
    since the rule binds every form of the factory: the workers hold only
    what the factory needs; the claim and the statements beside it; and which
    acts are a person's, a device's signature on the few signed paths among
@@ -1042,7 +1030,7 @@ planning store's cost is built before this one.
    rotation when its interval falls.
    The pack's README gains the statement for users that decision 7 asks for.
    This repository's README and agent guidance say what the machine is now.
-8. **The cleaning and the proof run.** The operator's personal projects
+7. **The cleaning and the proof run.** The operator's personal projects
    leave, with their delegation; then the proof run on the live machine,
    recorded as evidence in weforge-infra.
 
@@ -1082,7 +1070,6 @@ success:
   off for this machine.
 - A deploy through the door succeeds, and a restart deploy through the door
   succeeds.
-- The machine's key is refused on both of the operator's devices.
 - The machine answers as `weforge` on the tailnet, as a tagged guest, and
   its node announces that alias under its unchanged DID.
 - weforge-infra's delegates are this machine's node, Mani's and Oreb's.
@@ -1102,8 +1089,7 @@ The record carries the statements beside the claim, word for word.
 - A deploy that fails rolls back as today. A restart deploy that fails rolls
   back at the window's end.
 - The door itself broken: recovery is a person's, from a workstation with
-  its own operator key, as the recovery guide has it. Once the machine's key
-  is off the operator's devices, no session can start it.
+  its own operator key, as the recovery guide has it.
 
 ## Tests
 
@@ -1168,8 +1154,6 @@ Their own acts, gathered:
 
 - Confirm the list of personal projects before any is removed.
 - Log the personal vault out on this machine and delete its state.
-- Apply the dotfiles on their devices when they change: the aliases, the
-  node's address and the refresh timer; and set the hubs' addresses there.
 - At the rename, tag the tailnet device as a WeForge guest in the tailnet's
   console, see that the policy admits their devices to its seat and its
   node, and set its name if it does not follow the declaration.
@@ -1180,9 +1164,10 @@ Their own acts, gathered:
 - At part 3, make the new machine token for the secrets manager, place it
   in the controller's account and revoke the old one; and decide, from the
   plan's list, which secrets in weforge-infra's history are re-issued.
-- With the tag, add the temporary grant from this guest to the two
-  workstations' SSH, with its policy test; remove it at part 6.
-- Remove this machine's key from their devices' authorized keys at part 6.
+- With the tag, add the grant from this guest to the two workstations'
+  SSH, with its policy test.
+- Give, at the device, what only they hold, such as a password or an
+  unlock, when a session's apply of the dotfiles there asks for it.
 - Sign, from one of their devices, the first commit the door runs and each
   main of weforge-infra that changes a signed path, before the door runs it.
 - On each run of the credentials' rotation, make the new token and, where
@@ -1283,8 +1268,7 @@ nine problems, all taken.
   working. They are replaced, by the operator's decision.
 - A tagged guest starts no connection under weforge-infra's rule, which
   would have cut the route parts 2 and 3 are deployed by. The policy carries
-  one temporary grant until the key comes off, and the proof tells the
-  key's refusal from the network's.
+  one grant from this guest to the workstations' SSH.
 - Dropping a guest from the declaration does not stop it. The forward move
   stops the earlier name's runner itself, and the deploy guard refuses a
   target that no longer declares the guest it runs in.

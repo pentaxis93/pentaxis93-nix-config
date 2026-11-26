@@ -22,11 +22,11 @@ weforge-infra, the operator's dotfiles, weforge-commons, weforge-method, the
 > Constraints and Decisions. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** guest 40 becomes `weforge`, WeForge's own machine, whose one working
-account holds no root, no key that logs into another machine and nothing of
-the operator's that the factory does not use; the acts the loop still needs
-of the powers it loses are asked through a door, and the machine runs its own
-restart deploy, so that the claim of the spec holds on the live machine and a
-recorded proof run shows it.
+account holds no root, no key that logs into another of WeForge's machines and
+nothing of the operator's that the factory does not use; the acts the loop
+still needs of the powers it loses are asked through a door, and the machine
+runs its own restart deploy, so that the claim of the spec holds on the live
+machine and a recorded proof run shows it.
 
 **Architecture:** the rename goes first, by today's means, with the host's
 configuration moving the guest's state in both directions so the window is
@@ -40,8 +40,8 @@ Then the account leaves `wheel`, `kvm` and the Nix daemon's trust, the
 operator's own tools leave it, the connectors are hidden, and two units carry
 files to and from the operator's devices; that deploy is the door's first
 restart deploy. Then the workstations refresh their recovery checkouts
-themselves, the machine's key comes off them, the record and the guidance are
-written, the personal projects leave, and the proof run is recorded.
+themselves, the record and the guidance are written, the personal projects
+leave, and the proof run is recorded.
 
 **Tech Stack:** NixOS 26.05 and Nix 2.34 flakes; NixOS VM tests
 (`pkgs.testers.runNixOSTest`); deploy-rs through weforge-infra's `bin/deploy`;
@@ -247,14 +247,15 @@ Within the spec and its "Left to the plan and the builder".
     pair of merges, not two. A chosen passphrase, Borg key or Storage Box key
     is rotated by the operations guide's coordinated procedure in a change of
     its own, which the Mayor files.
-13. **The temporary grant names this device alone.** Every WeForge guest
-    carries `tag:guest`, so a grant from the tag would let each of them reach
-    the workstations' SSH; the operator's policy names this device as the
+13. **The grant names this device alone.** Every WeForge guest carries
+    `tag:guest`, so a grant from the tag would let each of them reach the
+    workstations' SSH; the operator's policy names this device as the
     grant's source.
-14. **This machine's Radicle `connect` entries for Mani's and Oreb's nodes
-    stay** with the aliases' removal in part 20: they are the node's peers,
-    which carry the personal projects' and weforge-infra's delegation, not a
-    login.
+14. **This machine keeps its SSH aliases for Mani and Oreb and its Radicle
+    `connect` entries for their nodes.** The aliases are the sessions' way
+    onto the operator's devices, with the machine's key (the spec's decision
+    4); the entries are the node's peers, which carry the personal projects'
+    and weforge-infra's delegation.
 15. **Data keys rotate when a recipient leaves** (Task 13.2). `sops
     updatekeys` keeps a file's data key, so without a rotation the old key
     and any earlier ciphertext in history would read every later value, and
@@ -370,9 +371,8 @@ that proves it, the first task that rests on it, and what happens if it fails.
 | 3. The door | 12, 13, 14, 15 weforge-infra | rig |
 | 4. What leaves the workers' account | 16 pentaxis93-nix-config; 17 weforge-infra | city: 16; rig: 17 |
 | 5. The workstations refresh themselves | 18 the dotfiles; 19 weforge-infra | city: 18; rig: 19 |
-| 6. The machine's key comes off the operator's devices | 20 pentaxis93-nix-config | city |
-| 7. The record and the guidance | 21 weforge-commons; 22 weforge-method; 23 weforge-infra; 24 the city; 25 pentaxis93-nix-config | rigs: 21, 22, 23; city: 24, 25 |
-| 8. The cleaning and the proof run | 26 weforge-infra | rig |
+| 6. The record and the guidance | 21 weforge-commons; 22 weforge-method; 23 weforge-infra; 24 the city; 25 pentaxis93-nix-config | rigs: 21, 22, 23; city: 24, 25 |
+| 7. The cleaning and the proof run | 26 weforge-infra | rig |
 
 Within the rename the order is the spec's "The order within it": part 1 is
 deployed under the old name before part 3 merges; part 2 merges before part
@@ -730,13 +730,13 @@ and Decision 13. The Mayor carries to the operator, through the liaison, one
 change to the tailnet's policy, which the operator makes in the console and
 saves, and which Tailscale checks against its own tests on save:
 
-- a temporary grant from this device alone (a `hosts` entry for its tailnet
-  address, not `tag:guest`) to the two workstations' SSH, with a policy test
-  that accepts it and denies this device everything else on the workstations;
+- a grant from this device alone (a `hosts` entry for its tailnet address,
+  not `tag:guest`) to the two workstations' SSH, with a policy test that
+  accepts it and denies this device everything else on the workstations;
 - the operator's devices admitted to `tag:guest` on the seat's port and the
   node's port, with a policy test accepting both from each device;
 - the existing tests that deny a guest the workstations' SSH kept, with this
-  device excepted only by the temporary grant.
+  device excepted only by that grant.
 
 The operator saves it, and the save's acceptance of the tests is the proof.
 The Mayor records on the part that the policy is saved with its tests,
@@ -920,8 +920,8 @@ machine is not renamed; the seed's allowed signers keep their label
 (Decision 6); `docs/superpowers/` and `docs/evidence/` are not edited. The
 `ops` code's gates on the machine's name now test `weforge`. Where the
 prerequisites guide says the guest enrolls as the operator's own device, it
-says it is enrolled by hand and tagged as a guest, with the temporary grant
-from it to the workstations' SSH until the machine's key comes off them.
+says it is enrolled by hand and tagged as a guest, with the grant from it to
+the workstations' SSH that the machine's key uses.
 `grep -rni babbie` over the current files then finds only the earlier name's
 declared uses: `formerName`, the backup folder fact, the two prefixes, the
 old server's aliases and the allowed signers' label.
@@ -1000,8 +1000,9 @@ tailnet's console, sees from a device that the policy admits it to the seat
 (`ssh` to the machine's tailnet name) and to the node's port, and sets the
 device's name to `weforge` if it does not follow the declaration. Then a hand
 on this machine runs `ssh -o BatchMode=yes oreb true` and the same for `mani`,
-which the temporary grant admits, and records both outcomes. The part closes
-with this task, its merge in the reason.
+which the grant admits, expecting both to succeed, and records both outcomes;
+a refusal goes to the Mayor. The part closes with this task, its merge in the
+reason.
 
 Verify: the operator's word, carried by the Mayor, and the two outcomes on the
 part.
@@ -1013,8 +1014,7 @@ branch `main`, branch `factory-machine-4`. Not a rig: the city's scope,
 `member:pentaxis93-dotfiles`. A hand's, charged after Delivery 3-3. It gives
 the devices the machine's new aliases with forwarding off, its node's new
 address and the hub's address, with a check that holds the forwarding
-setting. Done when the patch is merged and the operator has applied it on
-both devices.
+setting. Done when the patch is merged and applied on both devices.
 
 **Requirements**
 
@@ -1022,7 +1022,7 @@ both devices.
    display forwarding off, and the node's address under the new name.
 2. The SSH configuration, the Radicle configuration and the README name the
    machine `weforge`.
-3. The operator applies the change on both devices and sets the hubs'
+3. A session applies the change on both devices and sets the hubs'
    addresses there.
 
 #### Task 4.1: the tests
@@ -1081,16 +1081,20 @@ Commit: subject `Follow the factory's machine to its new name, with forwarding o
 - [ ] **Step 2: run every test**; expected: pass.
 - [ ] **Step 3: commit, push and open the patch.**
 
-#### Task 4.3: applied on the devices (the operator, carried by the Mayor)
+#### Task 4.3: applied on the devices (a hand)
 
-After the merge. The operator runs `chezmoi apply` on Oreb and on Mani, and
-sets each planning scope's hub address there to the machine's new name
-(each checkout's `.beads/config.yaml` sync remote, as the dotfiles' README
-says). Until then their old aliases do not resolve, and the tailnet name is
-what they type (the spec's "The order within it", item 6). The Mayor records
-the operator's word on the part and closes it with the merge.
+After the merge. A hand on this machine logs into Oreb and Mani by their
+aliases (the spec's decision 4), runs `chezmoi apply` on each, and sets each
+planning scope's hub address there to the machine's new name (each
+checkout's `.beads/config.yaml` sync remote, as the dotfiles' README says).
+A device that is off is applied when it is next on. Where an apply asks for
+what only the operator holds, a password or an unlock, the Mayor carries
+that step to them. Until a device is applied, the old aliases do not resolve
+there, and the tailnet name is what the operator types (the spec's "The
+order within it", item 6). The hand records each device's apply on the
+part, and the Mayor closes it with the merge.
 
-Verify: the operator's word on the part.
+Verify: each device's apply on the part.
 
 ### Part 5: weforge-method, current texts name the machine weforge
 
@@ -3057,7 +3061,7 @@ refresh read.
 2. A user timer on each workstation fetches weforge-infra's main through
    that workstation's own node, fast-forwards the reviewed checkout and
    builds the recovery outputs, pausing the mirror while it runs.
-3. The operator applies it on both devices, and each first run is read.
+3. A session applies it on both devices, and each first run is read.
 
 #### Task 18.1: the test
 
@@ -3116,14 +3120,15 @@ Commit: subject `Let each workstation refresh its weforge-infra recovery checkou
 
 - [ ] **Step 1: write; run every test**; expected: pass; commit, push, open the patch.
 
-#### Task 18.3: applied, and the first runs read (the operator, carried by the Mayor)
+#### Task 18.3: applied, and the first runs read (a hand)
 
-After the merge. The operator runs `chezmoi apply` on Oreb and on Mani and,
-after the first run on each, reads `systemctl --user status
-weforge-infra-refresh` and the recovery directory's newest build. The Mayor
-records the word and closes the part with the merge.
+After the merge. A hand on this machine applies the change on Oreb and on
+Mani as Task 4.3 does and, after the first run on each, reads there
+`systemctl --user status weforge-infra-refresh` and the recovery
+directory's newest build. The hand records both readings on the part, and
+the Mayor closes the part with the merge.
 
-Verify: the operator's word on the part.
+Verify: each device's readings on the part.
 
 ### Part 19: weforge-infra, the bootstrap guide and the workstations' nodes as delegates
 
@@ -3170,87 +3175,12 @@ Verify: the three delegates on the part.
 
 ---
 
-## Spec part 6: the machine's key comes off the operator's devices
-
-### Part 20: pentaxis93-nix-config, the devices' aliases and the key
-
-Repository pentaxis93-nix-config (as part 2), branch `factory-machine-20`.
-The city's scope, `member:pentaxis93-nix-config`. A hand's, after part 17's
-deploy has proven the restart deploy (Delivery 17-2) and part 19 is closed,
-which ends the factory's last use of the key. It removes this machine's
-aliases for the devices; the operator removes the key and the temporary
-grant; the proofs record each refusal. Its declaration reaches the machine
-with part 23's restart deploy. Done when both refusals are recorded.
-
-**Requirements**
-
-1. The check holds that this machine has no SSH alias for the devices.
-2. The aliases `mani` and `oreb` leave this machine's SSH configuration.
-3. The machine's key is refused on both devices while the grant stands, then
-   the network refuses once it is removed.
-
-#### Task 20.1: the check and the aliases
-
-**Covers:** 1, 2
-
-**Files:**
-- Modify: `checks/weforge.nix`, `modules/home.nix`
-
-**Brief:**
-
-The spec's part 6 and its "What is the operator's alone", the aliases'
-sentence. The check asserts `ssh -G mani` and `ssh -G oreb` resolve to no
-tailnet name (each host name is the alias itself), seen failing first; the
-aliases go. Radicle's `connect` entries stay (Decision 14).
-
-Verify: `tests/run --check weforge`, then `tests/run`.
-
-Commit: subject `Drop the factory's aliases for the operator's devices`.
-
-- [ ] **Step 1: the check**; expected: FAIL.
-- [ ] **Step 2: remove; run; commit, push, open the patch.**
-
-#### Task 20.2: the key removed (the operator, carried by the Mayor)
-
-After the merge. The operator removes this machine's key from Mani's and
-Oreb's authorized keys (no repository declares them). The Mayor records the
-word.
-
-Verify: the operator's word on the part.
-
-#### Task 20.3: the key's refusal (a hand)
-
-While the grant stands. From this machine, as the factory's account, `ssh
--o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 pentaxis93@<each
-device's tailnet name> true`: each refused with `Permission denied
-(publickey)`. The hand records both, with the time, for the proof record.
-
-Verify: the two refusals on the part.
-
-#### Task 20.4: the grant removed (the operator, carried by the Mayor)
-
-The operator removes the temporary grant and its policy test from the
-tailnet's policy (Gate 3-1). The Mayor records the word.
-
-Verify: the operator's word on the part.
-
-#### Task 20.5: the network's refusal (a hand)
-
-The same command as Task 20.3: each now fails before authentication (the
-connection refused or timed out). The hand records both; from then statement
-4 is struck in the proof record, and the route through a workstation is a
-person's recovery. The Mayor closes the part with the merge.
-
-Verify: the two refusals on the part.
-
----
-
-## Spec part 7: the record and the guidance
+## Spec part 6: the record and the guidance
 
 ### Part 21: weforge-commons, the record
 
 Repository weforge-commons (as part 6). Built by the dispatched path after
-part 20's close. Done when the record is merged.
+part 19's close. Done when the record is merged.
 
 **Requirements**
 
@@ -3269,16 +3199,16 @@ part 20's close. Done when the record is merged.
 
 **Brief:**
 
-The spec's part 7, its first sentences. The record in the repository's
+The spec's part 6, its first sentences. The record in the repository's
 form: `# 34. The factory's workers hold only what the factory needs`,
 `Date:`, `## Status` Proposed, amending ADR 0015 (where a worker runs with
 its machine's keys) and ADR 0019 (where the factory works with the person's
 keys, as ADR 0033 already amends it); `## Context` (the survey's five ways,
 the operator's decisions 1 to 3 and 11, the release proven on this
 machine); `## Decision` (the rule; the claim; the six statements, which
-hold on WeForge's own machine and of which the fourth is struck once the
-key is off the devices; the acts that are a person's: creating, destroying,
-restoring, installing, resetting, rescuing, any free command, and the
+hold on WeForge's own machine, the fourth of them of that machine alone;
+the acts that are a person's: creating, destroying, restoring, installing,
+resetting, rescuing, any free command, and the
 device's signature on the few signed paths, which amends ADR 0015 where no
 person stands between a merge and its effect;
 everything else the loop needs asked through a door of fixed verbs where a
@@ -3299,7 +3229,7 @@ Commit: subject `Propose that the factory's workers hold only what the factory n
 ### Part 22: weforge-method, the restart deploy's route and the users' statement
 
 Repository weforge-method (as part 5). Built by the dispatched path after
-part 20's close. Done when merged.
+part 19's close. Done when merged.
 
 **Requirements**
 
@@ -3316,7 +3246,7 @@ part 20's close. Done when merged.
 
 **Brief:**
 
-The spec's part 7, the pack's two sentences, and decision 7. The delivery
+The spec's part 6, the pack's two sentences, and decision 7. The delivery
 guide's step 2: the deploy of `.#metal-1` runs from the city's machine, a
 deploy that restarts it as `bin/deploy --restart .#metal-1` through the
 door, at a seam the Mayor picks; no workstation. The README's Install gains
@@ -3336,17 +3266,16 @@ Commit: subject `Send the city machine's restart deploy through its door, and te
 ### Part 23: weforge-infra, the guidance on the door's line, and the bump
 
 Repository weforge-infra (as part 1). Built by the dispatched path after
-part 20's merge. It rewrites weforge-infra's guidance to the door's line and
-bumps the input to pentaxis93-nix-config's main, which carries part 20's
-declaration. Its deploy is a restart deploy through the door. Done when
-merged and deployed.
+part 19's close. It rewrites weforge-infra's guidance to the door's line and
+bumps the input to pentaxis93-nix-config's main. Its deploy is a restart
+deploy through the door. Done when merged and deployed.
 
 **Requirements**
 
 1. AGENTS.md, the README and the operations, recovery, prerequisites and
    bootstrap guides say a session asks the door, which acts are a
-   person's, and that the operator's devices are not reached; the input
-   names pentaxis93-nix-config's main.
+   person's, and that no deploy runs through the operator's devices; the
+   input names pentaxis93-nix-config's main.
 
 #### Task 23.1: the guidance and the bump
 
@@ -3358,13 +3287,14 @@ merged and deployed.
 
 **Brief:**
 
-The spec's part 7, weforge-infra's sentence. Each passage that has a session
+The spec's part 6, weforge-infra's sentence. Each passage that has a session
 use the controller's key, log in as `admin` for a routine act, or run a
 restart deploy from a workstation says the door instead: the verb, the
 named act, or a person's act by escalation. The README's "Deploy changes
 that restart" line says through the door. The prerequisites' tailnet section
-says the guest is tagged and the temporary grant is gone. The input to
-pentaxis93-nix-config's main at the time.
+says the guest is tagged, with the grant from it to the workstations' SSH
+that the machine's key uses. The input to pentaxis93-nix-config's main at
+the time.
 
 Verify: `tests/run --quick`.
 
@@ -3375,20 +3305,19 @@ Commit: subject `Write weforge-infra's guidance to the door's line`.
 ### Delivery 23-1: the restart deploy (deploy)
 
 Labelled `deploy`. **Restarts this machine: yes**, through the door, as
-Delivery 17-2. Verify: the boot unit's record confirms part 23's merge, and
-`ssh -G mani` on this machine resolves to no tailnet name. The part closes
-with the merge.
+Delivery 17-2. Verify: the boot unit's record confirms part 23's merge. The
+part closes with the merge.
 
 ### Part 24: the city, the Mayor's prompt on the door's line
 
 Repository weforge, the city (as part 8), branch `factory-machine-24`. The
-city's scope, `member:weforge`. A hand's, after part 20's close. Done when
+city's scope, `member:weforge`. A hand's, after part 19's close. Done when
 merged.
 
 **Requirements**
 
 1. The Mayor's prompt and `city.toml` send a deploy that restarts the
-   machine through the door and name no workstation as within reach.
+   machine through the door and name no workstation as a route of a deploy.
 2. An order opens the credentials' rotation's task when its interval falls.
 
 #### Task 24.1: the prompt and the header
@@ -3404,7 +3333,8 @@ The prompt's two passages on a deploy that restarts the machine, run from a
 workstation, and on the workstations within the Mayor's reach, become: such
 a deploy is asked of the door with `bin/deploy --restart`, at a seam the
 Mayor picks, and its outcome read from the journal after the city is back;
-the workstations are the operator's, reached by no session. When the door
+the workstations are no step of a deploy, and a session logs into them for
+the work the operator wants done there (the spec's decision 4). When the door
 refuses a main for a signed path, the Mayor carries the commit and the paths
 the refusal names to the operator for a device's signature, as the plan's
 signature tasks do, and the task waits. `city.toml`'s header follows. Where the prompt lives in the pack by then, Task 22.1 has
@@ -3448,7 +3378,7 @@ Commit: subject `Open the credentials' rotation every ninety days`.
 ### Part 25: pentaxis93-nix-config, what the machine is now
 
 Repository pentaxis93-nix-config (as part 2), branch `factory-machine-25`.
-The city's scope, `member:pentaxis93-nix-config`. A hand's, after part 20's
+The city's scope, `member:pentaxis93-nix-config`. A hand's, after part 19's
 close. Done when merged.
 
 **Requirements**
@@ -3465,11 +3395,12 @@ close. Done when merged.
 **Brief:**
 
 The machine is `weforge`, WeForge's own, with one working account, the
-factory's, which keeps the name `pentaxis93` in this change (decision 10)
-and holds no root, no trust and no key into another machine; the accounts
-beside it are weforge-infra's; the operator's tools are in the workstation
-module; the consumer supplies the facts the README lists. Use the
-documentation skill.
+factory's, which keeps the name `pentaxis93` in this change (decision 10) and
+holds no root, no trust and no key into another of WeForge's machines, while
+it keeps its key and aliases for the operator's devices (the spec's decision
+4); the accounts beside it are weforge-infra's; the operator's tools are in
+the workstation module; the consumer supplies the facts the README lists. Use
+the documentation skill.
 
 Verify: `tests/run --quick`.
 
@@ -3479,7 +3410,7 @@ Commit: subject `Say what the factory's machine is now`.
 
 ---
 
-## Spec part 8: the cleaning and the proof run
+## Spec part 7: the cleaning and the proof run
 
 ### Gate 26-1: the personal projects listed (a hand)
 
@@ -3521,28 +3452,25 @@ and not this machine's.
 
 On the live machine, as the factory's account, each item of the spec's
 "Completion", tried, with its refusal or success, into
-`/var/mnt/scratch/factory-machine/proof-run.md` with times and no value:
-sudo, groups and Nix trust; every key in the home against `admin` on this
-machine, `metal-1`, `compute-1` and each guest; the check key and pool key
-(no shell, no other command, another client's files unreachable); the door
-key (no shell; a verb off the list, a person's verb and a commit not main
-refused); the controller's key and token and the App's key unreadable; the
-old controller key, from the copy kept in Delivery 13-4, logs in nowhere,
-then the copy destroyed (`shred -u`), and the old token refused by the
-secrets manager; a new session offered no connector; the tailnet client's
-refusals and a file through the outbox; the GitHub login and the
-fine-grained token gone (or the run waits on factory-identity, What the plan
-waits on); the node a delegate of no personal project; the two root checks
-passing; the dotfiles' forwarding off (the operator's `ssh -G` on a device,
-carried by the Mayor); the door's journal holding the refusal of Delivery
-12-2 before its signature and each request's label; `gc order list` in the
-city showing the rotation's order with its next fall; a deploy and a restart
-deploy through the door
-(Deliveries 17-2 and 23-1 cited, or a fresh plain deploy); the key refused
-on both devices (Tasks 20.3 and 20.5 cited); the machine answering as
-`weforge` on the tailnet as a tagged guest, its node's alias under the
-unchanged DID; weforge-infra's delegates three. Any item that fails stops
-the part and goes to the Mayor.
+`/var/mnt/scratch/factory-machine/proof-run.md` with times and no value: sudo,
+groups and Nix trust; every key in the home against `admin` on this machine,
+`metal-1`, `compute-1` and each guest; the check key and pool key (no shell,
+no other command, another client's files unreachable); the door key (no shell;
+a verb off the list, a person's verb and a commit not main refused); the
+controller's key and token and the App's key unreadable; the old controller
+key, from the copy kept in Delivery 13-4, logs in nowhere, then the copy
+destroyed (`shred -u`), and the old token refused by the secrets manager; a
+new session offered no connector; the tailnet client's refusals and a file
+through the outbox; the GitHub login and the fine-grained token gone (or the
+run waits on factory-identity, What the plan waits on); the node a delegate of
+no personal project; the two root checks passing; the dotfiles' forwarding off
+(`ssh -G` on each device, run there over SSH); the door's journal holding the
+refusal of Delivery 12-2 before its signature and each request's label; `gc
+order list` in the city showing the rotation's order with its next fall; a
+deploy and a restart deploy through the door (Deliveries 17-2 and 23-1 cited,
+or a fresh plain deploy); the machine answering as `weforge` on the tailnet as
+a tagged guest, its node's alias under the unchanged DID; weforge-infra's
+delegates three. Any item that fails stops the part and goes to the Mayor.
 
 Verify: every item recorded.
 
@@ -3569,9 +3497,8 @@ change's completion against it.
 From Gate 26-4's file and the parts' readings: each item of the spec's
 "Completion" with how it was tried, when, and its outcome; the route Gate
 11-1 recorded; the restart deploys' records; the claim; the six statements
-word for word from the spec, the fourth marked struck with the time of Task
-20.5, and, where Gate 12-1 failed, the seed check's second step named as a
-dependence. No address, value or private key's path.
+word for word from the spec, and, where Gate 12-1 failed, the seed check's
+second step named as a dependence. No address, value or private key's path.
 
 Verify: `tests/run --quick`.
 
@@ -3598,7 +3525,7 @@ This planning session makes, at the epic's priority (P2):
   task blocked by its last gate, each delivery blocked by the part's last
   task or the delivery before.
 - **The other parts** in the city's scope as children of the change's epic:
-  parts 2, 9, 16, 20 and 25 `member:pentaxis93-nix-config`; parts 4 and 18
+  parts 2, 9, 16 and 25 `member:pentaxis93-nix-config`; parts 4 and 18
   `member:pentaxis93-dotfiles`; part 7 `member:weforge-command`; parts 8 and
   24 `member:weforge`; each task a child carrying `factory-machine`, chained
   in plan order.
@@ -3624,7 +3551,6 @@ This planning session makes, at the epic's priority (P2):
 | The journals hold no secret | Task 17.3; Gate 26-4 |
 | The devices' forwarding off | Part 4; Gate 26-4 |
 | A deploy and a restart deploy through the door | Deliveries 17-2, 23-1 |
-| The key refused on both devices | Tasks 20.3, 20.5 |
 | `weforge` on the tailnet, tagged; the node's alias | Deliveries 3-3, 3-4 |
 | weforge-infra's delegates three | Delivery 19-1 |
 | The record carries the statements word for word | Task 26.1 |
@@ -3647,9 +3573,9 @@ program's name, and the tests' helper names.
   15-1, and Gate 15-1 (Decision 20), and any later main of weforge-infra that
   changes a signed path, on the door's refusal.
 - Carrying each of the operator's acts: Gates 3-1 and 26-2; Deliveries 3-4,
-  10-1, 12-4, 12-6, 13-5, 14-1, 15-4, 17-1, 17-4; Tasks 4.3, 18.3, 20.2,
-  20.4; an act at Robot's console where the key rotation needs one (Task
-  13.1); and
+  10-1, 12-4, 12-6, 13-5, 14-1, 15-4, 17-1, 17-4; a step of Tasks 4.3 and
+  18.3 that asks for what only the operator holds; an act at Robot's
+  console where the key rotation needs one (Task 13.1); and
   the standing one, that the operator types no credential into a session on
   this machine's account and forwards no agent to it; and, on each run of
   the credentials' rotation, the new token, the App's new key where the App
@@ -3702,24 +3628,22 @@ passes the key's path, and the door's first `version` is read in Delivery
 16); and the re-issue's two merges in one part (folded into parts 14 and 15).
 
 The improvements taken: the machine's two root checks no longer gate the
-restart deploy's confirmation, the journal check reads only units that
-handle a secret by their trusted unit field, and the home's keys are read
-as the account with no link followed (Task 17.3); the rename's reverse
-branch acts only on a dataset whose own name is undeclared, and the mark is
-cleared after part 10 (Task 1.3, Delivery 10-2); the door checks a
-`public-key` name against the machine's declared secrets and takes the
-seed's publish version only from the merged record (Task 12.1); Task 17.2
-holds that the door's tools carry `bws` instead of adding it; Gate 11-1
-edits a scratch copy of the store's builder, and the check account's policy
-admits Task 11.6's second forced line; the refresh fetches
-pentaxis93-nix-config and leaves the lock file clean (Task 18.2); part 1's
-deploy route is the guard's to decide (Delivery 1-1); the repositories
-outside the spec's table that name the machine are follow-ups (Decision 17);
-part 13 no longer waits on the operator's re-issue decision or the token;
-the form's text, the dotfiles' commit style and Decision 2's reason are
-corrected; Gate 12-1 runs the real `check-seed`; the tailnet refusal is
-tried with the current name; old copies are found by content; and the old
-key's and token's paths are no longer named.
+restart deploy's confirmation, the journal check reads only units that handle
+a secret by their trusted unit field, and the home's keys are read as the
+account with no link followed (Task 17.3); the rename's reverse branch acts
+only on a dataset whose own name is undeclared, and the mark is cleared after
+part 10 (Task 1.3, Delivery 10-2); the door checks a `public-key` name against
+the machine's declared secrets and takes the seed's publish version only from
+the merged record (Task 12.1); Task 17.2 holds that the door's tools carry
+`bws` instead of adding it; Gate 11-1 edits a scratch copy of the store's
+builder, and the check account's policy admits Task 11.6's second forced line;
+the refresh fetches pentaxis93-nix-config and leaves the lock file clean (Task
+18.2); part 1's deploy route is the guard's to decide (Delivery 1-1); the
+repositories outside the spec's table that name the machine are follow-ups
+(Decision 17); part 13 no longer waits on the operator's re-issue decision or
+the token; the form's text, the dotfiles' commit style and Decision 2's reason
+are corrected; Gate 12-1 runs the real `check-seed`; old copies are found by
+content; and the old key's and token's paths are no longer named.
 
 A second review on Opus, by a fresh reader, read the spec's amendments and
 the plan level with them. It found the amendments taken in faithfully, and
@@ -3749,4 +3673,4 @@ journald's own protocol; the rotation's order is an exec order and the only
 place its interval is declared; the named acts are read from their own file;
 the operator reads each change on a device and pushes only its tag; the
 Mayor's guidance and ADR 0034 name the signature; and the spec's parts 3 and
-7 and decision 20 are re-poured.
+6 and decision 20 are re-poured.
