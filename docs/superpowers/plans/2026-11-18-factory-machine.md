@@ -354,7 +354,7 @@ that proves it, the first task that rests on it, and what happens if it fails.
 | The managed setting hides the connectors from a new session, and what a process holding the login's credential can still reach | Task 16.2 | Task 16.6 | Stop and mail the Mayor: statement 5 and decision 7 rest on it |
 | A pool run can reach the seed's public address | Gate 12-1 | Task 12.2 (the seed's check) | The seed check's second step is named beside the claim as a dependence, and a follow-up is filed for it (the spec's "The operator's host work") |
 | A tagged guest can still send and receive by Tailscale's file sharing, and the policy admits the operator's devices to the tagged guest's seat and node | Gates 3-1 and 3-2 | Delivery 3-4 (the tag) and Task 17.1 | Policy: the operator's policy tests fail on save and nothing is tagged until they pass; file sharing: the inbox and the outbox stay as the two fixed places and the operator's devices carry files over their own logins (the spec's fallback); Task 17.1 then builds no tailnet half |
-| The dataset's move keeps the guest's state forward and back, and the changed network card address breaks nothing | Tasks 1.2 and 1.3 (the VM test) | Delivery 3-2 (the window) | The part does not merge; a failing step returns the move to the builder, and the window waits |
+| The dataset's move keeps the guest's state forward and back, and the changed network card address breaks nothing | Task 1.2 (the VM test) | Delivery 3-2 (the window) | The part does not merge; a failing step returns the move to the builder, and the window waits |
 | The restart deploy confirms and rolls back as designed, with the deploying side cut off in the middle of the switch | Tasks 12.8 and 12.9 (the VM test) | Delivery 17-2 | If the switch does not survive the cut, the door starts the activation on the host detached from the connection (the spec's fallback), and the VM test proves that form |
 | A device's signed tag reaches this machine's storage and the door's fetch | Gate 12-2 | Task 12.12 | Part 12 is not slung; the Mayor brings Decision 18 back for another carrier |
 | The measured restart from which the window is set | Deliveries 1-1 (where it restarts this machine), 3-2 and 11-2 record it | Task 12.9 | With no reading, Task 12.9 waits for the next restart of this machine and its reading |
@@ -458,18 +458,33 @@ Commit: subject `Refuse a deploy from a guest whose target no longer declares it
 - [ ] **Step 3: run the checks**; expected: pass.
 - [ ] **Step 4: commit.**
 
-#### Task 1.2: the rename's VM test
+#### Task 1.2: the dataset preparation learns the rename, proven by its VM test
 
-**Covers:** 2
+**Covers:** 2, 3
 
 **Files:**
 - Create: `tests/nixos/guest-rename.nix`
 - Modify: `flake.nix` (register `guest-rename`)
+- Modify: `os/hypervisor/guests.nix` (the option, and the unit
+  `weforge-guest-dataset-<name>`)
+- Modify: `tests/places.nix`
+- Test: `tests/nixos/guest-rename.nix`, `tests/places.nix`
 
 **Brief:**
 
 The spec's "How the state moves" and its "Tests" ("The rename's VM test"),
-whole, and Decision 4. Model the host on `tests/nixos/guest.nix`: a host node
+whole, with Decision 4; the move itself is that passage's first two bullets
+and the fourth's first half. The VM test is written first and seen failing,
+and the move is then written until it passes, in one task and one commit, so
+that main never holds a failing check.
+
+The option `formerName` (nullable, default null) on a declared guest. A
+declared guest's options are a strict submodule, so a test that sets the
+option fails to evaluate until it exists: the option is declared first, with
+nothing reading it, so that the test fails for the reason the move is
+missing.
+
+The VM test. Model the host on `tests/nixos/guest.nix`: a host node
 importing `os/hypervisor/guests.nix` that creates `rpool` and `rpool/vm`
 itself, with a small guest `alpha` declaring one share place and one volume
 place. The test script, in order:
@@ -504,34 +519,7 @@ place. The test script, in order:
 Register it in `flake.nix` beside `guest`. The check name equals the file
 name, so `tests/run --quick` treats it as a VM test.
 
-Verify: `tests/run --check guest-rename` fails on step 2's first assertion
-before Task 1.3, and passes after it.
-
-Commit: subject `Test that a renamed guest keeps its state forward and back`.
-
-- [ ] **Step 1: write the test and register it.**
-- [ ] **Step 2: run it**; expected: FAIL at the move's first assertion, since
-      the preparation creates an empty `rpool/vm/beta`.
-- [ ] **Step 3: commit the failing test with the next task's code,** in one
-      commit at the end of Task 1.3, so that main never holds a failing
-      check.
-
-#### Task 1.3: the dataset preparation learns the rename
-
-**Covers:** 3
-
-**Files:**
-- Modify: `os/hypervisor/guests.nix` (the option, and the unit
-  `weforge-guest-dataset-<name>`)
-- Modify: `tests/places.nix`
-- Test: `tests/nixos/guest-rename.nix`, `tests/places.nix`
-
-**Brief:**
-
-The spec's "How the state moves", its first two bullets and the fourth's
-first half, whole, with Decision 4. The option `formerName` (nullable,
-default null) on a declared guest. The unit's script gains, before today's
-create-if-missing:
+The move. The unit's script gains, before today's create-if-missing:
 
 - When `rpool/vm/<name>` is missing and `formerName` is set and
   `rpool/vm/<formerName>` exists: stop `microvm@<formerName>` and
@@ -562,19 +550,27 @@ holds it: a rollback from part 3's generation lands here.
 that the script names the mark, the snapshot and the runner's state
 directory, and that the create branch follows both moves.
 
-Verify: `tests/run --check places guest-rename guest`, then `tests/run --quick`.
+Verify: `tests/run --check guest-rename` fails on step 2's first assertion
+before the move is written; then `tests/run --check places guest-rename
+guest`, then `tests/run --quick`.
 
 Commit: subject `Move a renamed guest's state forward and back in the dataset preparation`,
-holding Task 1.2's test.
+holding the VM test.
 
-- [ ] **Step 1: add the text assertions to `tests/places.nix`**; run `tests/run
+- [ ] **Step 1: declare the option** with nothing reading it, then write the
+      VM test and register it.
+- [ ] **Step 2: run `tests/run --check guest-rename`**; expected: FAIL at the
+      move's first assertion, since the preparation creates an empty
+      `rpool/vm/beta`.
+- [ ] **Step 3: add the text assertions to `tests/places.nix`**; run `tests/run
       --check places`; expected: FAIL.
-- [ ] **Step 2: write the option and both branches.**
-- [ ] **Step 3: run `tests/run --check places guest-rename guest`**; expected:
+- [ ] **Step 4: write both branches.**
+- [ ] **Step 5: run `tests/run --check places guest-rename guest`**; expected:
       pass, the VM test's every step.
-- [ ] **Step 4: run `tests/run --quick`**, then commit.
+- [ ] **Step 6: run `tests/run --quick`**, then commit the test and the move
+      together.
 
-#### Task 1.4: the rename's documents
+#### Task 1.3: the rename's documents
 
 **Covers:** 4
 
@@ -3697,7 +3693,7 @@ restart deploy's confirmation, the journal check reads only units that
 handle a secret by their trusted unit field, and the home's keys are read
 as the account with no link followed (Task 17.3); the rename's reverse
 branch acts only on a dataset whose own name is undeclared, and the mark is
-cleared after part 10 (Task 1.3, Delivery 10-2); the door checks a
+cleared after part 10 (Task 1.2, Delivery 10-2); the door checks a
 `public-key` name against the machine's declared secrets and takes the
 seed's publish version only from the merged record (Task 12.1); Task 17.2
 holds that the door's tools carry `bws` instead of adding it; Gate 11-1
