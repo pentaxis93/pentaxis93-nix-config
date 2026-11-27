@@ -43,6 +43,24 @@ one program in an account that holds nothing. Babbie never connects to a
 device, holds no key that a device admits, and can do to a device only what
 the content of its answers can do, which the device holds to an exact form.
 
+## Non-goals
+
+- A key by which a session on Babbie acts on a device. None exists after
+  this change, and Babbie starts no connection to one.
+- A key or a task that brings a program onto a device. A new sitting kit
+  reaches Oreb by the operator's hand.
+- A sealing started by a timer or a session. Only the operator's hand runs
+  `seal`.
+- A check or a unit that assumes a workstation is present.
+- The workstations' refresh after each weforge-infra merge, which
+  factory-machine's part 5 gives a timer of its own.
+- Deploys that restart Babbie, and one-off setups, by any hand but the
+  operator's.
+- The second copy's own health check, and the daily routine of an entry,
+  which is `entry-routine`'s.
+- Renaming escapewheel.org's script, steps and kit to follow the word
+  sealing.
+
 ## The principles the design rests on
 
 Each is the operator's. They agreed to the first five as stated on
@@ -310,9 +328,10 @@ is no helper program.
 is held to a pattern on both sides: `due` will not print a name out of form,
 and `seal` will not use one. A name the operator types, when none is due, is
 the one fact `seal` takes from them, and it is held to the same pattern. The
-pattern admits every name the Wheel gives, which hold spaces and `&`, as
+pattern admits the names the Wheel gives, which hold spaces and `&`, as
 "Salt & Void" does. It forbids a path separator, `..`, a control character
-and a leading `-`.
+and a leading `-`, and it asks for at least one ASCII letter or digit,
+from which the kit makes a face's file name.
 
 **On Oreb.** The dotfiles install `seal` on Oreb alone, in place of the
 command of that name the kit's install makes today. It takes no flags. It:
@@ -463,14 +482,20 @@ of decisions are left as they are (principle 10).
 
 Part 1:
 
-1. escapewheel.org: the unattended form and the check against the Site
-   entry, ordered with `entry-routine`'s changes.
-2. The dotfiles: the part for Oreb.
-3. The operator at Oreb, once: applies the dotfiles, installs the new kit,
-   and sends the public half to Babbie.
-4. This repository: the module, the sealing, and the public half.
-5. weforge-infra: the addresses, and the bump.
-6. The first sealing by the new `seal`.
+1. The operator at Oreb, with one pasted line: the sealing's key is made,
+   by the command the dotfiles use, and its public half is sent to Babbie.
+2. escapewheel.org: the unattended form and the check against the Site
+   entry, on `entry-routine`'s merged changes. The dotfiles: the part for
+   Oreb. This repository: the module, the sealing, and the public half.
+   weforge-infra: the addresses, and the bump.
+3. The deploy, by the operator's hand at Oreb. After it the dotfiles' and
+   escapewheel.org's changes merge, and the operator applies the dotfiles
+   and installs the new kit.
+4. The first sealing by the new `seal`.
+
+The key comes first, and the new `seal` reaches Oreb only after the deploy,
+so that the daily sealing by today's route never breaks in between. The
+plan established this order.
 
 Part 2:
 
@@ -480,13 +505,18 @@ Part 2:
 2. The operator at Mani, at its return: removes Babbie's general key from
    Mani, which is `key-off`'s own remaining act there, applies the dotfiles,
    and sends the public half to Babbie. One visit does both changes' work.
-3. The small change that carries the public half.
+3. The small change that carries the public half, and its deploy.
 4. The first report.
 
 The operator's acts are these. Daily, the sealing: the face put on the watch,
-Wireless debugging turned on, and `seal`. Once each, the two visits above, at
-Oreb and at Mani's return. No deploy in this change is expected to restart
-Babbie; the plan establishes that before it promises it.
+Wireless debugging turned on, and `seal`. Once each: the line and the visit
+at Oreb, and the visit at Mani's return. And the deploys: the plan
+established that each deploy of this change restarts Babbie, since by
+weforge-infra's rule any change to the guest's configuration restarts the
+guest. Such a deploy is the
+operator's hand (principle 4), on the Mayor's schedule. The plan orders the
+work so that there are two: one for part 1 with part 2's side on Babbie, and
+one for Mani's public half.
 
 ## Failures
 
