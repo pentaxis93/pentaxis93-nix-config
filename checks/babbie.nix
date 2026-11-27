@@ -41,6 +41,79 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("grep -qF 'AAAAC3NzaC1lZDI1NTE5AAAAIDhBMUeIzDqGBMRaz8OP7dnSv1xXZS4145xRLx0a7BCI' /etc/ssh/authorized_keys.d/pentaxis93")
     # NixOS also emits a blank line for the empty authorizedKeys.keyFiles list.
     babbie.succeed("test \"$(grep -cv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/pentaxis93)\" -eq 2")
+
+    # A device task's key opens its one program in an account that holds
+    # nothing (change device-keys).
+    babbie.copy_from_host("${./fixtures/device-tasks/device}", "/root/device-key")
+    babbie.succeed("chmod 600 /root/device-key")
+    call = (
+        "ssh -T -F /dev/null -i /root/device-key -o IdentitiesOnly=yes"
+        " -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    )
+    box = "/var/lib/device-tasks/sealing"
+    # The driver runs each command under errexit and pipefail, so a
+    # refusal's status is read with execute, which returns it.
+    def status(command):
+        return babbie.execute(command, timeout=60)[0]
+    babbie.succeed("test \"$(id -nG sealing)\" = sealing")
+    babbie.succeed("test \"$(getent passwd sealing | cut -d: -f6)\" = /var/empty")
+    babbie.fail("nix config show trusted-users | grep -qw sealing")
+    babbie.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx sealing")
+    babbie.succeed("test \"$(stat -c '%U %G %a' /var/lib/device-tasks)\" = 'root root 755'")
+    babbie.succeed(f"test \"$(stat -c '%U %G %a' {box})\" = 'pentaxis93 sealing 750'")
+    babbie.succeed(f"test \"$(stat -c '%U %G %a' {box}/out)\" = 'pentaxis93 sealing 2750'")
+    babbie.succeed(f"test \"$(stat -c '%U %G %a' {box}/in)\" = 'sealing sealing 2770'")
+    babbie.succeed("test \"$(grep -cv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/sealing)\" -eq 1")
+    babbie.succeed("grep -q '^restrict,from=\"127.0.0.1,::1\",command=\"/nix/store/[^ ]*/bin/sealing /var/lib/device-tasks/sealing\" ssh-ed25519 ' /etc/ssh/authorized_keys.d/sealing")
+
+    # The two words, and nothing else. The due name is written under a
+    # umask that gives others nothing, as a session's may be.
+    assert status(f"{call} sealing@127.0.0.1 due") == 3
+    babbie.succeed(f"su - pentaxis93 -c \"umask 077; printf 'Salt & Void\\n' > {box}/out/due.next; chmod 640 {box}/out/due.next; mv {box}/out/due.next {box}/out/due\"")
+    babbie.succeed(f"test \"$(stat -c '%G %a' {box}/out/due)\" = 'sealing 640'")
+    assert babbie.succeed(f"{call} sealing@127.0.0.1 due") == "Salt & Void\n"
+
+    # The task's account writes nowhere but in its inward folder.
+    babbie.fail(f"runuser -u sealing -- touch {box}/out/x")
+    babbie.fail(f"runuser -u sealing -- touch {box}/x")
+    babbie.fail("runuser -u sealing -- touch /var/lib/device-tasks/second-copy/in/x")
+    assert status(f"{call} sealing@127.0.0.1 'touch /tmp/escaped; echo asked'") == 2
+    babbie.fail("test -e /tmp/escaped")
+    assert status(f"{call} sealing@127.0.0.1 sh") == 2
+    assert status(f"{call} sealing@127.0.0.1") == 2
+    assert status(f"{call} sealing@127.0.0.1 'due extra'") == 2
+
+    # No terminal and no forwarding are given.
+    # A forced terminal waits on its input, so each is given none.
+    assert "PTY allocation request failed" in babbie.execute(f"{call} -tt sealing@127.0.0.1 due </dev/null 2>&1", timeout=60)[1]
+    assert "administratively prohibited" in babbie.execute(f"{call} -W 127.0.0.1:22 sealing@127.0.0.1 </dev/null 2>&1", timeout=60)[1]
+
+    # From another address the key is refused.
+    other = babbie.succeed("ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1").strip()
+    babbie.fail(f"{call} sealing@{other} due")
+    babbie.succeed("journalctl -u sshd --no-pager | grep -q 'not from a permitted host'")
+
+    # One sealing's archive is taken whole, and one with a link is not.
+    babbie.succeed("mkdir -p /root/a/sitting-20261127T150800Z/packages && echo log > /root/a/sitting-20261127T150800Z/log.txt")
+    babbie.succeed("tar -C /root/a -cf /root/a.tar sitting-20261127T150800Z")
+    want = babbie.succeed("sha256sum /root/a.tar | cut -d' ' -f1").strip()
+    assert babbie.succeed(f"{call} sealing@127.0.0.1 send < /root/a.tar") == f"sha256 {want}\n"
+    babbie.succeed(f"su - pentaxis93 -c 'sha256sum {box}/in/sealing-*-{want[:12]}.tar' | grep -q {want}")
+    babbie.succeed("ln -s /etc/passwd /root/a/sitting-20261127T150800Z/link && tar -C /root/a -cf /root/b.tar sitting-20261127T150800Z")
+    assert status(f"{call} sealing@127.0.0.1 send < /root/b.tar") == 7
+    babbie.succeed(f"test \"$(ls -A {box}/in | wc -l)\" -eq 1")
+    # The archive is the task account's file, which rm would ask about.
+    babbie.succeed(f"su - pentaxis93 -c 'rm -f {box}/in/sealing-*.tar {box}/out/due'")
+    babbie.succeed(f"test -z \"$(ls -A {box}/in)\"")
+
+    # The second copy's account runs the program the consumer gives it.
+    assert babbie.succeed(f"{call} second-copy@127.0.0.1 wants") == "stand-in /var/lib/device-tasks/second-copy wants\n"
+    babbie.succeed("test \"$(id -nG second-copy)\" = second-copy")
+
+    # A task with no key admits nobody.
+    babbie.fail("grep -qsv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/keyless")
+    assert status(f"{call} keyless@127.0.0.1 due") == 255
+
     # OpenSSH releases differ in option-name capitalization in -T output.
     babbie.succeed("sshd -T | grep -qix 'passwordauthentication no'")
     babbie.succeed("test \"$(hostname)\" = babbie")

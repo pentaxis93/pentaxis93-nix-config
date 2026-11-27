@@ -13,13 +13,15 @@ https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git.
 
 `nixosModules.babbie` and `nixosModules.common` are `lib.modules.importApply`
 values carrying this flake's inputs. Babbie imports `common`, `server`,
-`builder`, `beads`, `gascity`, `library` and `weforge-method` (the WeForge
+`builder`, `beads`, `gascity`, `library`, `weforge-method` (the WeForge
 pack's programs and its carried `gc` build, `gc-unwrapped`, from the
-`weforge-method` input) itself. Modules use the consumer's packages and set
-no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*`
-options; they import no sops-nix or microvm.nix modules. The consumer permits
-`radicle-node-1.10.3` (insecure) and `bws` (unfree) in its own
-`nixpkgs.config`, as `checks/fixture.nix` does for the checks.
+`weforge-method` input) and `device-tasks` (each device task's account, key
+line and exchange directory, which the README's "Device tasks" explains)
+itself. Modules use the consumer's packages and set no `nixpkgs.pkgs`,
+`nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options; they import no
+sops-nix or microvm.nix modules. The consumer permits `radicle-node-1.10.3`
+(insecure) and `bws` (unfree) in its own `nixpkgs.config`, as
+`checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
 `agent-shortcuts` and `codex-settings` (the two crates' tests), `library-tools`
@@ -42,9 +44,13 @@ Nothing private is committed here. The consumer supplies `pentaxis93.local`
 for local writable storage, `pentaxis93.radicle.listen` and
 `pentaxis93.radicle.externalAddresses` for node addresses, and
 `pentaxis93.builder.{enable,hostName,sshUser,publicHostKey,keyFile}` for build
-delegation and SSH access. These options have no defaults; their meanings
-are documented in the README, as is `pentaxis93.localPaths`, which the
-consumer may set to hold directories on the local filesystem. `hosts/babbie` sets
+delegation and SSH access; these options have no defaults. For the devices'
+tasks it supplies `pentaxis93.deviceTasks.<task>.from`, the device's
+addresses, which a task with a key requires, and
+`pentaxis93.deviceTasks.second-copy.program`, which has no default. Their
+meanings are documented in the README, as is `pentaxis93.localPaths`, which
+the consumer may set to hold directories on the local filesystem. A device's
+public key goes under `hosts/babbie/device-keys/`. `hosts/babbie` sets
 `pentaxis93.workspace.{scratch,worktrees}`. weforge-infra owns secrets,
 deployment listen addresses and the guest's shell: grant, volumes, backup,
 health checks and secret provisioning.

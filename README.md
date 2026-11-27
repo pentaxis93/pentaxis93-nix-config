@@ -16,11 +16,12 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and `weforge-method` itself.
+Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
+`weforge-method` and `device-tasks` itself.
 
 | Path | Responsibility |
 | --- | --- |
-| `hosts/babbie/default.nix` | Babbie's imports, host name, state version, workspace locations and Gas City's directory layout |
+| `hosts/babbie/default.nix` | Babbie's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
 | `modules/terminal.nix` | Terminal packages, pinned agent harnesses and managed Claude Code settings |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts and writable Codex settings |
@@ -32,6 +33,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and 
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and Babbie's `gc`, installed from the `weforge-method` input |
+| `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
@@ -180,6 +182,180 @@ staging directory the procedure printed, which only root can read; remove
 that directory and start again. Never make a book writable to fix an
 import.
 
+## Device tasks
+
+Two of the operator's recurring tasks need one of their devices. The
+sealing copies a watch face's code off the watch beside Oreb, and the
+second copy keeps every private Radicle repository on Babbie held on Mani
+as well. Babbie holds no key that a device admits, so it never connects to
+a device: the device runs the task and calls Babbie, with a key made for
+that task alone. `modules/device-tasks.nix` declares what that call
+reaches, for each task in `pentaxis93.deviceTasks`. A stolen or misused
+task key opens only its task's words, from its device's address, in an
+account that holds nothing.
+
+### The line and the account
+
+Each task has an account of its own, named for the task, and Babbie admits
+the task's key for that account with one line:
+
+```text
+restrict,from="<a>,<b>",command="<program> /var/lib/device-tasks/<task>" ssh-ed25519 <key> <task>-device
+```
+
+`restrict` gives the key no terminal and no forwarding. `from=` admits it
+only from the device's tailnet addresses, its IPv4 and IPv6 both, since the
+device's call may use either. `command=` runs the task's one program
+whatever the device asked for. The program reads the device's request from
+`SSH_ORIGINAL_COMMAND`, accepts only its own exact words, and refuses
+anything else with status 2 and a line naming its words, so no request
+reaches a shell. The account is a system account with a group of its own
+and no other, `/var/empty` for its home, outside `wheel` and outside Nix's
+trusted users. It has a login shell only because sshd runs a forced command
+through one.
+
+Each task has these options:
+
+| Option | Meaning |
+| --- | --- |
+| `key` | The device's public key file for the task: one line, `ssh-ed25519`, the key and an optional comment, which the line replaces with `<task>-device`. The default, `null`, admits nobody |
+| `from` | The device's tailnet addresses, IPv4 or IPv6; empty by default, and a task with a key and no address fails the evaluation |
+| `program` | Absolute path of the task's one program, given the exchange directory as its one argument |
+| `exchange` | Read-only: `/var/lib/device-tasks/<task>` |
+
+Babbie declares two tasks, `sealing` and `second-copy`. The sealing's
+program is this repository's; the second copy's is weforge-infra's, beside
+the second-node service that reads and writes the same files, which
+weforge-infra documents.
+
+### The exchange directory
+
+A task's account and Babbie's side trade files through the task's exchange
+directory, which has one folder for each direction. Babbie's side is the
+account `pentaxis93`: its sessions and the second-node service. It is a
+member of each task's group, which is how it reads and clears `in`; the
+task's account is in no group but its own and writes nowhere but `in`.
+
+| Path | Owner, group, mode | Who writes | Who reads |
+| --- | --- | --- | --- |
+| `/var/lib/device-tasks` | `root`, `root`, 0755 | nobody | all |
+| `<task>` | `pentaxis93`, `<task>`, 0750 | nobody | both |
+| `<task>/out` | `pentaxis93`, `<task>`, 2750 | Babbie's side | the task's account |
+| `<task>/in` | `<task>`, `<task>`, 2770 | the task's account | Babbie's side, which also clears it |
+
+Both folders pass their group on to what is made in them, so a file
+Babbie's side writes in `out` belongs to the task's group. Each side writes
+its files with mode 0640, so the other side can read them whatever the
+writer's umask. The directories are in `/var/lib`, which persists across
+Babbie's restarts and is not backed up, since what passes through them is
+in transit.
+
+### The sealing
+
+The operator seals a face by putting it on the watch, turning Wireless
+debugging on and running `seal` on Oreb. `seal` asks Babbie for the due
+face's name with the word `due`, copies the face off the watch under that
+name, sends the archive with the word `send`, and checks that the SHA-256
+Babbie prints is its own. A session on Babbie names the due face before
+the sealing and takes the archive after it. escapewheel.org's routine for a
+new entry says when; this section says how.
+
+Two files pass through `/var/lib/device-tasks/sealing`:
+
+- `out/due` is one line, the due face's name ending in a newline. It is
+  absent when no face is due.
+- `in/sealing-<stamp>-<hash>.tar` is one sealing's archive, with `<stamp>`
+  the UTC time it arrived as `YYYYMMDDTHHMMSSZ` and `<hash>` the first 12
+  hex digits of its SHA-256. It holds one folder, `sitting-` and the time
+  of the copy on Oreb in the same form, since escapewheel.org's kit keeps
+  the older word for the act.
+
+A face's name is valid when it has 1 to 64 characters, each a Unicode
+letter or digit, a space, or one of `& ' - . , ! ? ( ) : +`; at least one
+of them is an ASCII letter or digit, from which the kit makes the face's
+file name; and it does not start with `-` or a space, end with a space, or
+contain `..`. So "Salt & Void" and "Étoile No. 5" are valid, and `-rf`,
+`a/b`, `!!!` and a name of two lines are not. `due` prints no name out of
+this form, and `seal` uses none.
+
+The three steps below run in one shell, which keeps `d` and `a` from one
+to the next. To name the due face, write the name by a quoted
+here-document, since a name may hold an apostrophe, and rename it into
+place so that `due` never reads half a file. The same lines replace a name
+already due. The mode is set because the sealing's account reads the file
+through its group:
+
+```sh
+d=/var/lib/device-tasks/sealing
+cat > "$d/out/due.next" <<'NAME'
+Salt & Void
+NAME
+chmod 640 "$d/out/due.next" && mv "$d/out/due.next" "$d/out/due"
+```
+
+To take an archive, copy it out and unpack the copy, which leaves its
+`sitting-` folder in the new directory `$s`. With more than one waiting,
+this takes the newest; say so to the liaison, since the older ones stay in
+`in` and count towards the eight. When none waits, `a` is empty and no
+sealing has arrived:
+
+```sh
+s=$(mktemp -d)
+a=$(ls -t "$d"/in/sealing-*.tar | head -n 1)
+cp "$a" "$s/" && (cd "$s" && tar -xf "${a##*/}")
+```
+
+escapewheel.org's routine says what of `$s` is kept. Once the face is
+kept, clear both files. The archive belongs to the sealing's account and is
+not writable by Babbie's side, so `rm` would ask before removing it when
+run at a terminal; `-f` removes it without asking:
+
+```sh
+rm -f "$d/out/due" "$a"
+```
+
+A file whose name starts with `.taking-` is a send still arriving, or one
+that was cut off. It is the program's: leave it, since the next send
+removes one that is over an hour old.
+
+`due` and `send` answer by status:
+
+| Word | Status | Meaning |
+| --- | --- | --- |
+| `due` | 0 | Prints the name and a newline |
+| `due` | 3 | No face is due; prints nothing |
+| `due` | 4 | `out/due` is out of form or unreadable |
+| `send` | 0 | Prints `sha256 <64 hex digits>` and a newline |
+| `send` | 5 | Eight archives already wait; nothing is taken |
+| `send` | 6 | The input is over 64 MiB; nothing is taken |
+| `send` | 7 | The input is not one sealing's archive; nothing is taken |
+| any other | 2 | Prints on stderr the words it knows |
+
+`send` takes an archive only if it holds nothing but regular files and
+directories, all under one relative `sitting-YYYYMMDDTHHMMSSZ` folder: no
+link, no device file, no absolute path and no `..`, since a session unpacks
+it. It never replaces a file, and a refusal leaves nothing behind. Status 1
+means the program could not read or write a file it needed.
+
+### Admitting a device's key
+
+A device makes its task key when the operator applies the dotfiles there,
+and the operator brings its public half to Babbie as
+`~/device-keys/<comment>.pub`. The sealing's key is Oreb's, with the comment
+`oreb-sealing`, and the second copy's is Mani's, `mani-second-copy`. A
+session admits it so:
+
+1. Check that the file is one line of three fields: `ssh-ed25519`, the key,
+   and the expected comment. Refuse anything else.
+2. Commit it as `hosts/babbie/device-keys/<comment>.pub` and set the task's
+   `key` to that file in `hosts/babbie/default.nix`.
+3. The consumer supplies the task's `from` in weforge-infra. A session
+   reads the device's addresses there with `tailscale ip -4 <device>` and
+   `tailscale ip -6 <device>`.
+
+The key is admitted once weforge-infra deploys the merge, a deploy that
+restarts Babbie and is the operator's to run.
+
 ## Consumption by weforge-infra
 
 Add this flake as an input using the public seed, with its `nixpkgs` following
@@ -226,6 +402,14 @@ The consumer supplies the following options, which have no defaults:
 | `pentaxis93.builder.sshUser` | SSH user for the remote builder |
 | `pentaxis93.builder.publicHostKey` | Base64 encoding of the builder's complete SSH public host key line |
 | `pentaxis93.builder.keyFile` | Root-readable SSH private key path outside the Nix store |
+
+For the devices' tasks the consumer supplies two more: each task's
+`pentaxis93.deviceTasks.<task>.from`, the device's tailnet addresses, and
+`pentaxis93.deviceTasks.second-copy.program`, the absolute path of
+weforge-infra's second-copy program. The second copy's program has no
+default, so Babbie's configuration does not evaluate without it; a task
+with a key and no addresses fails the evaluation too ([Device
+tasks](#device-tasks)).
 
 The consumer may also set `pentaxis93.localPaths`, absolute directories held
 on `pentaxis93.local` instead of the filesystem they appear in; it defaults
@@ -287,7 +471,7 @@ The flake exports ten checks under `checks.x86_64-linux`:
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
-| `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers and builder configuration with fixtures |
+| `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
 | `agent-shortcuts` | The `cl` and `cx` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |

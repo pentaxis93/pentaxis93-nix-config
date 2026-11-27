@@ -1,5 +1,5 @@
 inputs:
-{ lib, ... }:
+{ lib, pkgs, ... }:
 {
   imports = [
     (lib.modules.importApply ../../modules/common.nix inputs)
@@ -9,6 +9,7 @@ inputs:
     ../../modules/gascity.nix
     ../../modules/library.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)
+    ../../modules/device-tasks.nix
   ];
 
   pentaxis93.workspace = {
@@ -31,6 +32,15 @@ inputs:
     "d /var/home/pentaxis93/cities/weforge/.gc 0700 pentaxis93 users -"
     "L+ /var/home/pentaxis93/cities/weforge/.gc/worktrees - - - - /var/mnt/worktrees/cities/weforge"
   ];
+
+  # The devices' recurring tasks (change device-keys). The consumer gives
+  # each task its device's addresses, and the second copy its program.
+  # Each key is the device's public half, committed here when the device
+  # has made it; until then the task admits nobody.
+  pentaxis93.deviceTasks = {
+    sealing.program = lib.getExe (pkgs.callPackage ../../modules/device-tasks/sealing/package.nix { });
+    second-copy = { };
+  };
 
   networking.hostName = "babbie";
   system.stateVersion = "26.05";
