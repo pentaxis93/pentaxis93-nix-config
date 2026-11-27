@@ -1,11 +1,11 @@
 # Device keys: a device's recurring task calls Babbie with a key that opens one program
 
-Date: 2026-11-27. Status: the design was approved section by section by the
-liaison as the operator's envoy on 2026-11-27. An outside review read the
-finished spec that day, and the operator decided four points after it. The
-spec waits for its approval under the operator's standing decision on an
-envoy spec. Slug: `device-keys`. Home: pentaxis93-nix-config, with parts in
-the operator's dotfiles, escapewheel.org and weforge-infra.
+Date: 2026-11-27. Status: approved on 2026-11-27 (about 16:01 UTC) by the
+liaison as the operator's envoy, under the operator's standing decision on
+an envoy spec, after an outside review read the finished spec that day and
+the operator decided four points on it. Slug: `device-keys`. Home:
+pentaxis93-nix-config, with parts in the operator's dotfiles,
+escapewheel.org and weforge-infra.
 
 The design was made in an envoy brainstorm on 2026-11-27, by the operator's
 decision of that day (about 15:18 UTC): the liaison sat in the operator's
@@ -632,3 +632,9 @@ names `seal` and `sealing`.
    offline. Reason: one missed run is ordinary, and two in a row mean Mani
    is not reporting. Set aside: one period, which would show a present Mani
    as offline at every late run.
+8. **A returning Mani starts with the tolerance whole.** No gap is counted
+   from a report that is no longer fresh, and the 30 minutes run from the
+   first fresh report that shows the gap. Reason: Mani's absence is no
+   fault, so the time it was away is not time a gap was tolerated. Set
+   aside: counting from a stale report, which would fail a returning Mani
+   at once.
