@@ -962,10 +962,9 @@ Labelled `deploy`. **Restarts this machine: yes**, and edge, whose
 configuration changes with the policy's hash; by today's route, from Oreb or
 Mani, at the moment the Mayor picks (decision 12).
 
-- [ ] **Step 1:** the Mayor's handoff taken. By the operator's hand, or by
-      a narrow key once one exists, on the workstation, in weforge-infra's
-      checkout at part 3's merge, `bin/deploy --skip-checks
-      .#metal-1`, detached, until `Deployment confirmed.` with no rollback
+- [ ] **Step 1:** the Mayor's handoff taken. By the operator's hand, on
+      the workstation, in weforge-infra's checkout at part 3's merge,
+      `bin/deploy --skip-checks .#metal-1`, detached, until `Deployment confirmed.` with no rollback
       line. A rollback is the move back: read `zfs list -r rpool/vm` on the
       host, confirm `rpool/vm/babbie` is back with the mark cleared and the
       guest up, and mail the Mayor; do not retry.
@@ -1086,7 +1085,7 @@ Commit: subject `Follow the factory's machine to its new name, with forwarding o
 
 #### Task 4.3: applied on the devices (the operator, carried by the Mayor)
 
-After the merge, by the operator's hand, or by a narrow key once one exists:
+After the merge, by the operator's hand:
 `chezmoi apply` runs on Oreb and on Mani, and each planning scope's hub
 address there is set to the machine's new name
 (each checkout's `.beads/config.yaml` sync remote, as the dotfiles' README
@@ -3122,7 +3121,7 @@ Commit: subject `Let each workstation refresh its weforge-infra recovery checkou
 
 #### Task 18.3: applied, and the first runs read (the operator, carried by the Mayor)
 
-After the merge, by the operator's hand, or by a narrow key once one exists:
+After the merge, by the operator's hand:
 `chezmoi apply` runs on Oreb and on Mani and, after the first run on each,
 `systemctl --user status weforge-infra-refresh` and the recovery
 directory's newest build are read. The Mayor

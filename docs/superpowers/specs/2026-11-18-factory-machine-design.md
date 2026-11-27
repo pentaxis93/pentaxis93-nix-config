@@ -66,9 +66,11 @@ its later dates as well.
    decision stands: a factory never holds a key into its owner's other
    machines and never depends on reaching into them, and this machine gains
    its own way to run a deploy that restarts it. Files move by Tailscale's
-   file sharing. Until narrow keys exist (change device-keys), what a step
-   needs on the devices is done by the operator's hand, from a command a
-   session hands them, and the operator accepts that friction.
+   file sharing. What a step needs on the devices is done by the operator's
+   hand, from a command a session hands them, and the operator accepts that
+   friction. Change `device-keys` gave the two recurring tasks to the
+   devices themselves, which call this machine, and no key lets a session
+   act on a device.
 
    The decision's record, in order:
    - 2026-11-18, about 06:44: the key stays on the devices as the operator's
@@ -878,8 +880,8 @@ address. If it cannot, the step is named beside the claim as a dependence
 and a follow-up is filed.
 
 Until both are moved, what either needs on a workstation is done by the
-operator's hand, or by a narrow key once one exists, since the machine's
-key comes off the devices at once (decision 4, part 6). With both moved, the
+operator's hand, since the machine's key comes off the devices at once
+(decision 4, part 6). With both moved, the
 factory needs nothing on the operator's devices.
 
 ### The minter
@@ -1209,8 +1211,8 @@ Their own acts, gathered:
   workstations' SSH, with its policy test; remove it at part 6.
 - Remove this machine's key from their devices' authorized keys at once
   (part 6).
-- Run by hand, until narrow keys exist, what a step needs on their devices,
-  from the command a session hands them.
+- Run by hand what a step needs on their devices, from the command a
+  session hands them.
 - Sign, from one of their devices, the first commit the door runs and each
   main of weforge-infra that changes a signed path, before the door runs it.
 - On each run of the credentials' rotation, make the new token and, where
