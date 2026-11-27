@@ -368,9 +368,9 @@ install no longer makes a command of that name. Another hand,
 orders the changes.
 
 **What stays by hand**, as the sitting steps have it: the first pairing with
-the watch, and the kit's install (decision 8). The install of the kit that
-carries the unattended form is the install that has been waiting since the
-kit's prompts changed.
+the watch, and the kit's install (decision 8). The kit that carries the
+unattended form is installed once by the operator's hand, at their visit to
+Oreb in part 1.
 
 ## Part 2: the second copy on Mani
 
