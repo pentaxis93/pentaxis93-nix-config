@@ -63,9 +63,12 @@ derived from them.
    hand.** Applying the dotfiles on a device is such a setup. Source: the
    same decision.
 5. **The operator's hand is used only for what only it can do.** Source:
-   their low-friction principle of 2026-11-26.
+   the operator agreed to it as stated on 2026-11-27 (about 15:18 UTC). It
+   is the part of their low-friction principle of 2026-11-26 that `key-off`
+   left standing; `key-off` replaced that decision only in its keeping of
+   Babbie's general key on the devices.
 
-The design also rests on these, each decided earlier:
+The design also rests on these, each decided apart from that agreement:
 
 6. **The keys and the device-side scripts live in the operator's own setup,
    pentaxis93-nix-config and their dotfiles, and never in the product.**
@@ -84,6 +87,11 @@ The design also rests on these, each decided earlier:
    2026-11-18, and weforge-infra's rule for tagged guests.
 10. **A text that rests on a login is brought true; a record of decisions
     is never rewritten.** Source: `key-off`'s own rule.
+11. **The operator's sitting is their word to publish.** escapewheel.org's
+    entries go up with no preview: once a sitting's face is kept and the
+    working's Site entry is finished, the city publishes the entry. Source:
+    the operator's decision of 2026-11-27 (about 15:40 UTC), on change
+    `entry-routine`.
 
 Principle 2 is read throughout as the envoy read it: a key is narrow when
 its one program bounds what its holder can do. A line that is narrow in form
@@ -217,6 +225,10 @@ The daily act is this. A session names the due face on Babbie. The operator
 puts that face on the watch in Pujie, turns Wireless debugging on, and runs
 one command on Oreb, `sit`, typing nothing. Wireless debugging cannot be
 turned on from afar, so a hand at the watch is part of every sitting.
+
+`sit` is more than a copy. By principle 11 it is the operator's word to
+publish the entry. So nothing in this design runs `sit` but the operator's
+own hand: no timer and no session starts it, and the design never adds one.
 
 **On Babbie.** The account is `sitting`. Its program has two words:
 
@@ -377,9 +389,11 @@ Part 2:
 4. The small change that carries the public half.
 5. The first report.
 
-The operator's acts are those two visits and a word to the liaison before a
-device goes away for long. No deploy in this change is expected to restart
-Babbie; the plan establishes that before it promises it.
+The operator's acts are these. Daily, the sitting: the face put on the watch,
+Wireless debugging turned on, and `sit`. Once each, the two visits above, at
+Oreb and at Mani's return. And a word to the liaison before a device goes
+away for long. No deploy in this change is expected to restart Babbie; the
+plan establishes that before it promises it.
 
 ## Failures
 
@@ -457,8 +471,10 @@ option set aside.
    of its files shared between two repositories.
 3. **The daily sitting is one command on Oreb.** It asks Babbie which face
    is due, runs the sitting without questions and sends the archive. Reason:
-   principle 5, since the hand at the watch is needed and nothing else is.
-   Set aside: the sitting by hand as today, with the name typed.
+   principle 5, since the hand at the watch is needed and nothing else is;
+   and principle 11, since the command is the operator's word to publish
+   and so is theirs to start. Set aside: the sitting by hand as today, with
+   the name typed.
 4. **`sit` prints the name and goes on, with no keypress to confirm it.**
    Reason: principle 5, and a daily confirmation is answered by habit. The
    guard on the face is the check that does not depend on attention. Set
