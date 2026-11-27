@@ -133,14 +133,6 @@ in
               RequestTTY = "yes";
               RemoteCommand = "tmux new-session -A -s main";
             };
-            mani = {
-              HostName = "mani.tailee4ebe.ts.net";
-              User = "pentaxis93";
-            };
-            oreb = {
-              HostName = "oreb.tailee4ebe.ts.net";
-              User = "pentaxis93";
-            };
             "git.weforge.build".User = "git";
             "github.com" = { };
             "*" = {

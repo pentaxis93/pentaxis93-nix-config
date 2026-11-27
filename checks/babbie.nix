@@ -60,6 +60,9 @@ pkgs.testers.runNixOSTest {
     babbie.succeed("su - pentaxis93 -c 'ssh -G babbie-seat' | grep -qx 'remotecommand tmux new-session -A -s main'")
     # OpenSSH 10 normalizes RequestTTY yes to true in -G output.
     babbie.succeed("su - pentaxis93 -c 'ssh -G babbie-seat' | grep -Eqx 'requesttty (yes|true)'")
+    # No alias reaches the operator's devices: each name resolves to itself.
+    babbie.succeed("su - pentaxis93 -c 'ssh -G mani' | grep -qx 'hostname mani'")
+    babbie.succeed("su - pentaxis93 -c 'ssh -G oreb' | grep -qx 'hostname oreb'")
     babbie.succeed("su - pentaxis93 -c 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     babbie.succeed("su - pentaxis93 -c 'test \"$EDITOR\" = hx && command -v \"$EDITOR\"'")
     babbie.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
