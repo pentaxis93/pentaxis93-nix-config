@@ -1657,7 +1657,7 @@ name.
   | `input_that_is_no_archive_is_refused` | the bytes `hello`; again with no bytes | status 7 each; nothing left |
   | `an_archive_with_a_pax_header_is_refused` | a tar whose first entry is a pax extended header giving another `path` | status 7 |
   | `an_archive_with_a_gnu_long_name_is_refused` | a tar with a GNU long-name entry | status 7 |
-  | `an_archive_cut_short_is_refused` | a good tar with its last 600 bytes cut off | status 7; nothing left |
+  | `an_archive_cut_short_is_refused` | a good tar whose last file holds 4096 bytes, cut off in the middle of that file's bytes | status 7; nothing left |
   | `a_file_being_taken_counts_toward_the_eight` | seven archives and one fresh `.taking-x` in `in` | status 5 |
   | `a_taking_file_left_over_an_hour_is_removed` | a `.taking-x` changed two hours before the clock | the file is gone after a `send`, which is taken |
 - [ ] **Step 3: Run them and see them fail.** `cargo test` in the crate.
@@ -2794,8 +2794,9 @@ waits on it and on Task 3.4.
   liaison.
 - **The order differs from the spec's first list.** The sealing's key is
   made by one pasted line before anything is built, and the dotfiles are
-  applied on Oreb at the deploy's visit, so that the daily sealing by
-  today's route never breaks. The spec's list now reads this way.
+  applied on Oreb only after the first deploy, at the visit of Task 2.7, so
+  that the daily sealing by today's route never breaks. The spec's list now
+  reads this way.
 - **The spec gained a `Non-goals` section**, which derive reads. It states
   only what the spec already put outside the change.
 - **The window after the first deploy.** Parts 1 and 2 merge only after
@@ -2860,6 +2861,8 @@ Taken:
   script is tested by running it; the pins' folder is private.
 - The VM check proves each refusal by its own message, and that the task's
   account writes nowhere but its inward folder.
+- The reviewer then read the fixes, and found one test's archive cut too
+  late to cut a file short; it now cuts within a file's bytes.
 - The routine's lines take a name with an apostrophe and the newest of
   several archives.
 - Smaller points: the limit's reasoning, the files' modes in the ops
