@@ -32,6 +32,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library` and 
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and Babbie's `gc`, installed from the `weforge-method` input |
+| `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
@@ -281,7 +282,7 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports nine checks under `checks.x86_64-linux`:
+The flake exports ten checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
@@ -293,6 +294,7 @@ The flake exports nine checks under `checks.x86_64-linux`:
 | `gascity-pins` | Babbie's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
+| `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule and the archive's check |
 | `worktree-hooks` | Worktree creation and removal hooks |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a
