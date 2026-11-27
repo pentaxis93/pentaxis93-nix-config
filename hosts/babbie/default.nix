@@ -38,7 +38,10 @@ inputs:
   # Each key is the device's public half, committed here when the device
   # has made it; until then the task admits nobody.
   pentaxis93.deviceTasks = {
-    sealing.program = lib.getExe (pkgs.callPackage ../../modules/device-tasks/sealing/package.nix { });
+    sealing = {
+      key = ./device-keys/oreb-sealing.pub;
+      program = lib.getExe (pkgs.callPackage ../../modules/device-tasks/sealing/package.nix { });
+    };
     second-copy = { };
   };
 

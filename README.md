@@ -33,6 +33,7 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and Babbie's `gc`, installed from the `weforge-method` input |
+| `hosts/babbie/device-keys/` | The public halves of the devices' task keys |
 | `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
