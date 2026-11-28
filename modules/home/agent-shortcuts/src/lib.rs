@@ -1,4 +1,4 @@
-//! Shared implementation for the cx and cl agent shortcuts.
+//! Shared implementation for the cx, cl and gm agent shortcuts.
 
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -7,13 +7,15 @@ use std::process::Command;
 pub enum Harness {
     Codex,
     Claude,
+    Gemini,
 }
 
 struct Spec {
     native: &'static str,
     shortcut: &'static str,
     model: &'static str,
-    effort: &'static str,
+    /// The default effort, or none for a harness without a reasoning-effort setting.
+    effort: Option<&'static str>,
     aliases: &'static [(&'static str, &'static str)],
 }
 
@@ -21,7 +23,7 @@ const CODEX: Spec = Spec {
     native: "codex",
     shortcut: "cx",
     model: "sol",
-    effort: "medium",
+    effort: Some("medium"),
     aliases: &[
         ("sol", "gpt-5.6-sol"),
         ("luna", "gpt-5.6-luna"),
@@ -34,8 +36,19 @@ const CLAUDE: Spec = Spec {
     native: "claude",
     shortcut: "cl",
     model: "opus",
-    effort: "medium",
+    effort: Some("medium"),
     aliases: &[("opus", "opus"), ("sonnet", "sonnet"), ("fable", "fable")],
+};
+
+const GEMINI: Spec = Spec {
+    native: "gemini",
+    shortcut: "gm",
+    model: "pro",
+    effort: None,
+    aliases: &[
+        ("pro", "gemini-3.1-pro-preview"),
+        ("flash", "gemini-3.5-flash"),
+    ],
 };
 
 const EFFORTS: &[(&str, &str)] = &[
@@ -56,6 +69,7 @@ impl Harness {
         match self {
             Harness::Codex => &CODEX,
             Harness::Claude => &CLAUDE,
+            Harness::Gemini => &GEMINI,
         }
     }
 }
@@ -128,8 +142,27 @@ pub fn parse(
     }
 
     let spec = harness.spec();
+    let Some(default_effort) = spec.effort else {
+        // Gemini CLI has no reasoning-effort setting: a launcher effort token
+        // would be silently dropped, so it is refused.
+        if launcher_args.len() > 1 || launcher_args.first().is_some_and(|a| effort_of(a).is_some())
+        {
+            return Err(usage_error(format!(
+                "{} takes no effort: Gemini CLI has no reasoning-effort option; use --help",
+                spec.shortcut
+            )));
+        }
+        let model = launcher_args.first().map_or(spec.model, |m| m.as_str());
+        let model = spec
+            .aliases
+            .iter()
+            .find(|(k, _)| *k == model)
+            .map_or(model, |(_, v)| v)
+            .to_string();
+        return Ok((model, String::new(), native_args));
+    };
     let mut model = spec.model.to_string();
-    let mut effort = spec.effort.to_string();
+    let mut effort = default_effort.to_string();
     if launcher_args.len() == 1 && effort_of(&launcher_args[0]).is_some() {
         effort = effort_of(&launcher_args[0]).unwrap().to_string();
     } else if !launcher_args.is_empty() {
@@ -178,6 +211,7 @@ pub fn native_argv(
             effort.into(),
             "--dangerously-skip-permissions".into(),
         ]),
+        Harness::Gemini => v.extend(["--approval-mode".into(), "yolo".into()]),
     }
     v.extend(native_args.iter().cloned());
     v
@@ -191,6 +225,17 @@ pub fn help(harness: Harness) -> String {
         .map(|(k, v)| format!("{k}={v}"))
         .collect::<Vec<_>>()
         .join(", ");
+    let Some(effort) = s.effort else {
+        return format!(
+            "Usage: {} [model] [-- native-arguments...]\n\
+             Default: {}\n\
+             Gemini CLI has no reasoning-effort option, so none is accepted.\n\
+             Model aliases: {}\n\
+             Every launch enables the native approval bypass (--approval-mode yolo).\n\
+             Arguments after -- pass through unchanged.\n",
+            s.shortcut, s.model, aliases
+        );
+    };
     format!(
         "Usage: {} [model] [effort] [-- native-arguments...]\n\
          Default: {} at {} effort\n\
@@ -198,7 +243,7 @@ pub fn help(harness: Harness) -> String {
          Model aliases: {}\n\
          Every launch enables the native permission and sandbox bypass.\n\
          Arguments after -- pass through unchanged.\n",
-        s.shortcut, s.model, s.effort, aliases
+        s.shortcut, s.model, effort, aliases
     )
 }
 

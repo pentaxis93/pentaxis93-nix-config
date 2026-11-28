@@ -3,7 +3,7 @@ name = "agent-shortcuts"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "The cl and cx shortcuts that launch Claude Code and Codex"
+description = "The cl, cx and gm shortcuts that launch Claude Code, Codex and Gemini CLI"
 publish = false
 
 [lib]
@@ -16,6 +16,10 @@ path = "src/bin/cl.rs"
 [[bin]]
 name = "cx"
 path = "src/bin/cx.rs"
+
+[[bin]]
+name = "gm"
+path = "src/bin/gm.rs"
 
 [dev-dependencies]
 serde_json = "1"

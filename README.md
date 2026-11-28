@@ -23,8 +23,8 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
 | --- | --- |
 | `hosts/babbie/default.nix` | Babbie's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
-| `modules/terminal.nix` | Terminal packages, pinned agent harnesses and managed Claude Code settings |
-| `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts and writable Codex settings |
+| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Gemini CLI) and their managed settings |
+| `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
 | `modules/local-paths.nix`, `modules/local-paths.sh` | Directories held on the local filesystem and bound over their own paths |
@@ -474,7 +474,7 @@ The flake exports ten checks under `checks.x86_64-linux`:
 | `toplevel` | Builds the fixture's NixOS system closure |
 | `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
-| `agent-shortcuts` | The `cl` and `cx` shortcuts' Rust crate: its build and tests |
+| `agent-shortcuts` | The `cl`, `cx` and `gm` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
 | `gascity-pins` | Babbie's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |

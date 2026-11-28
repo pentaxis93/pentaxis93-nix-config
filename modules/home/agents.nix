@@ -22,6 +22,7 @@ in
   home.file = {
     ".local/bin/cl".source = "${shortcuts}/bin/cl";
     ".local/bin/cx".source = "${shortcuts}/bin/cx";
+    ".local/bin/gm".source = "${shortcuts}/bin/gm";
     ".claude/statusline-command.sh".source = ./claude/statusline-command.sh;
   };
 

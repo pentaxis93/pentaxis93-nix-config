@@ -110,6 +110,7 @@ in
         playwrightCli
         harnesses.claude-code
         harnesses.codex
+        harnesses.gemini-cli
       ];
 
     nix.settings = {
@@ -130,6 +131,13 @@ in
     environment.etc = {
       "claude-code/managed-settings.d/pentaxis93.json".source =
         json.generate "pentaxis93.json" config.pentaxis93.claudeCode.settings;
+      # Gemini CLI's system settings: Nix owns updates, not the tool.
+      "gemini-cli/settings.json".source = json.generate "gemini-settings.json" {
+        general = {
+          enableAutoUpdate = false;
+          enableAutoUpdateNotification = false;
+        };
+      };
     };
   };
 }

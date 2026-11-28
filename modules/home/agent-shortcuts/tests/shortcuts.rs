@@ -26,7 +26,7 @@ impl Fixture {
         )
         .unwrap();
         fs::set_permissions(&native, fs::Permissions::from_mode(0o755)).unwrap();
-        for command in ["codex", "claude"] {
+        for command in ["codex", "claude", "gemini"] {
             symlink(&native, fake_bin.join(command)).unwrap();
         }
         let path = format!(
@@ -46,6 +46,7 @@ impl Fixture {
         match command {
             "cx" => env!("CARGO_BIN_EXE_cx"),
             "cl" => env!("CARGO_BIN_EXE_cl"),
+            "gm" => env!("CARGO_BIN_EXE_gm"),
             other => panic!("unknown command {other}"),
         }
     }
@@ -90,7 +91,7 @@ fn ok(o: &Output) {
 }
 
 #[test]
-fn default_argv_for_both_harnesses() {
+fn default_argv_for_all_harnesses() {
     let f = Fixture::new();
     ok(&f.run("cx", &[]));
     assert_eq!(
@@ -114,6 +115,46 @@ fn default_argv_for_both_harnesses() {
             "--dangerously-skip-permissions"
         ])
     );
+    ok(&f.run("gm", &[]));
+    assert_eq!(f.last(), strs(&["--model", "gemini-3.1-pro-preview", "--approval-mode", "yolo"]));
+}
+
+#[test]
+fn gemini_models_native_arguments_and_no_effort() {
+    let f = Fixture::new();
+    for (alias, expected) in [
+        ("pro", "gemini-3.1-pro-preview"),
+        ("flash", "gemini-3.5-flash"),
+        ("flash-lite", "flash-lite"),
+    ] {
+        ok(&f.run("gm", &[alias]));
+        assert_eq!(f.last(), strs(&["--model", expected, "--approval-mode", "yolo"]));
+    }
+    ok(&f.run("gm", &["gemini-3-pro-preview", "--", "--resume", ""]));
+    assert_eq!(
+        f.last(),
+        strs(&[
+            "--model",
+            "gemini-3-pro-preview",
+            "--approval-mode",
+            "yolo",
+            "--resume",
+            "",
+        ])
+    );
+
+    let before = f.capture.exists();
+    for args in [&["high"][..], &["xh"], &["max"], &["flash", "high"], &["a", "b"]] {
+        let o = f.run("gm", args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}");
+        let err = String::from_utf8_lossy(&o.stderr).into_owned();
+        assert!(err.contains("gm takes no effort: Gemini CLI has no reasoning-effort option") && err.contains("--help"), "{err}");
+    }
+    assert_eq!(f.capture.exists(), before);
+    let o = f.run("gm", &["--help"]);
+    assert_eq!(o.status.code(), Some(0));
+    let out = String::from_utf8_lossy(&o.stdout).into_owned();
+    assert!(out.contains("Usage: gm") && out.contains("yolo"), "{out}");
 }
 
 #[test]
@@ -199,7 +240,7 @@ fn effort_spellings_and_defaults_model_token() {
 #[test]
 fn help_and_parse_errors_do_not_launch() {
     let f = Fixture::new();
-    for command in ["cx", "cl"] {
+    for command in ["cx", "cl", "gm"] {
         let o = f.run(command, &["--help"]);
         assert_eq!(o.status.code(), Some(0));
         let out = String::from_utf8_lossy(&o.stdout).into_owned();
