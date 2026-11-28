@@ -180,6 +180,34 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'codex --version'")
     weforge.succeed("su - pentaxis93 -c 'agy --version'")
     weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
+
+    # agy reads the skills of a cloned source through links its units keep:
+    # nothing before the clone, a link once a skill appears, a rename
+    # relinked, the operator's own entry left alone, a removal unlinked.
+    agy_skills = "/var/home/pentaxis93/.gemini/config/skills"
+    skill_source = "/var/home/pentaxis93/src/sigil-craft/skills"
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active agy-skill-links.path"), timeout=60)
+    weforge.succeed(as_user("systemctl --user show -P Result agy-skill-links.service") + " | grep -qx success")
+    weforge.succeed(f"test ! -e {agy_skills}/probe")
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {skill_source}/probe && touch {skill_source}/probe/SKILL.md'")
+    weforge.wait_until_succeeds(f"test \"$(readlink {agy_skills}/probe)\" = {skill_source}/probe", timeout=30)
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir {agy_skills}/own && mkdir {skill_source}/own && mv {skill_source}/probe {skill_source}/renamed'")
+    weforge.wait_until_succeeds(f"test \"$(readlink {agy_skills}/renamed)\" = {skill_source}/renamed && test ! -L {agy_skills}/probe", timeout=30)
+    weforge.succeed(f"test -d {agy_skills}/own && test ! -L {agy_skills}/own")
+    weforge.succeed(f"su - pentaxis93 -c 'rm -r {skill_source}/renamed'")
+    weforge.wait_until_succeeds(f"test ! -L {agy_skills}/renamed", timeout=30)
+    # A burst of changes, more than systemd's default start limit allows,
+    # leaves the watcher watching, and a later change is still linked.
+    weforge.succeed(f"su - pentaxis93 -c 'for i in $(seq 12); do mkdir {skill_source}/burst$i; sleep 0.3; done'")
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir {skill_source}/after'")
+    weforge.wait_until_succeeds(f"for s in $(seq -f burst%g 12) after; do test \"$(readlink {agy_skills}/$s)\" = {skill_source}/$s || exit 1; done", timeout=30)
+    weforge.succeed(as_user("systemctl --user is-active agy-skill-links.path"))
+    # A link that only begins with a source's path is the operator's, even
+    # when its target is gone.
+    weforge.succeed(f"su - pentaxis93 -c 'ln -s {skill_source}/../gone {agy_skills}/dotdot && mkdir {skill_source}/trigger'")
+    weforge.wait_until_succeeds(f"test -L {agy_skills}/trigger", timeout=30)
+    weforge.succeed(f"test \"$(readlink {agy_skills}/dotdot)\" = {skill_source}/../gone")
+    weforge.succeed(f"su - pentaxis93 -c 'rm -r /var/home/pentaxis93/src/sigil-craft {agy_skills}/own {agy_skills}/dotdot'")
     weforge.succeed("su - pentaxis93 -c 'gh --version'")
     weforge.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
     weforge.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")

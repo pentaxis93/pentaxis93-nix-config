@@ -23,7 +23,7 @@ is what every host gets; everything else is a module a host imports by name.
 | --- | --- |
 | `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
-| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI) and their managed settings |
+| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, and the links that give Antigravity CLI the skills of a cloned source |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
