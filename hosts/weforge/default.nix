@@ -45,6 +45,6 @@ inputs:
     second-copy = { };
   };
 
-  networking.hostName = "babbie";
+  networking.hostName = "weforge";
   system.stateVersion = "26.05";
 }

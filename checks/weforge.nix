@@ -1,0 +1,509 @@
+{ pkgs, self }:
+pkgs.testers.runNixOSTest {
+  name = "weforge";
+  # The fixture configures the package permit through nixpkgs.config.
+  node.pkgsReadOnly = false;
+  nodes.weforge = {
+    imports = [
+      self.nixosModules.weforge
+      ./fixture.nix
+    ];
+    virtualisation.memorySize = 6144;
+    virtualisation.diskSize = 12288;
+    users.users.admin = {
+      isNormalUser = true;
+      uid = 1001;
+    };
+    # One declared directory that holds a record before the first boot, as
+    # the machine's stores did, and one that does not exist.
+    pentaxis93.localPaths = [
+      "/var/home/pentaxis93/kept"
+      "/var/home/pentaxis93/fresh"
+    ];
+    systemd.tmpfiles.rules = [
+      "d /var/home/pentaxis93/kept 0700 pentaxis93 users -"
+      "f /var/home/pentaxis93/kept/record 0600 pentaxis93 users - fixture-record"
+    ];
+  };
+  testScript = ''
+    import shlex
+
+    weforge.wait_for_unit("multi-user.target")
+    weforge.succeed("test \"$(id -u pentaxis93)\" = 1000")
+    weforge.succeed("test \"$(getent passwd pentaxis93 | cut -d: -f6)\" = /var/home/pentaxis93")
+    weforge.succeed("getent passwd pentaxis93 | cut -d: -f7 | grep -q '/zsh$'")
+    weforge.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx wheel")
+    weforge.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx kvm")
+    weforge.succeed("test \"$(stat -c %U /var/home/pentaxis93)\" = pentaxis93")
+    weforge.succeed("test -e /var/lib/systemd/linger/pentaxis93")
+    weforge.succeed("su - pentaxis93 -c 'sudo -n true'")
+    weforge.succeed("grep -qF 'AAAAC3NzaC1lZDI1NTE5AAAAIHgnjHilbHarvrKmFtsDKBWo6zKY3mNm3sEtZNPHVaOy' /etc/ssh/authorized_keys.d/pentaxis93")
+    weforge.succeed("grep -qF 'AAAAC3NzaC1lZDI1NTE5AAAAIDhBMUeIzDqGBMRaz8OP7dnSv1xXZS4145xRLx0a7BCI' /etc/ssh/authorized_keys.d/pentaxis93")
+    # NixOS also emits a blank line for the empty authorizedKeys.keyFiles list.
+    weforge.succeed("test \"$(grep -cv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/pentaxis93)\" -eq 2")
+
+    # A device task's key opens its one program in an account that holds
+    # nothing (change device-keys).
+    weforge.copy_from_host("${./fixtures/device-tasks/device}", "/root/device-key")
+    weforge.succeed("chmod 600 /root/device-key")
+    call = (
+        "ssh -T -F /dev/null -i /root/device-key -o IdentitiesOnly=yes"
+        " -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    )
+    box = "/var/lib/device-tasks/sealing"
+    # The driver runs each command under errexit and pipefail, so a
+    # refusal's status is read with execute, which returns it.
+    def status(command):
+        return weforge.execute(command, timeout=60)[0]
+    weforge.succeed("test \"$(id -nG sealing)\" = sealing")
+    weforge.succeed("test \"$(getent passwd sealing | cut -d: -f6)\" = /var/empty")
+    weforge.fail("nix config show trusted-users | grep -qw sealing")
+    weforge.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx sealing")
+    weforge.succeed("test \"$(stat -c '%U %G %a' /var/lib/device-tasks)\" = 'root root 755'")
+    weforge.succeed(f"test \"$(stat -c '%U %G %a' {box})\" = 'pentaxis93 sealing 750'")
+    weforge.succeed(f"test \"$(stat -c '%U %G %a' {box}/out)\" = 'pentaxis93 sealing 2750'")
+    weforge.succeed(f"test \"$(stat -c '%U %G %a' {box}/in)\" = 'sealing sealing 2770'")
+    weforge.succeed("test \"$(grep -cv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/sealing)\" -eq 1")
+    weforge.succeed("grep -q '^restrict,from=\"127.0.0.1,::1\",command=\"/nix/store/[^ ]*/bin/sealing /var/lib/device-tasks/sealing\" ssh-ed25519 ' /etc/ssh/authorized_keys.d/sealing")
+
+    # The two words, and nothing else. The due name is written under a
+    # umask that gives others nothing, as a session's may be.
+    assert status(f"{call} sealing@127.0.0.1 due") == 3
+    weforge.succeed(f"su - pentaxis93 -c \"umask 077; printf 'Salt & Void\\n' > {box}/out/due.next; chmod 640 {box}/out/due.next; mv {box}/out/due.next {box}/out/due\"")
+    weforge.succeed(f"test \"$(stat -c '%G %a' {box}/out/due)\" = 'sealing 640'")
+    assert weforge.succeed(f"{call} sealing@127.0.0.1 due") == "Salt & Void\n"
+
+    # The task's account writes nowhere but in its inward folder.
+    weforge.fail(f"runuser -u sealing -- touch {box}/out/x")
+    weforge.fail(f"runuser -u sealing -- touch {box}/x")
+    weforge.fail("runuser -u sealing -- touch /var/lib/device-tasks/second-copy/in/x")
+    assert status(f"{call} sealing@127.0.0.1 'touch /tmp/escaped; echo asked'") == 2
+    weforge.fail("test -e /tmp/escaped")
+    assert status(f"{call} sealing@127.0.0.1 sh") == 2
+    assert status(f"{call} sealing@127.0.0.1") == 2
+    assert status(f"{call} sealing@127.0.0.1 'due extra'") == 2
+
+    # No terminal and no forwarding are given.
+    # A forced terminal waits on its input, so each is given none.
+    assert "PTY allocation request failed" in weforge.execute(f"{call} -tt sealing@127.0.0.1 due </dev/null 2>&1", timeout=60)[1]
+    assert "administratively prohibited" in weforge.execute(f"{call} -W 127.0.0.1:22 sealing@127.0.0.1 </dev/null 2>&1", timeout=60)[1]
+
+    # From another address the key is refused.
+    other = weforge.succeed("ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1").strip()
+    weforge.fail(f"{call} sealing@{other} due")
+    weforge.succeed("journalctl -u sshd --no-pager | grep -q 'not from a permitted host'")
+
+    # One sealing's archive is taken whole, and one with a link is not.
+    weforge.succeed("mkdir -p /root/a/sitting-20261127T150800Z/packages && echo log > /root/a/sitting-20261127T150800Z/log.txt")
+    weforge.succeed("tar -C /root/a -cf /root/a.tar sitting-20261127T150800Z")
+    want = weforge.succeed("sha256sum /root/a.tar | cut -d' ' -f1").strip()
+    assert weforge.succeed(f"{call} sealing@127.0.0.1 send < /root/a.tar") == f"sha256 {want}\n"
+    weforge.succeed(f"su - pentaxis93 -c 'sha256sum {box}/in/sealing-*-{want[:12]}.tar' | grep -q {want}")
+    weforge.succeed("ln -s /etc/passwd /root/a/sitting-20261127T150800Z/link && tar -C /root/a -cf /root/b.tar sitting-20261127T150800Z")
+    assert status(f"{call} sealing@127.0.0.1 send < /root/b.tar") == 7
+    weforge.succeed(f"test \"$(ls -A {box}/in | wc -l)\" -eq 1")
+    # The archive is the task account's file, which rm would ask about.
+    weforge.succeed(f"su - pentaxis93 -c 'rm -f {box}/in/sealing-*.tar {box}/out/due'")
+    weforge.succeed(f"test -z \"$(ls -A {box}/in)\"")
+
+    # The second copy's account runs the program the consumer gives it.
+    assert weforge.succeed(f"{call} second-copy@127.0.0.1 wants") == "stand-in /var/lib/device-tasks/second-copy wants\n"
+    weforge.succeed("test \"$(id -nG second-copy)\" = second-copy")
+
+    # A task with no key admits nobody.
+    weforge.fail("grep -qsv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/keyless")
+    assert status(f"{call} keyless@127.0.0.1 due") == 255
+
+    # OpenSSH releases differ in option-name capitalization in -T output.
+    weforge.succeed("sshd -T | grep -qix 'passwordauthentication no'")
+    weforge.succeed("test \"$(hostname)\" = weforge")
+    # weforge-infra imports the host's module under the machine's earlier
+    # name until it takes the new one, so both outputs are kept until then.
+    modules = ${builtins.toJSON (builtins.attrNames self.nixosModules)}
+    assert "weforge" in modules and "babbie" in modules, modules
+    weforge.succeed("nix config show trusted-users | grep -qw pentaxis93")
+    weforge.succeed("nix config show experimental-features | grep -qw flakes")
+    weforge.succeed("test \"$(timedatectl show -p Timezone --value)\" = UTC")
+
+
+    # The operator's login shell and lingering user manager share the home environment.
+    weforge.wait_for_unit("home-manager-pentaxis93.service", timeout=60)
+    weforge.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
+    weforge.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
+    weforge.succeed("su - pentaxis93 -c 'test \"$(git config --global beads.role)\" = maintainer'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G weforge' | grep -qx 'user pentaxis93'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G weforge' | grep -qx 'hostname weforge.tailee4ebe.ts.net'")
+    weforge.fail("su - pentaxis93 -c 'ssh -G weforge' | grep -q '^remotecommand'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G weforge-seat' | grep -qx 'hostname weforge.tailee4ebe.ts.net'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G weforge-seat' | grep -qx 'remotecommand tmux new-session -A -s main'")
+    # OpenSSH 10 normalizes RequestTTY yes to true in -G output.
+    weforge.succeed("su - pentaxis93 -c 'ssh -G weforge-seat' | grep -Eqx 'requesttty (yes|true)'")
+    # A login to this machine never lends it the operator's agent or display,
+    # and each alias says so itself: ssh keeps the first value it reads, so
+    # a later block that turns forwarding on changes nothing for an alias
+    # that sets it, though it would for one left at the default.
+    weforge.succeed("su - pentaxis93 -c \"printf 'Include ~/.ssh/config\\nHost *\\n  ForwardAgent yes\\n  ForwardX11 yes\\n' > /tmp/ssh-forwarding-on\"")
+    for alias in ["weforge", "weforge-seat"]:
+        for config in ["~/.ssh/config", "/tmp/ssh-forwarding-on"]:
+            for option in ["forwardagent", "forwardx11"]:
+                weforge.succeed(f"su - pentaxis93 -c 'ssh -G -F {config} {alias}' | grep -qx '{option} no'")
+    # The machine's earlier name is no alias: it resolves to itself.
+    weforge.succeed("su - pentaxis93 -c 'ssh -G babbie' | grep -qx 'hostname babbie'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G babbie-seat' | grep -qx 'hostname babbie-seat'")
+    # No alias reaches the operator's devices: each name resolves to itself.
+    weforge.succeed("su - pentaxis93 -c 'ssh -G mani' | grep -qx 'hostname mani'")
+    weforge.succeed("su - pentaxis93 -c 'ssh -G oreb' | grep -qx 'hostname oreb'")
+    weforge.succeed("su - pentaxis93 -c 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    weforge.succeed("su - pentaxis93 -c 'test \"$EDITOR\" = hx && command -v \"$EDITOR\"'")
+    weforge.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
+    weforge.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w compdef\"' | grep -qx 'compdef: function'")
+    weforge.succeed("su - pentaxis93 -c 'zsh -ic \"alias lg\"' | grep -q lazygit")
+    weforge.succeed("su - pentaxis93 -c 'zsh -ic \"print -r -- \\$PROMPT\"' | grep -q '^%K{#2d4f67}%F{#c8c093} %m %f%k '")
+    # The focused helper regression uses only a local bw stub, never a real vault.
+    weforge.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
+    # machinectl shell kept its PTY open after the remote command exited in this VM.
+    # su preserves command status and avoids terminal CRLF in the manager environment.
+    def as_user(command):
+        return "su - pentaxis93 -c " + shlex.quote("XDG_RUNTIME_DIR=/run/user/1000 " + command)
+
+    weforge.succeed(as_user("systemctl --user show-environment") + " | grep '^PATH=' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    weforge.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
+
+    # The terminal environment, pinned harnesses and managed settings.
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex gemini"
+    weforge.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
+    weforge.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
+    weforge.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
+    weforge.succeed("su - pentaxis93 -c 'cc --version | grep -q GCC'")
+    weforge.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
+    weforge.succeed("su - pentaxis93 -c 'claude --version'")
+    weforge.succeed("su - pentaxis93 -c 'codex --version'")
+    weforge.succeed("su - pentaxis93 -c 'gemini --version'")
+    weforge.succeed("jq -e '.general.enableAutoUpdate == false and .general.enableAutoUpdateNotification == false' /etc/gemini-cli/settings.json")
+    weforge.succeed("su - pentaxis93 -c 'gh --version'")
+    weforge.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    weforge.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    # A session's plugins and session-start hooks come from whatever starts it,
+    # such as Gas City; the machine adds none.
+    weforge.succeed("jq -se '[.[] | .enabledPlugins, .extraKnownMarketplaces, .hooks.SessionStart] | all(. == null)' /etc/claude-code/managed-settings.d/*.json")
+    weforge.fail("test -e /etc/claude-code/managed-settings.d/weforge-method.json")
+    weforge.succeed("nix config show substituters | grep -qF https://cache.numtide.com")
+    weforge.succeed("test -e /lib64/ld-linux-x86-64.so.2")
+
+    # The editors' and tools' configurations in the operator's home.
+    for f in ["helix/config.toml", "helix/languages.toml", "lazygit/config.yml", "lf/lfrc", "lf/preview", "lf/cleaner", "lf/icons", "weechat/alias.conf", "weechat/irc.conf", "weechat/weechat.conf", "weechat/xfer.conf"]:
+        weforge.succeed(f"test -s /var/home/pentaxis93/.config/{f}")
+    weforge.succeed("test -x /var/home/pentaxis93/.config/lf/preview")
+    weforge.succeed("test -x /var/home/pentaxis93/.config/lf/cleaner")
+    weforge.succeed("bash ${../tests/lf-cleaner.sh} /var/home/pentaxis93/.config/lf/cleaner")
+    weforge.succeed("grep -qx 'save_config_on_exit = off' /var/home/pentaxis93/.config/weechat/weechat.conf")
+    weforge.succeed("grep -qx 'auto_accept_files = off' /var/home/pentaxis93/.config/weechat/xfer.conf")
+    weforge.succeed("sed -n '/^[[]key_cursor[]]$/,/^[[]key_mouse[]]$/p' /var/home/pentaxis93/.config/weechat/weechat.conf | grep -qx 'meta-left = \"/cursor move area_left\"'")
+    weforge.fail("test -e /var/home/pentaxis93/.config/weechat/keys.conf")
+    weforge.succeed("jq -e '.browser.launchOptions.channel == \"chromium\"' /var/home/pentaxis93/.playwright/cli.config.json")
+    weforge.fail("grep -rqi chezmoi /var/home/pentaxis93/.config/lf/lfrc")
+    weforge.succeed("su - pentaxis93 -c 'hx --health >/dev/null'")
+
+    # The agent shortcuts, Claude Code status line and writable Codex settings.
+    weforge.succeed("su - pentaxis93 -c 'command -v cl cx gm'")
+    weforge.succeed("su - pentaxis93 -c 'cl --help' | grep -q cl")
+    weforge.succeed("su - pentaxis93 -c 'gm --help' | grep -q yolo")
+    weforge.succeed("echo '{\"model\":{\"display_name\":\"Opus\"}}' | su - pentaxis93 -c 'sh ~/.claude/statusline-command.sh' | grep -q Opus")
+    weforge.succeed("su - pentaxis93 -c 'grep -qx \"check_for_update_on_startup = false\" ~/.codex/config.toml'")
+    weforge.succeed("test ! -L /var/home/pentaxis93/.codex/config.toml")
+
+    # The workspace and Claude Code worktree hooks use the bounded datasets.
+    for d in ["/var/mnt/scratch", "/var/mnt/worktrees"]:
+        weforge.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
+    weforge.succeed("grep -qx 'worktrees = \"/var/mnt/worktrees\"' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    weforge.succeed("grep -qx 'scratch = \"/var/mnt/scratch\"' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    weforge.succeed("grep -qx 'format_version = 1' /var/home/pentaxis93/.config/weforge/workspace.toml")
+    weforge.succeed("jq -e '.hooks.WorktreeCreate[0].hooks[0].type == \"command\" and .hooks.WorktreeRemove[0].hooks[0].type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    create_hook = weforge.succeed("jq -r '.hooks.WorktreeCreate[0].hooks[0].command' /etc/claude-code/managed-settings.d/pentaxis93.json").strip()
+    create_command = "mkdir -p ~/src/demo && cd ~/src/demo && git init -q && git commit -q --allow-empty -m x && " + "jq -n --arg cwd \"$PWD\" '{name: \"vm\", cwd: $cwd}' | " + shlex.quote(create_hook)
+    weforge.succeed("su - pentaxis93 -c " + shlex.quote(create_command) + " | grep -qx /var/mnt/worktrees/demo/vm")
+
+    # playwright-cli uses nixpkgs' Playwright browsers.
+    weforge.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && env -u PLAYWRIGHT_BROWSERS_PATH playwright-cli -s=vm-check open about:blank'")
+
+    # The Radicle node runs as the account's own service.
+    # This snake-oil fixture key is public by design and is never a real identity.
+    FIXTURE_DID = "did:key:z6MkjTDLa4SnnqpU9Ajx6MCXJNiz7oFb4Fa1QsBykgWFegQm"
+    weforge.succeed(as_user("systemctl --user is-system-running --wait") + " || true")
+    weforge.fail(as_user("systemctl --user is-failed radicle-node"))
+    weforge.succeed(as_user("systemctl --user show radicle-node -p ConditionResult") + " | grep -qx ConditionResult=no")
+    weforge.succeed("install -d -o pentaxis93 -m 0700 /var/home/pentaxis93/.radicle/keys")
+    weforge.copy_from_host("${./fixtures/radicle/radicle}", "/var/home/pentaxis93/.radicle/keys/radicle")
+    weforge.copy_from_host("${./fixtures/radicle/radicle.pub}", "/var/home/pentaxis93/.radicle/keys/radicle.pub")
+    weforge.succeed("chown -R pentaxis93 /var/home/pentaxis93/.radicle && chmod 0600 /var/home/pentaxis93/.radicle/keys/radicle")
+    weforge.succeed(as_user("systemctl --user start --no-block radicle-node"))
+    weforge.sleep(10)
+    weforge.fail(as_user("systemctl --user is-failed radicle-node"))
+    weforge.succeed("test \"$(" + as_user("systemctl --user show radicle-node -p NRestarts --value") + " | tr -d '\\r')\" -gt 0")
+    weforge.succeed("ip addr add 192.0.2.10/32 dev lo")
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
+    weforge.succeed(f"su - pentaxis93 -c 'rad self --did' | grep -qx {FIXTURE_DID}")
+    weforge.succeed("su - pentaxis93 -c 'rad config get node.alias' | grep -qx weforge")
+    weforge.succeed("su - pentaxis93 -c 'rad config get node.seedingPolicy.default' | grep -qx block")
+    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/.radicle/config.json)\" = 644")
+    node_pid = weforge.succeed(as_user("systemctl --user show radicle-node -p MainPID --value")).strip()
+    assert int(node_pid) > 0
+    weforge.succeed(as_user("systemctl --user kill -s KILL radicle-node"))
+    weforge.wait_until_succeeds(as_user("sh -c " + shlex.quote(
+        f"pid=$(systemctl --user show radicle-node -p MainPID --value); "
+        f"test \"$pid\" -gt 0 && test \"$pid\" != {node_pid} && systemctl --user is-active radicle-node"
+    )), timeout=60)
+    weforge.wait_until_succeeds("su - pentaxis93 -c 'rad node status'", timeout=60)
+    weforge.succeed(as_user("systemctl --user cat radicle-node") + " | grep -qx ConditionUser=pentaxis93")
+
+    # The library: the read-only archive, the reading tools and the catalogue's copy.
+    weforge.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx library")
+    weforge.succeed("test \"$(stat -c %U:%G:%a /var/lib/library)\" = root:library:750")
+    weforge.succeed("test \"$(stat -c %U:%G:%a /var/lib/library/originals)\" = root:library:750")
+    weforge.succeed("test \"$(stat -c %U:%G:%a /var/lib/library/.staging)\" = root:root:700")
+    weforge.wait_for_unit("library-originals.mount")
+    weforge.succeed("findmnt -no OPTIONS /library/originals | tr , '\\n' | grep -qx ro")
+    # python3 is on neither root's nor the login's path, so the store's runs the fixture maker.
+    weforge.succeed("${pkgs.python3}/bin/python3 ${../modules/library/make-fixture.py} ncx /var/lib/library/originals/fixture.epub")
+    weforge.succeed("chown root:library /var/lib/library/originals/fixture.epub && chmod 0440 /var/lib/library/originals/fixture.epub")
+    weforge.succeed("su - pentaxis93 -c 'unzip -p /library/originals/fixture.epub OEBPS/ch1.xhtml' | grep -q 'outbox fixture phrase'")
+    weforge.succeed("su - pentaxis93 -c 'epub-utils /library/originals/fixture.epub toc --format raw' | grep -q 'ch1.xhtml#fixture'")
+    weforge.succeed("su - pentaxis93 -c \"rga --glob '*.epub' -l 'outbox fixture' /library/originals\" | grep -qx /library/originals/fixture.epub")
+    # The sessions read through the account's user manager, not a fresh login.
+    weforge.succeed(as_user("systemd-run --user --wait --pipe --quiet unzip -p /library/originals/fixture.epub OEBPS/ch1.xhtml") + " | grep -q 'outbox fixture phrase'")
+    # Only the group reads a book.
+    weforge.fail("su - admin -c 'cat /library/originals/fixture.epub'")
+    weforge.fail("su - pentaxis93 -c 'touch /library/originals/new.epub'")
+    weforge.fail("su - pentaxis93 -c 'rm -f /library/originals/fixture.epub'")
+    weforge.fail("su - pentaxis93 -c 'chmod u+w /library/originals/fixture.epub'")
+    weforge.fail("su - pentaxis93 -c 'ls /var/lib/library/.staging'")
+    # Even root cannot write through the reading path.
+    weforge.fail("touch /library/originals/new.epub")
+    weforge.succeed(as_user("systemctl --user is-active library-catalogue.timer"))
+    # With no library in the node's storage the refresh is skipped, not failed.
+    weforge.succeed(as_user("systemctl --user start library-catalogue.service"))
+    weforge.succeed(as_user("systemctl --user show -P ConditionResult library-catalogue.service") + " | grep -qx no")
+    weforge.fail("test -e /var/home/pentaxis93/.local/share/library")
+    # Storage that holds the library but no main fails, so a broken copy is seen.
+    weforge.succeed("su - pentaxis93 -c 'git init -q --bare ~/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS'")
+    weforge.fail(as_user("systemctl --user start library-catalogue.service"))
+    weforge.succeed("su - pentaxis93 -c " + shlex.quote(
+        "set -e; s=$HOME/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS; "
+        + "w=$(mktemp -d); cd \"$w\"; git init -q -b main; echo fixture-catalogue > CATALOGUE.md; "
+        + "git add CATALOGUE.md; git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qm fixture; "
+        + "git push -q \"$s\" main"))
+    weforge.succeed(as_user("systemctl --user reset-failed library-catalogue.service"))
+    weforge.succeed(as_user("systemctl --user start library-catalogue.service"))
+    weforge.succeed("su - pentaxis93 -c 'grep -qx fixture-catalogue ~/.local/share/library/CATALOGUE.md'")
+    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/.local/share/library)\" = 700")
+    # A second run converges on the same main, and a stray file is cleaned away.
+    weforge.succeed("su - pentaxis93 -c 'touch ~/.local/share/library/stray'")
+    weforge.succeed(as_user("systemctl --user start library-catalogue.service"))
+    weforge.fail("test -e /var/home/pentaxis93/.local/share/library/stray")
+    # The copy follows main when it moves, over a tracked file changed in the copy.
+    weforge.succeed("su - pentaxis93 -c " + shlex.quote(
+        "set -e; s=$HOME/.radicle/storage/z3CKpnsm2h5Vp9QC15NMWMfdTUVTS; "
+        + "w=$(mktemp -d); git clone -q \"$s\" \"$w\"; cd \"$w\"; echo fixture-catalogue-2 > CATALOGUE.md; "
+        + "git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qam fixture-2; "
+        + "git push -q \"$s\" main; echo local-edit > ~/.local/share/library/CATALOGUE.md"))
+    weforge.succeed(as_user("systemctl --user start library-catalogue.service"))
+    weforge.succeed("su - pentaxis93 -c 'grep -qx fixture-catalogue-2 ~/.local/share/library/CATALOGUE.md'")
+    weforge.fail(as_user("systemctl --user is-failed library-catalogue.service"))
+
+    # The seat starts at boot with the login environment and survives a pane's death.
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
+    weforge.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
+    weforge.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-RestartIfChanged=false")
+    weforge.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-StopIfChanged=false")
+    weforge.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
+    weforge.succeed("su - pentaxis93 -c 'tmux show-environment -g PATH' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
+    # With no attached client, run-shell output need not reach the CLI; observe a pane instead.
+    weforge.succeed(as_user("tmux new-window -d -t main " + shlex.quote("command -v cl > /tmp/tmux-seat-cl")))
+    weforge.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/cl /tmp/tmux-seat-cl")
+    weforge.succeed("su - pentaxis93 -c 'tmux show -gv destroy-unattached' | grep -qx off")
+    weforge.succeed("loginctl enable-linger admin && sleep 3 && ! pgrep -u admin -x tmux")
+    tmux_pid = weforge.succeed(as_user("tmux display -p '#{pid}'")).strip()
+    weforge.succeed("su - pentaxis93 -c 'tmux new-window -d -t main \"sleep 600\"'")
+    weforge.wait_until_succeeds("pgrep -u pentaxis93 -f '^sleep 600$'")
+    # Killing one process in the cgroup leaves the server and session up.
+    # The OOMPolicy assertion above pins the policy for an actual OOM event.
+    weforge.succeed("pkill -KILL -u pentaxis93 -f 'sleep 600'")
+    weforge.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
+    assert weforge.succeed(as_user("tmux display -p '#{pid}'")).strip() == tmux_pid
+
+    # Gas City: the pinned binary, its tools, the supervisor and the layout.
+    weforge.succeed("su - pentaxis93 -c 'gc version' | grep -Fqx ${self.nixosConfigurations.weforge.config.pentaxis93.gascity.package.version}")
+    weforge.succeed("su - pentaxis93 -c 'for t in gc tmux jq git flock pgrep lsof bd dolt; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    weforge.succeed("su - pentaxis93 -c 'test \"$GC_SUPERVISOR_SYSTEMD_UNIT\" = gascity.service && test \"$GC_SUPERVISOR_SYSTEMD_SCOPE\" = user'")
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active gascity"), timeout=60)
+    weforge.succeed(as_user("gc supervisor status"))
+    # A deploy must not take the city's sessions down with the unit.
+    weforge.succeed(as_user("systemctl --user cat gascity") + " | grep -qx X-RestartIfChanged=false")
+    weforge.succeed(as_user("systemctl --user show gascity -p KillMode") + " | grep -qx KillMode=process")
+    # The supervisor signals systemd after each reconcile; one that stops
+    # signalling is stopped by the signal it answers by its preserve path
+    # (SIGTERM, 15) and started again, as is one that exits cleanly by mistake.
+    for prop, value in [("Type", "notify"), ("NotifyAccess", "main"), ("WatchdogUSec", "10min"), ("WatchdogSignal", "15"), ("Restart", "always")]:
+        weforge.succeed(as_user(f"systemctl --user show gascity -p {prop}") + f" | grep -qx {prop}={value}")
+    # One agent's OOM kill leaves the supervisor up, and a duplicate supervisor
+    # that loses the API port (gc's exit code 3) is not restarted in a loop.
+    weforge.succeed(as_user("systemctl --user show gascity -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
+    weforge.succeed(as_user("systemctl --user show gascity -p RestartPreventExitStatus") + " | grep -qx RestartPreventExitStatus=3")
+    # gc keeps the city's runtime state private; boot does not widen it.
+    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/cities/weforge/.gc)\" = 700")
+    # gc drains every session on SIGTERM unless told to preserve them.
+    weforge.succeed(as_user("systemctl --user show gascity -p Environment") + " | grep -q 'GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1'")
+    # The supervisor is set to read the lane's file when it exists, and starts
+    # without it, as it has here, with the lane off; gc reports no usage, from
+    # the unit or from a login.
+    weforge.succeed(as_user("systemctl --user show gascity -p EnvironmentFiles") + " | grep -qx 'EnvironmentFiles=/var/home/pentaxis93/.config/gascity/lane.env (ignore_errors=yes)'")
+    # The unit carries the opt-outs itself, apart from the login environment
+    # its shell would also give the supervisor.
+    for var in ["DO_NOT_TRACK=1", "GC_DISABLE_USAGE_METRICS=1"]:
+        weforge.succeed(as_user("systemctl --user show gascity -p Environment") + f" | tr ' ' '\\n' | grep -qx {var}")
+    weforge.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); ! tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_BEADS_PROXIED_NATIVE='")
+    weforge.succeed("su - pentaxis93 -c 'test \"$DO_NOT_TRACK\" = 1 && test \"$GC_DISABLE_USAGE_METRICS\" = 1'")
+    # The supervisor and its sessions take their store from gc, not from the
+    # login environment's settings for the planning store.
+    weforge.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); test \"$pid\" -gt 0 && tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^GC_SUPERVISOR_LOG_TEE=0$' && ! tr '\\0' '\\n' < /proc/$pid/environ | grep -Eq '^BEADS_(DIR|DOLT_SERVER_MODE|DOLT_SERVER_PORT)='")
+    # The planning store's scopes are the city's: nothing machine-wide names one.
+    weforge.succeed("su - pentaxis93 -c 'test -z \"''${BEADS_DIR-}''${BEADS_DOLT_SERVER_MODE-}''${BEADS_DOLT_SERVER_PORT-}\"'")
+    # Each scope runs its own bd-owned Dolt server; the machine runs none.
+    weforge.fail(as_user("systemctl --user cat beads-dolt"))
+    weforge.succeed(as_user("systemctl --user cat beads-hub"))
+    weforge.succeed(as_user("command -v dolt && command -v bd"))
+    for unit in ["beads-sync", "beads-export"]:
+        weforge.fail(as_user(f"systemctl --user cat {unit}"))
+    weforge.succeed("test \"$(stat -c %U /var/home/pentaxis93/.local/share/weforge/beads/hubs)\" = pentaxis93")
+    # The supervisor keeps its PATH.
+    weforge.succeed("pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | tr := '\\n' | grep -qx /run/current-system/sw/bin")
+    # Gas City's packs need python3. An exec check gets a whitelist PATH of the
+    # directories where the supervisor finds bd, gc, dolt and jq, so each of
+    # those directories must hold python3 too.
+    sup_path = "pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); PATH=$(tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | cut -d= -f2-)"
+    weforge.succeed(sup_path + " command -v python3")
+    weforge.succeed(sup_path + "; for t in bd gc dolt jq; do d=$(dirname $(command -v $t)) && test -x $d/python3 || { echo no python3 beside $t; exit 1; }; done")
+    weforge.succeed(sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; PATH=$wl command -v python3")
+    # The publish formula's exec check runs weforge-merged-check, which runs
+    # weforge-forge by name, under that whitelist PATH alone.
+    whitelist = sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; "
+    weforge.succeed(whitelist + "for t in weforge-merged-check weforge-forge; do env -i PATH=$wl /bin/sh -c \"command -v $t\" || { echo missing $t; exit 1; }; done")
+    weforge.succeed(whitelist + "st=0; out=$(env -i PATH=$wl HOME=/tmp /bin/sh -c 'exec weforge-merged-check' 2>&1) || st=$?; echo \"$out\"; test $st -eq 1 && test \"$out\" = 'merged-check: GC_BEAD_ID is required'")
+    # The gascity pack's artifact gates and task conversion parse YAML with
+    # PyYAML, under that whitelist PATH alone.
+    weforge.succeed(whitelist + "env -i PATH=$wl /bin/sh -c 'python3 -c \"import yaml\"'")
+    # gc reads cached imports with git, and bd and the checks spawn the usual
+    # system tools, so the whitelist PATH holds the system profile as well.
+    weforge.succeed(whitelist + "env -i PATH=$wl /bin/sh -c 'git --version' | grep -q '^git version'")
+    weforge.succeed(whitelist + "for t in git bash grep sed awk find xargs flock tmux; do env -i PATH=$wl /bin/sh -c \"command -v $t\" >/dev/null || { echo missing $t; exit 1; }; done")
+    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
+        weforge.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
+    weforge.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")
+    # The WeForge pack's programs are on the system PATH, which the supervisor keeps.
+    weforge.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-move-parts weforge-merged-check; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    weforge.succeed("su - pentaxis93 -c 'weforge-forge --help' | grep -q default-branch")
+    # Unattended agents run in the unrestricted mode; no managed file forbids it.
+    weforge.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")
+    # Nothing machine-wide names a session in the store or gives Codex hooks.
+    weforge.succeed("su - pentaxis93 -c 'env CODEX_THREAD_ID=0190abcd12345678 zsh -c \"[[ -z \\$BEADS_ACTOR ]]\"'")
+    weforge.succeed("test ! -e /var/home/pentaxis93/.codex/hooks.json")
+
+    # Rootless Podman runs containers with its storage on the local volume.
+    weforge.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
+    weforge.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
+    weforge.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -q '^/var/lib/pentaxis93-local/containers/pentaxis93'")
+    weforge.succeed("su - pentaxis93 -c 'docker --version'")
+
+    # A declared directory lives on the local volume, bound over its own path
+    # before the user manager starts, which requires the mount.
+    local = "/var/lib/pentaxis93-local/paths"
+    kept = "var-home-pentaxis93-kept.mount"
+    weforge.wait_for_unit("pentaxis93-local-paths.service")
+    weforge.wait_for_unit(kept)
+    weforge.succeed(f"findmnt -no SOURCE --mountpoint /var/home/pentaxis93/kept | grep -qF '[{local}/var/home/pentaxis93/kept]'")
+    weforge.succeed(f"systemctl show -P Requires user@1000.service | tr ' ' '\\n' | grep -qx {kept}")
+    weforge.succeed(f"systemctl show -P Before {kept} | tr ' ' '\\n' | grep -qx user@1000.service")
+    weforge.succeed(f"test \"$(stat -c %U:%G:%a {local}/var/home/pentaxis93/kept)\" = pentaxis93:users:700")
+    # The original is held aside, whole, and the path beneath the mount is an
+    # empty directory only root may enter.
+    weforge.succeed("grep -qx fixture-record /var/home/pentaxis93/kept.held-locally/record")
+    weforge.succeed("mkdir -p /mnt/beneath && mount --bind /var /mnt/beneath")
+    weforge.succeed("test \"$(stat -c %U:%G:%a /mnt/beneath/home/pentaxis93/kept)\" = root:root:0")
+    weforge.succeed("test -z \"$(ls -A /mnt/beneath/home/pentaxis93/kept)\"")
+    weforge.succeed("umount /mnt/beneath")
+    # A declared directory that does not exist is left alone, its mount
+    # skipped, and the user manager runs regardless.
+    weforge.succeed("test ! -e /var/home/pentaxis93/fresh && test ! -e /var/home/pentaxis93/fresh.held-locally")
+    weforge.succeed(f"test ! -e {local}/var/home/pentaxis93/fresh")
+    weforge.succeed("systemctl show -P ConditionResult var-home-pentaxis93-fresh.mount | grep -qx no")
+    weforge.succeed("systemctl is-active --quiet user@1000.service")
+    # The record was copied whole, and what the user writes lands on the volume.
+    weforge.succeed("su - pentaxis93 -c 'grep -qx fixture-record ~/kept/record'")
+    weforge.succeed("su - pentaxis93 -c 'echo after > ~/kept/after'")
+    weforge.succeed(f"grep -qx after {local}/var/home/pentaxis93/kept/after")
+    weforge.succeed("test ! -e /var/home/pentaxis93/kept.held-locally/after")
+    # A second run neither copies again nor changes what is held.
+    weforge.succeed("systemctl restart pentaxis93-local-paths.service")
+    weforge.succeed("su - pentaxis93 -c 'grep -qx after ~/kept/after'")
+    weforge.succeed("test \"$(journalctl -b -u pentaxis93-local-paths.service | grep -c 'kept: copied')\" = 1")
+    # The copier refuses a link and a path whose owner runs processes, copies
+    # again over a half-made copy, holds the original aside, and fails for a
+    # moved path whose copy is gone.
+    move = "$(systemctl show -P ExecStart pentaxis93-local-paths.service | grep -o '/nix/store/[^ ]*/bin/pentaxis93-local-paths' | head -1)"
+    weforge.succeed("mkdir -p /tmp/src/a && echo one > /tmp/src/a/f && ln -s /tmp/src/a /tmp/src/link")
+    weforge.fail(f"{move} /tmp/held /tmp/src/link")
+    weforge.succeed("test ! -e /tmp/held/tmp/src/link && test ! -e /tmp/src/link.held-locally")
+    weforge.succeed("install -d -o pentaxis93 /tmp/src/busy")
+    weforge.fail(f"{move} /tmp/held /tmp/src/busy")
+    weforge.succeed("test -d /tmp/src/busy && test ! -e /tmp/src/busy.held-locally && test ! -e /tmp/held/tmp/src/busy")
+    weforge.succeed("mkdir -p /tmp/held/tmp/src/a && echo stale > /tmp/held/tmp/src/a/g")
+    weforge.succeed(f"{move} /tmp/held /tmp/src/a")
+    weforge.succeed("grep -qx one /tmp/held/tmp/src/a/f && test ! -e /tmp/held/tmp/src/a/g")
+    weforge.succeed("grep -qx one /tmp/src/a.held-locally/f && test \"$(stat -c %a /tmp/src/a)\" = 0")
+    weforge.succeed("mv /tmp/held/tmp/src/a /tmp/held/tmp/src/a.kept")
+    weforge.fail(f"{move} /tmp/held /tmp/src/a")
+    weforge.succeed("test ! -e /tmp/held/tmp/src/a && mv /tmp/held/tmp/src/a.kept /tmp/held/tmp/src/a")
+    # Without its held original, a moved path is never copied over its copy.
+    weforge.succeed("rm -rf /tmp/src/a.held-locally")
+    weforge.fail(f"{move} /tmp/held /tmp/src/a")
+    weforge.succeed("grep -qx one /tmp/held/tmp/src/a/f")
+    # The copy removes its local target first, so a path nested in another
+    # path's copy, in either direction, is refused and both copies kept.
+    weforge.succeed("mkdir -p /tmp/nest/outer/inner && echo outer > /tmp/nest/outer/inner/f")
+    weforge.succeed(f"{move} /tmp/held /tmp/nest/outer")
+    weforge.succeed("install -d -m 0755 /tmp/nest/outer/inner")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/outer/inner")
+    weforge.succeed("grep -qx outer /tmp/held/tmp/nest/outer/inner/f && test ! -e /tmp/nest/outer/inner.held-locally")
+    weforge.succeed("mkdir -p /tmp/nest/upper/lower && echo lower > /tmp/nest/upper/lower/f")
+    weforge.succeed(f"{move} /tmp/held /tmp/nest/upper/lower")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/upper")
+    weforge.succeed("grep -qx lower /tmp/held/tmp/nest/upper/lower/f && test ! -e /tmp/nest/upper.held-locally")
+    # A move whose held original is gone is still known by the directory it left.
+    weforge.succeed("mkdir -p /tmp/nest/mark/lost && echo mark > /tmp/nest/mark/lost/f")
+    weforge.succeed(f"{move} /tmp/held /tmp/nest/mark/lost")
+    weforge.succeed("rm -rf /tmp/nest/mark/lost.held-locally")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/mark")
+    weforge.succeed("grep -qx mark /tmp/held/tmp/nest/mark/lost/f && test ! -e /tmp/nest/mark.held-locally")
+    # Two declared paths that nest would copy into one another at once.
+    weforge.succeed("mkdir -p /tmp/nest/both/one && echo both > /tmp/nest/both/one/f")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/both /tmp/nest/both/one")
+    weforge.succeed("test ! -e /tmp/nest/both.held-locally && test ! -e /tmp/nest/both/one.held-locally && test ! -e /tmp/held/tmp/nest/both")
+    weforge.succeed("mkdir -p /tmp/nest/twice && echo twice > /tmp/nest/twice/f")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/twice /tmp/nest/twice")
+    weforge.succeed("test ! -e /tmp/nest/twice.held-locally && test ! -e /tmp/held/tmp/nest/twice")
+    # Paths are compared as spelled, so one that resolves elsewhere is refused.
+    weforge.succeed("mkdir -p /tmp/nest/real/x && ln -s /tmp/nest/real /tmp/nest/alias")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/alias/x")
+    weforge.fail(f"{move} /tmp/held /tmp/nest/real/./x")
+    weforge.succeed("test ! -e /tmp/nest/real/x.held-locally && test ! -e /tmp/held/tmp/nest/alias && test ! -e /tmp/held/tmp/nest/real")
+
+    # The Nix daemon evaluates in the guest and builds on the remote builder.
+    weforge.succeed("test \"$(nix config show max-jobs)\" = 0")
+    weforge.succeed("nix config show sandbox | grep -qx true")
+    weforge.succeed("nix config show build-dir | grep -qx /var/lib/pentaxis93-local/nix-build")
+    weforge.succeed("test -d /var/lib/pentaxis93-local/nix-build")
+    weforge.succeed("grep -q '^ssh-ng://admin@builder.invalid x86_64-linux /etc/nix/fixture-builder-key ' /etc/nix/machines")
+    weforge.succeed("grep -q nixos-test /etc/nix/machines && grep -q kvm /etc/nix/machines")
+    weforge.succeed("nix config show builders-use-substitutes | grep -qx true")
+  '';
+}

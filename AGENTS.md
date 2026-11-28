@@ -11,19 +11,20 @@ a change that touches such a decision cites the record there or proposes one.
 Repository: `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`, fetched publicly from
 https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git.
 
-`nixosModules.babbie` and `nixosModules.common` are `lib.modules.importApply`
-values carrying this flake's inputs. Babbie imports `common`, `server`,
-`builder`, `beads`, `gascity`, `library`, `weforge-method` (the WeForge
-pack's programs and its carried `gc` build, `gc-unwrapped`, from the
-`weforge-method` input) and `device-tasks` (each device task's account, key
-line and exchange directory, which the README's "Device tasks" explains)
-itself. Modules use the consumer's packages and set no `nixpkgs.pkgs`,
-`nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options; they import no
-sops-nix or microvm.nix modules. The consumer permits `radicle-node-1.10.3`
-(insecure) and `bws` (unfree) in its own `nixpkgs.config`, as
-`checks/fixture.nix` does for the checks.
+`nixosModules.weforge` and `nixosModules.common` are `lib.modules.importApply`
+values carrying this flake's inputs; `nixosModules.babbie` is the same value
+under the machine's earlier name, kept until weforge-infra imports the new
+one. The host `weforge` imports `common`, `server`, `builder`, `beads`,
+`gascity`, `library`, `weforge-method` (the WeForge pack's programs and its
+carried `gc` build, `gc-unwrapped`, from the `weforge-method` input) and
+`device-tasks` (each device task's account, key line and exchange directory,
+which the README's "Device tasks" explains) itself. Modules use the consumer's
+packages and set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or
+`microvm.*` options; they import no sops-nix or microvm.nix modules. The
+consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
+own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
-Checks: `tests/run` runs `toplevel`, `babbie` (VM), `agent-scripts`,
+Checks: `tests/run` runs `toplevel`, `weforge` (VM), `agent-scripts`,
 `agent-shortcuts` and `codex-settings` (the two crates' tests), `library-tools`
 (the library's reading tools), `beads-pins`, `gascity-pins`, `sealing-program`
 (the sealing's crate and its tests), `worktree-hooks` and Nix formatting.
@@ -50,7 +51,7 @@ addresses, which a task with a key requires, and
 `pentaxis93.deviceTasks.second-copy.program`, which has no default. Their
 meanings are documented in the README, as is `pentaxis93.localPaths`, which
 the consumer may set to hold directories on the local filesystem. A device's
-public key goes under `hosts/babbie/device-keys/`. `hosts/babbie` sets
+public key goes under `hosts/weforge/device-keys/`. `hosts/weforge` sets
 `pentaxis93.workspace.{scratch,worktrees}`. weforge-infra owns secrets,
 deployment listen addresses and the guest's shell: grant, volumes, backup,
 health checks and secret provisioning.
@@ -61,7 +62,7 @@ retirement of `pentaxis93-dotfiles` left to that work.
 
 ## Sessions
 
-WeForge's sessions start through the weforge city on Babbie: `gc session new
+WeForge's sessions start through the weforge city on `weforge`: `gc session new
 claude` in `~/cities/weforge`, or `gc session new <rig>/claude` for a session in
 a rig's scope. The city gives a session the WeForge pack's skills and its scope
 in the planning store; weforge-commons' CONTRIBUTING.md

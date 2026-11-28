@@ -1,4 +1,4 @@
-//! The sealing's program on Babbie: the one program Oreb's sealing key
+//! The sealing's program on weforge: the one program Oreb's sealing key
 //! runs. It knows two words. `due` gives the name of the face that is
 //! due; `send` takes one sealing's archive. It takes nothing else from
 //! the device, and what it takes is held to an exact form.
@@ -268,7 +268,7 @@ pub fn send(exchange: &Path, input: &mut dyn Read, seconds: u64, unique: &str) -
             "the input is not one sealing's archive; nothing is taken",
         );
     }
-    // Babbie's side reads the archive through the task's group.
+    // The host's side reads the archive through the task's group.
     let _ = fs::set_permissions(&taking, fs::Permissions::from_mode(0o640));
 
     let digest: String = hasher

@@ -12,7 +12,7 @@ usage() {
 
 mode=full
 checks=()
-vm_checks=(babbie)
+vm_checks=(weforge)
 case "${1:-}" in
     "") [ "$#" -eq 0 ] || usage ;;
     --quick) [ "$#" -eq 1 ] || usage; mode=quick ;;

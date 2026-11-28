@@ -28,14 +28,17 @@
       inputs' = { inherit home-manager llm-agents weforge-method; };
     in
     {
-      nixosModules.babbie = lib.modules.importApply ./hosts/babbie inputs';
+      nixosModules.weforge = lib.modules.importApply ./hosts/weforge inputs';
+      # The module under the machine's earlier name, which weforge-infra
+      # imports until it takes the new one; it goes once weforge-infra does.
+      nixosModules.babbie = self.nixosModules.weforge;
       nixosModules.weforge-method = lib.modules.importApply ./modules/weforge-method.nix inputs';
       nixosModules.common = lib.modules.importApply ./modules/common.nix inputs';
 
-      nixosConfigurations.babbie = lib.nixosSystem {
+      nixosConfigurations.weforge = lib.nixosSystem {
         system = "x86_64-linux";
         modules = [
-          self.nixosModules.babbie
+          self.nixosModules.weforge
           ./checks/fixture.nix
           {
             fileSystems."/" = {
@@ -80,8 +83,8 @@
                 bash ${./modules/workspace/test-hooks.sh} ${create}/bin/worktree-create ${remove}/bin/worktree-remove "$TMPDIR/worktrees"
                 touch "$out"
               '';
-          toplevel = self.nixosConfigurations.babbie.config.system.build.toplevel;
-          babbie = import ./checks/babbie.nix {
+          toplevel = self.nixosConfigurations.weforge.config.system.build.toplevel;
+          weforge = import ./checks/weforge.nix {
             pkgs = nixpkgs.legacyPackages.x86_64-linux;
             inherit self;
           };
@@ -123,7 +126,7 @@
           # own and moves with the weforge-method input.
           gascity-pins =
             let
-              gascity = self.nixosConfigurations.babbie.config.pentaxis93.gascity.package;
+              gascity = self.nixosConfigurations.weforge.config.pentaxis93.gascity.package;
             in
             pkgs.runCommand "gascity-pins" { } ''
               export HOME="$TMPDIR/home"

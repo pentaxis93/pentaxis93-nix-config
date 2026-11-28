@@ -114,7 +114,7 @@ in
             commit.verbose = true;
             column.ui = "auto";
             # bd and Gas City's doctor require a role, and the operator
-            # maintains every store on Babbie.
+            # maintains every store on weforge.
             beads.role = "maintainer";
           };
         };
@@ -123,13 +123,21 @@ in
           enable = true;
           enableDefaultConfig = false;
           settings = {
-            babbie = {
-              HostName = "babbie.tailee4ebe.ts.net";
+            # A login to this machine never forwards the agent or the
+            # display: either would lend a session on it what the login
+            # holds for as long as the login lasts. Each alias says so
+            # itself rather than resting on ssh's defaults.
+            weforge = {
+              HostName = "weforge.tailee4ebe.ts.net";
               User = "pentaxis93";
+              ForwardAgent = "no";
+              ForwardX11 = "no";
             };
-            babbie-seat = {
-              HostName = "babbie.tailee4ebe.ts.net";
+            weforge-seat = {
+              HostName = "weforge.tailee4ebe.ts.net";
               User = "pentaxis93";
+              ForwardAgent = "no";
+              ForwardX11 = "no";
               RequestTTY = "yes";
               RemoteCommand = "tmux new-session -A -s main";
             };

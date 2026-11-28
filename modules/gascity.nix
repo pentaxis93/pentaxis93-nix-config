@@ -1,4 +1,4 @@
-# Gas City on Babbie (the gascity-pilot change): gc, the tools its sessions
+# Gas City on weforge (the gascity-pilot change): gc, the tools its sessions
 # need, and the machine-wide supervisor as an operator-managed user unit. gc is
 # whatever pentaxis93.gascity.package names; the weforge-method module sets it
 # to the WeForge pack's carried build. The two GC_SUPERVISOR_SYSTEMD_*

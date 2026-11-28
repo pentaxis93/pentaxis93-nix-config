@@ -1,4 +1,4 @@
-# The planning store on Babbie: the weforge city's scopes, each a database bd
+# The planning store on weforge: the weforge city's scopes, each a database bd
 # serves through its own proxied Dolt server under the scope's .beads/dolt, and
 # each published through a bare hub. The scopes belong to the city: gc names
 # each session's and order's store, so nothing machine-wide names one, and the
@@ -33,9 +33,11 @@ in
     "${stateDir}/hubs"
   ];
 
-  # Every scope on Babbie is the machine's one replica of it. bd's anonymous
-  # usage metrics are off; `bd metrics off` cannot write this declared file, so
-  # the setting is declared here in bd's own form.
+  # Every scope on weforge is the machine's one replica of it, and its node_id
+  # is the machine's earlier name, which labels that replica in the store's
+  # history and so stays. bd's anonymous usage metrics are off; `bd metrics
+  # off` cannot write this declared file, so the setting is declared here in
+  # bd's own form.
   home-manager.users.pentaxis93.xdg.configFile."bd/config.yaml".text =
     "node_id: babbie\nmetrics:\n  disabled: true\n";
 
@@ -56,6 +58,7 @@ in
         seed=$(mktemp -d)
         trap 'rm -rf "$seed"' EXIT
         git -C "$seed" init -q -b main
+        # The hub's first commit keeps the replica's label, as node_id does.
         git -C "$seed" -c user.name=babbie -c user.email=babbie@localhost \
           commit -q --allow-empty -m "Start the planning hub"
         git -C "$seed" push -q ${lib.escapeShellArg hub} main

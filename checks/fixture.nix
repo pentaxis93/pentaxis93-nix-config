@@ -32,7 +32,7 @@
         printf 'stand-in %s %s\n' "$1" "''${SSH_ORIGINAL_COMMAND-}"
       ''}";
     };
-    # A task with no key, as each of Babbie's is until its device has
+    # A task with no key, as each of the host's is until its device has
     # made one.
     keyless.program = "${pkgs.coreutils}/bin/true";
   };

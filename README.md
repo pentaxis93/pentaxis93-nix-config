@@ -3,7 +3,7 @@
 This public repository declares the NixOS environment of the operator's
 machines: the `pentaxis93` account, its terminal tools and Home Manager
 configuration, a Radicle node, a persistent tmux seat and rootless Podman.
-Its first host, Babbie, is a development guest on `metal-1` that also holds
+Its first host, `weforge`, is a development guest on `metal-1` that also holds
 WeForge's planning store and runs Gas City; weforge-infra imports the host
 module and supplies the infrastructure around it.
 
@@ -16,12 +16,12 @@ tailnet.
 
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
-Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
+`weforge` imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
 `weforge-method` and `device-tasks` itself.
 
 | Path | Responsibility |
 | --- | --- |
-| `hosts/babbie/default.nix` | Babbie's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
+| `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
 | `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Gemini CLI) and their managed settings |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
@@ -32,8 +32,8 @@ Babbie imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
-| `modules/weforge-method.nix` | The WeForge pack's programs and Babbie's `gc`, installed from the `weforge-method` input |
-| `hosts/babbie/device-keys/` | The public halves of the devices' task keys |
+| `modules/weforge-method.nix` | The WeForge pack's programs and the host's `gc`, installed from the `weforge-method` input |
+| `hosts/weforge/device-keys/` | The public halves of the devices' task keys |
 | `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
@@ -57,9 +57,9 @@ wires a session to the store either: Gas City gives each session it starts
 its hooks, its context and the name it claims under.
 
 The store was bootstrapped by hand, once, at the cutover. The city's hub is
-`git+ssh://pentaxis93@babbie.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
+`git+ssh://pentaxis93@weforge.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
 Every machine reads the hub's address from its scope's `sync.remote`, and
-Babbie, which syncs through the same address, needs its own key authorized
+`weforge`, which syncs through the same address, needs its own key authorized
 for the account. Dolt commits under the identity in
 `~/.dolt/config_global.json`, which the cutover sets with
 `dolt config --global --add user.name` and `user.email`. The Dolt server
@@ -68,18 +68,18 @@ The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
 explains the architecture and its decisions.
 
-`gascity` prepares Babbie for Gas City, which runs agent sessions for
+`gascity` prepares `weforge` for Gas City, which runs agent sessions for
 WeForge's city during weforge-commons' `gascity-pilot` change. It installs the
 `gc` that `pentaxis93.gascity.package` names, and `weforge-method` sets that
 to the WeForge pack's carried build, `gc-unwrapped` from the `weforge-method`
 input. The pack builds Gas City with the upstream fixes no release carries yet
-and records each in its ledger, so Babbie runs that one build rather than a
-second copy of its patches, which would drift from the first; `gc version`
-reports that build's version. The pack's wrapped `gc` is not Babbie's, because
-it sets the factory's own supervisor unit. `gascity` declares the
-tools gc requires beside it: tmux, jq, git, `flock`, `pgrep` and `lsof`. gc's
-machine-wide supervisor runs as the account's user unit `gascity`, whose log
-is in `journalctl --user -u gascity`. The unit is not named
+and records each in its ledger, so the machine runs that one build rather
+than a second copy of its patches, which would drift from the first; `gc
+version` reports that build's version. The pack's wrapped `gc` is not the
+machine's, because it sets the factory's own supervisor unit. `gascity`
+declares the tools gc requires beside it: tmux, jq, git, `flock`, `pgrep`
+and `lsof`. gc's machine-wide supervisor runs as the account's user unit
+`gascity`, whose log is in `journalctl --user -u gascity`. The unit is not named
 `gascity-supervisor`, because gc treats a unit of that name as one it
 installed and would stop it destructively in `gc supervisor uninstall`. `GC_SUPERVISOR_SYSTEMD_UNIT` and
 `GC_SUPERVISOR_SYSTEMD_SCOPE` hand its lifecycle to that unit, so `gc start`
@@ -112,12 +112,12 @@ turns on Gas City's proxied-native lane, in which gc answers its reads of a
 store natively instead of starting a `bd` process for each, by holding
 `GC_BEADS_PROXIED_NATIVE=1`; it is absent or empty while the lane is off. Only
 the WeForge pack's main-line build of gc carries the lane; the release build,
-1.5.1, does not read the variable, so the file changes nothing while Babbie
-runs it. Nix does not write the file, so a deploy leaves the lane as it is: on
-the main-line build the lane changes by editing the file and restarting the
+1.5.1, does not read the variable, so the file changes nothing while the
+machine runs it. Nix does not write the file, so a deploy leaves the lane as
+it is: on the main-line build the lane changes by editing the file and restarting the
 unit, with no rebuild.
 
-Babbie's host module lays out the pilot's directories: cities under
+The host's module lays out the pilot's directories: cities under
 `~/cities`, checkouts flat under `~/src`, and the weforge city's
 `.gc/worktrees`, gc's fixed worktree path, as a link to
 `/var/mnt/worktrees/cities/weforge`, which keeps the city's worktrees on the
@@ -187,9 +187,10 @@ import.
 
 Two of the operator's recurring tasks need one of their devices. The
 sealing copies a watch face's code off the watch beside Oreb, and the
-second copy keeps every private Radicle repository on Babbie held on Mani
-as well. Babbie holds no key that a device admits, so it never connects to
-a device: the device runs the task and calls Babbie, with a key made for
+second copy keeps every private Radicle repository on `weforge` held on
+Mani as well. The machine holds no key that a device admits, so it never
+connects to a device: the device runs the task and calls the machine, with a
+key made for
 that task alone. `modules/device-tasks.nix` declares what that call
 reaches, for each task in `pentaxis93.deviceTasks`. A stolen or misused
 task key opens only its task's words, from its device's address, in an
@@ -197,7 +198,7 @@ account that holds nothing.
 
 ### The line and the account
 
-Each task has an account of its own, named for the task, and Babbie admits
+Each task has an account of its own, named for the task, and the host admits
 the task's key for that account with one line:
 
 ```text
@@ -224,15 +225,16 @@ Each task has these options:
 | `program` | Absolute path of the task's one program, given the exchange directory as its one argument |
 | `exchange` | Read-only: `/var/lib/device-tasks/<task>` |
 
-Babbie declares two tasks, `sealing` and `second-copy`. The sealing's
+`weforge` declares two tasks, `sealing` and `second-copy`. The sealing's
 program is this repository's; the second copy's is weforge-infra's, beside
 the second-node service that reads and writes the same files, which
 weforge-infra documents.
 
 ### The exchange directory
 
-A task's account and Babbie's side trade files through the task's exchange
-directory, which has one folder for each direction. Babbie's side is the
+A task's account and the host's side trade files through the task's
+exchange directory, which has one folder for each direction. The host's side
+is the
 account `pentaxis93`: its sessions and the second-node service. It is a
 member of each task's group, which is how it reads and clears `in`; the
 task's account is in no group but its own and writes nowhere but `in`.
@@ -241,23 +243,23 @@ task's account is in no group but its own and writes nowhere but `in`.
 | --- | --- | --- | --- |
 | `/var/lib/device-tasks` | `root`, `root`, 0755 | nobody | all |
 | `<task>` | `pentaxis93`, `<task>`, 0750 | nobody | both |
-| `<task>/out` | `pentaxis93`, `<task>`, 2750 | Babbie's side | the task's account |
-| `<task>/in` | `<task>`, `<task>`, 2770 | the task's account | Babbie's side, which also clears it |
+| `<task>/out` | `pentaxis93`, `<task>`, 2750 | the host's side | the task's account |
+| `<task>/in` | `<task>`, `<task>`, 2770 | the task's account | the host's side, which also clears it |
 
 Both folders pass their group on to what is made in them, so a file
-Babbie's side writes in `out` belongs to the task's group. Each side writes
+the host's side writes in `out` belongs to the task's group. Each side writes
 its files with mode 0640, so the other side can read them whatever the
 writer's umask. The directories are in `/var/lib`, which persists across
-Babbie's restarts and is not backed up, since what passes through them is
+the host's restarts and is not backed up, since what passes through them is
 in transit.
 
 ### The sealing
 
 The operator seals a face by putting it on the watch, turning Wireless
-debugging on and running `seal` on Oreb. `seal` asks Babbie for the due
+debugging on and running `seal` on Oreb. `seal` asks `weforge` for the due
 face's name with the word `due`, copies the face off the watch under that
 name, sends the archive with the word `send`, and checks that the SHA-256
-Babbie prints is its own. A session on Babbie names the due face before
+the machine prints is its own. A session on it names the due face before
 the sealing and takes the archive after it. escapewheel.org's routine for a
 new entry says when; this section says how.
 
@@ -308,7 +310,7 @@ cp "$a" "$s/" && (cd "$s" && tar -xf "${a##*/}")
 
 escapewheel.org's routine says what of `$s` is kept. Once the face is
 kept, clear both files. The archive belongs to the sealing's account and is
-not writable by Babbie's side, so `rm` would ask before removing it when
+not writable by the host's side, so `rm` would ask before removing it when
 run at a terminal; `-f` removes it without asking:
 
 ```sh
@@ -341,21 +343,21 @@ means the program could not read or write a file it needed.
 ### Admitting a device's key
 
 A device makes its task key when the operator applies the dotfiles there,
-and the operator brings its public half to Babbie as
+and the operator brings its public half to `weforge` as
 `~/device-keys/<comment>.pub`. The sealing's key is Oreb's, with the comment
 `oreb-sealing`, and the second copy's is Mani's, `mani-second-copy`. A
 session admits it so:
 
 1. Check that the file is one line of three fields: `ssh-ed25519`, the key,
    and the expected comment. Refuse anything else.
-2. Commit it as `hosts/babbie/device-keys/<comment>.pub` and set the task's
-   `key` to that file in `hosts/babbie/default.nix`.
+2. Commit it as `hosts/weforge/device-keys/<comment>.pub` and set the task's
+   `key` to that file in `hosts/weforge/default.nix`.
 3. The consumer supplies the task's `from` in weforge-infra. A session
    reads the device's addresses there with `tailscale ip -4 <device>` and
    `tailscale ip -6 <device>`.
 
 The key is admitted once weforge-infra deploys the merge, a deploy that
-restarts Babbie and is the operator's to run.
+restarts `weforge` and is the operator's to run.
 
 ## Consumption by weforge-infra
 
@@ -374,12 +376,15 @@ The flake pins `nixpkgs` to `nixos-26.05` and Home Manager to
 input keeps its own unstable pin so its harness packages use the revision
 tested upstream.
 
-weforge-infra imports `inputs.pentaxis93-nix-config.nixosModules.babbie`
-into its guest configuration. Both `nixosModules.babbie` and
-`nixosModules.common` are `lib.modules.importApply` values carrying this
-flake's Home Manager and `llm-agents` inputs. The consumer imports Babbie
-once; it does not need to supply those inputs through module arguments or
-import `common`, `server` or `builder` separately.
+weforge-infra imports the host's module into its guest configuration, as
+`inputs.pentaxis93-nix-config.nixosModules.babbie`, the output under the
+machine's earlier name, which this flake keeps as the same value as
+`nixosModules.weforge` until weforge-infra takes the new name. Both
+`nixosModules.weforge` and `nixosModules.common` are `lib.modules.importApply`
+values carrying this flake's Home Manager and `llm-agents` inputs. The
+consumer imports the host's module once; it does not need to supply those
+inputs through module arguments or import `common`, `server` or `builder`
+separately.
 
 The modules use the importing system's `pkgs`. They set no
 `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options
@@ -408,7 +413,7 @@ For the devices' tasks the consumer supplies two more: each task's
 `pentaxis93.deviceTasks.<task>.from`, the device's tailnet addresses, and
 `pentaxis93.deviceTasks.second-copy.program`, the absolute path of
 weforge-infra's second-copy program. The second copy's program has no
-default, so Babbie's configuration does not evaluate without it; a task
+default, so the host's configuration does not evaluate without it; a task
 with a key and no addresses fails the evaluation too ([Device
 tasks](#device-tasks)).
 
@@ -443,13 +448,13 @@ with `.` or `..`, is refused; declare it as it resolves. A path whose
 surroundings cannot be read is refused rather than taken to nest with
 nothing.
 
-`hosts/babbie` sets `pentaxis93.workspace.scratch` and
+`hosts/weforge` sets `pentaxis93.workspace.scratch` and
 `pentaxis93.workspace.worktrees`, the locations for temporary work and Git
 worktrees. These are host facts rather than inputs weforge-infra must supply.
 
-`nixosConfigurations.babbie` is a standalone fixture configuration for
+`nixosConfigurations.weforge` is a standalone fixture configuration for
 evaluation and builds. It uses the exported module with `checks/fixture.nix`
-and a root filesystem declaration; the deployed Babbie belongs to
+and a root filesystem declaration; the deployed machine belongs to
 weforge-infra. Delivery here uses Radicle patches to `main`; weforge-infra
 deploys a merged change by bumping its flake input.
 
@@ -459,7 +464,7 @@ Run checks from the repository root:
 
 ```sh
 tests/run                       # all checks and Nix formatting
-tests/run --quick               # skip the Babbie VM test
+tests/run --quick               # skip the weforge VM test
 tests/run --check NAME...        # selected checks only
 ```
 
@@ -472,11 +477,11 @@ The flake exports ten checks under `checks.x86_64-linux`:
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
-| `babbie` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
+| `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
 | `agent-shortcuts` | The `cl`, `cx` and `gm` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
-| `gascity-pins` | Babbie's `gc`, the pack's carried build, reports that build's version |
+| `gascity-pins` | The host's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
 | `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule and the archive's check |
