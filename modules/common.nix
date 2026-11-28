@@ -21,6 +21,15 @@ inputs:
     description = "Mount point of one local, non-virtiofs filesystem for every writable upper layer.";
   };
 
+  # The machine's name, which its host name, its Radicle node's alias and
+  # the login aliases to it take. The flake's babbie module sets the earlier
+  # name until weforge-infra imports the weforge module.
+  options.pentaxis93.name = lib.mkOption {
+    type = lib.types.str;
+    default = "weforge";
+    description = "The machine's name: its host name, Radicle alias and the login aliases to it.";
+  };
+
   config = {
     systemd.tmpfiles.rules = [ "d ${config.pentaxis93.local} 0755 root root -" ];
 

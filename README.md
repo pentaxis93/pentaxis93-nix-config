@@ -378,8 +378,9 @@ tested upstream.
 
 weforge-infra imports the host's module into its guest configuration, as
 `inputs.pentaxis93-nix-config.nixosModules.babbie`, the output under the
-machine's earlier name, which this flake keeps as the same value as
-`nixosModules.weforge` until weforge-infra takes the new name. Both
+machine's earlier name. It is `nixosModules.weforge` with `pentaxis93.name`
+set to `babbie`, so the host name, the Radicle node's alias and the login
+aliases keep the earlier name until weforge-infra takes the new module. Both
 `nixosModules.weforge` and `nixosModules.common` are `lib.modules.importApply`
 values carrying this flake's Home Manager and `llm-agents` inputs. The
 consumer imports the host's module once; it does not need to supply those

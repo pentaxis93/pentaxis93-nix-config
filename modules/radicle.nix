@@ -16,7 +16,7 @@ let
     preferredSeeds = [ seed ];
     cli.hints = true;
     node = {
-      alias = "weforge";
+      alias = config.pentaxis93.name;
       listen = cfg.listen;
       peers.type = "static";
       connect = [

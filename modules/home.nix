@@ -127,14 +127,14 @@ in
             # display: either would lend a session on it what the login
             # holds for as long as the login lasts. Each alias says so
             # itself rather than resting on ssh's defaults.
-            weforge = {
-              HostName = "weforge.tailee4ebe.ts.net";
+            ${config.pentaxis93.name} = {
+              HostName = "${config.pentaxis93.name}.tailee4ebe.ts.net";
               User = "pentaxis93";
               ForwardAgent = "no";
               ForwardX11 = "no";
             };
-            weforge-seat = {
-              HostName = "weforge.tailee4ebe.ts.net";
+            "${config.pentaxis93.name}-seat" = {
+              HostName = "${config.pentaxis93.name}.tailee4ebe.ts.net";
               User = "pentaxis93";
               ForwardAgent = "no";
               ForwardX11 = "no";

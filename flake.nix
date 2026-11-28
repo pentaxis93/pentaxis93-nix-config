@@ -30,8 +30,13 @@
     {
       nixosModules.weforge = lib.modules.importApply ./hosts/weforge inputs';
       # The module under the machine's earlier name, which weforge-infra
-      # imports until it takes the new one; it goes once weforge-infra does.
-      nixosModules.babbie = self.nixosModules.weforge;
+      # imports until it takes the new one: the same machine, still named
+      # babbie in its host name, its Radicle alias and the login aliases to
+      # it. It goes once weforge-infra imports the weforge module.
+      nixosModules.babbie = {
+        imports = [ self.nixosModules.weforge ];
+        pentaxis93.name = "babbie";
+      };
       nixosModules.weforge-method = lib.modules.importApply ./modules/weforge-method.nix inputs';
       nixosModules.common = lib.modules.importApply ./modules/common.nix inputs';
 
@@ -83,6 +88,51 @@
                 bash ${./modules/workspace/test-hooks.sh} ${create}/bin/worktree-create ${remove}/bin/worktree-remove "$TMPDIR/worktrees"
                 touch "$out"
               '';
+          # Each host module names the machine as its output does: babbie's
+          # keeps the earlier name in the host name, the Radicle node's alias
+          # and the login aliases until weforge-infra takes the new module,
+          # and weforge's carries the new one.
+          module-names =
+            let
+              names =
+                name: module:
+                let
+                  c =
+                    (lib.nixosSystem {
+                      system = "x86_64-linux";
+                      modules = [
+                        module
+                        ./checks/fixture.nix
+                        {
+                          fileSystems."/" = {
+                            device = "/dev/disk/by-label/nixos";
+                            fsType = "ext4";
+                          };
+                          boot.loader.grub.device = "nodev";
+                        }
+                      ];
+                    }).config;
+                  ssh = c.home-manager.users.pentaxis93.programs.ssh.settings;
+                  other = if name == "babbie" then "weforge" else "babbie";
+                in
+                assert lib.assertMsg (c.networking.hostName == name) "${name}: host name ${c.networking.hostName}";
+                assert lib.assertMsg (
+                  ssh.${name}.data.HostName == "${name}.tailee4ebe.ts.net"
+                  && ssh."${name}-seat".data.HostName == "${name}.tailee4ebe.ts.net"
+                ) "${name}: the login aliases do not name ${name}";
+                assert lib.assertMsg (
+                  !(ssh ? ${other}) && !(ssh ? "${other}-seat")
+                ) "${name}: a login alias names ${other}";
+                ''
+                  config=$(printf '%s\n' ${lib.escapeShellArg c.systemd.user.services.radicle-node.serviceConfig.ExecStartPre} | grep -o '/nix/store/[^ ]*-radicle-config.json')
+                  test "$(jq -r .node.alias "$config")" = ${name}
+                '';
+            in
+            pkgs.runCommand "module-names" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              ${names "babbie" self.nixosModules.babbie}
+              ${names "weforge" self.nixosModules.weforge}
+              touch "$out"
+            '';
           toplevel = self.nixosConfigurations.weforge.config.system.build.toplevel;
           weforge = import ./checks/weforge.nix {
             pkgs = nixpkgs.legacyPackages.x86_64-linux;

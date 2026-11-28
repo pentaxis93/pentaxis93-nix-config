@@ -1,5 +1,10 @@
 inputs:
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     (lib.modules.importApply ../../modules/common.nix inputs)
@@ -45,6 +50,6 @@ inputs:
     second-copy = { };
   };
 
-  networking.hostName = "weforge";
+  networking.hostName = config.pentaxis93.name;
   system.stateVersion = "26.05";
 }
