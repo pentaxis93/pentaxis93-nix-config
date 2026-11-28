@@ -3,7 +3,7 @@ name = "agent-shortcuts"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "The cl, cx and gm shortcuts that launch Claude Code, Codex and Gemini CLI"
+description = "The cl, cx and gm shortcuts that launch Claude Code, Codex and Antigravity CLI"
 publish = false
 
 [lib]

@@ -8,6 +8,20 @@ inputs:
 let
   json = pkgs.formats.json { };
   harnesses = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  # Antigravity CLI, Gemini's harness: Nix owns its updates, so its own
+  # updater is off. The wrapper keeps argv[0] `agy`, by which Gas City finds
+  # the running harness.
+  antigravity =
+    pkgs.runCommand "antigravity-cli-${harnesses.antigravity-cli.version}"
+      {
+        inherit (harnesses.antigravity-cli) version;
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        meta.mainProgram = "agy";
+      }
+      ''
+        makeWrapper ${harnesses.antigravity-cli}/bin/agy "$out/bin/agy" \
+          --inherit-argv0 --set AGY_CLI_DISABLE_AUTO_UPDATE true
+      '';
   playwrightCli = pkgs.callPackage ./terminal/playwright-cli { };
   # clang-tools omits compilers; expose these without clang's competing cc/binutils.
   clangCompilers = pkgs.runCommand "clang-compiler-commands" { } ''
@@ -110,7 +124,7 @@ in
         playwrightCli
         harnesses.claude-code
         harnesses.codex
-        harnesses.gemini-cli
+        antigravity
       ];
 
     nix.settings = {
@@ -131,13 +145,6 @@ in
     environment.etc = {
       "claude-code/managed-settings.d/pentaxis93.json".source =
         json.generate "pentaxis93.json" config.pentaxis93.claudeCode.settings;
-      # Gemini CLI's system settings: Nix owns updates, not the tool.
-      "gemini-cli/settings.json".source = json.generate "gemini-settings.json" {
-        general = {
-          enableAutoUpdate = false;
-          enableAutoUpdateNotification = false;
-        };
-      };
     };
   };
 }

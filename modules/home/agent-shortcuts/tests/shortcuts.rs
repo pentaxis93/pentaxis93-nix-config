@@ -26,7 +26,7 @@ impl Fixture {
         )
         .unwrap();
         fs::set_permissions(&native, fs::Permissions::from_mode(0o755)).unwrap();
-        for command in ["codex", "claude", "gemini"] {
+        for command in ["codex", "claude", "agy"] {
             symlink(&native, fake_bin.join(command)).unwrap();
         }
         let path = format!(
@@ -116,45 +116,65 @@ fn default_argv_for_all_harnesses() {
         ])
     );
     ok(&f.run("gm", &[]));
-    assert_eq!(f.last(), strs(&["--model", "gemini-3.1-pro-preview", "--approval-mode", "yolo"]));
+    assert_eq!(
+        f.last(),
+        strs(&["--model", "gemini-3.1-pro", "--dangerously-skip-permissions"])
+    );
 }
 
 #[test]
-fn gemini_models_native_arguments_and_no_effort() {
+fn gemini_models_efforts_and_native_arguments() {
     let f = Fixture::new();
     for (alias, expected) in [
-        ("pro", "gemini-3.1-pro-preview"),
-        ("flash", "gemini-3.5-flash"),
-        ("flash-lite", "flash-lite"),
+        ("pro", "gemini-3.1-pro"),
+        ("flash", "gemini-3.6-flash"),
+        ("gemini-3.5-flash", "gemini-3.5-flash"),
     ] {
         ok(&f.run("gm", &[alias]));
-        assert_eq!(f.last(), strs(&["--model", expected, "--approval-mode", "yolo"]));
+        assert_eq!(
+            f.last(),
+            strs(&["--model", expected, "--dangerously-skip-permissions"])
+        );
     }
-    ok(&f.run("gm", &["gemini-3-pro-preview", "--", "--resume", ""]));
+
+    // An effort is passed only when it is asked for, alone or after a model.
+    ok(&f.run("gm", &["h"]));
     assert_eq!(
         f.last(),
         strs(&[
             "--model",
-            "gemini-3-pro-preview",
-            "--approval-mode",
-            "yolo",
-            "--resume",
+            "gemini-3.1-pro",
+            "--effort",
+            "high",
+            "--dangerously-skip-permissions",
+        ])
+    );
+    ok(&f.run("gm", &["flash", "low", "--", "--conversation", ""]));
+    assert_eq!(
+        f.last(),
+        strs(&[
+            "--model",
+            "gemini-3.6-flash",
+            "--effort",
+            "low",
+            "--dangerously-skip-permissions",
+            "--conversation",
             "",
         ])
     );
 
-    let before = f.capture.exists();
-    for args in [&["high"][..], &["xh"], &["max"], &["flash", "high"], &["a", "b"]] {
-        let o = f.run("gm", args);
-        assert_eq!(o.status.code(), Some(2), "{args:?}");
-        let err = String::from_utf8_lossy(&o.stderr).into_owned();
-        assert!(err.contains("gm takes no effort: Gemini CLI has no reasoning-effort option") && err.contains("--help"), "{err}");
-    }
-    assert_eq!(f.capture.exists(), before);
+    let before = f.captured().len();
+    let o = f.run("gm", &["flash", "bad"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("unknown effort"));
+    assert_eq!(f.captured().len(), before);
     let o = f.run("gm", &["--help"]);
     assert_eq!(o.status.code(), Some(0));
     let out = String::from_utf8_lossy(&o.stdout).into_owned();
-    assert!(out.contains("Usage: gm") && out.contains("yolo"), "{out}");
+    assert!(
+        out.contains("Usage: gm [model] [effort]") && out.contains("pro at the model's own effort"),
+        "{out}"
+    );
 }
 
 #[test]

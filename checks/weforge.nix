@@ -170,7 +170,7 @@ pkgs.testers.runNixOSTest {
     weforge.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
-    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex gemini"
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex agy"
     weforge.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
     weforge.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
     weforge.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
@@ -178,8 +178,8 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
     weforge.succeed("su - pentaxis93 -c 'claude --version'")
     weforge.succeed("su - pentaxis93 -c 'codex --version'")
-    weforge.succeed("su - pentaxis93 -c 'gemini --version'")
-    weforge.succeed("jq -e '.general.enableAutoUpdate == false and .general.enableAutoUpdateNotification == false' /etc/gemini-cli/settings.json")
+    weforge.succeed("su - pentaxis93 -c 'agy --version'")
+    weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
     weforge.succeed("su - pentaxis93 -c 'gh --version'")
     weforge.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
     weforge.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
@@ -207,7 +207,7 @@ pkgs.testers.runNixOSTest {
     # The agent shortcuts, Claude Code status line and writable Codex settings.
     weforge.succeed("su - pentaxis93 -c 'command -v cl cx gm'")
     weforge.succeed("su - pentaxis93 -c 'cl --help' | grep -q cl")
-    weforge.succeed("su - pentaxis93 -c 'gm --help' | grep -q yolo")
+    weforge.succeed("su - pentaxis93 -c 'gm --help' | grep -q gemini-3.1-pro")
     weforge.succeed("echo '{\"model\":{\"display_name\":\"Opus\"}}' | su - pentaxis93 -c 'sh ~/.claude/statusline-command.sh' | grep -q Opus")
     weforge.succeed("su - pentaxis93 -c 'grep -qx \"check_for_update_on_startup = false\" ~/.codex/config.toml'")
     weforge.succeed("test ! -L /var/home/pentaxis93/.codex/config.toml")
