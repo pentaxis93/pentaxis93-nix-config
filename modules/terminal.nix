@@ -165,7 +165,8 @@ in
     # later package leaves behind; declared here, the daemon runs the package
     # Nix holds. A unit that command wrote under ~/.config/systemd/user still
     # comes first, until it is removed. The daemon runs under the account's
-    # own PATH, as its sessions do.
+    # own PATH, as its sessions do. On an account not signed in it exits 3,
+    # which no restart mends; the unit then stops without failing.
     systemd.user.services.antigravity-cli-daemon = {
       description = "antigravity remote-control daemon";
       after = [ "network.target" ];
@@ -180,6 +181,7 @@ in
         Restart = "on-failure";
         RestartSec = "10s";
         RestartPreventExitStatus = 3;
+        SuccessExitStatus = 3;
         TimeoutStopSec = "30s";
       };
     };

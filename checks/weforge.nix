@@ -185,6 +185,12 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(f"{daemon} | grep -qF \"$(su - pentaxis93 -c 'command -v agy' | xargs readlink -f) remote-control serve\"")
     weforge.succeed(f"! {daemon} | grep -q PATH=")
     weforge.succeed("test -e /etc/systemd/user/default.target.wants/antigravity-cli-daemon.service")
+    # This account is not signed in: the daemon exits 3 and stops, not failed.
+    weforge.succeed(as_user("systemctl --user start antigravity-cli-daemon"))
+    weforge.wait_until_succeeds(as_user("systemctl --user show -P ActiveState antigravity-cli-daemon") + " | grep -qx inactive")
+    assert weforge.succeed(as_user("systemctl --user show -P ExecMainStatus antigravity-cli-daemon")).strip() == "3"
+    assert weforge.succeed(as_user("systemctl --user show -P Result antigravity-cli-daemon")).strip() == "success"
+    weforge.fail(as_user("systemctl --user is-failed --quiet antigravity-cli-daemon"))
     weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
 
     # agy's global skills hold no link into the private sigil-craft clone,
