@@ -178,7 +178,13 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
     weforge.succeed("su - pentaxis93 -c 'claude --version'")
     weforge.succeed("su - pentaxis93 -c 'codex --version'")
-    weforge.succeed("su - pentaxis93 -c 'agy --version'")
+    weforge.succeed("su - pentaxis93 -c 'agy --version' | grep -qF 1.5.20")
+    # The remote-control daemon is declared on the package Nix holds, under
+    # the account's PATH, and starts with the account's manager.
+    daemon = as_user("systemctl --user show -p ExecStart,Environment --value antigravity-cli-daemon")
+    weforge.succeed(f"{daemon} | grep -qF \"$(su - pentaxis93 -c 'command -v agy' | xargs readlink -f) remote-control serve\"")
+    weforge.succeed(f"! {daemon} | grep -q PATH=")
+    weforge.succeed("test -e /etc/systemd/user/default.target.wants/antigravity-cli-daemon.service")
     weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
 
     # agy's global skills hold no link into the private sigil-craft clone,
