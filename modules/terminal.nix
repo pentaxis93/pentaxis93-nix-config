@@ -22,15 +22,6 @@ let
         makeWrapper ${harnesses.antigravity-cli}/bin/agy "$out/bin/agy" \
           --inherit-argv0 --set AGY_CLI_DISABLE_AUTO_UPDATE true
       '';
-  # The skills agy reads from a clone, as `gemini extensions link` gave
-  # Gemini CLI: the private sigil-craft repository, cloned at
-  # ~/src/sigil-craft, holds the operator's own skills for every harness.
-  agySkillSources = [ "%h/src/sigil-craft/skills" ];
-  agySkillLinks = pkgs.writeShellApplication {
-    name = "agy-skill-links";
-    runtimeInputs = [ pkgs.coreutils ];
-    text = builtins.readFile ./terminal/agy-skill-links;
-  };
   playwrightCli = pkgs.callPackage ./terminal/playwright-cli { };
   # clang-tools omits compilers; expose these without clang's competing cc/binutils.
   clangCompilers = pkgs.runCommand "clang-compiler-commands" { } ''
@@ -154,31 +145,6 @@ in
     environment.etc = {
       "claude-code/managed-settings.d/pentaxis93.json".source =
         json.generate "pentaxis93.json" config.pentaxis93.claudeCode.settings;
-    };
-
-    # Each skill under a source is linked into agy's global skills, so an
-    # edit reaches agy at once. The links are made when the account's manager
-    # starts and again whenever a source's set of skills changes; a source not
-    # yet cloned links nothing. The service has no start limit: a burst of
-    # changes, such as a checkout that adds several skills, would otherwise
-    # exhaust it and fail the path unit, which would then stop watching.
-    systemd.user.services.agy-skill-links = {
-      description = "Link the cloned skill sources into Antigravity CLI's skills";
-      unitConfig = {
-        ConditionUser = "pentaxis93";
-        StartLimitIntervalSec = 0;
-      };
-      wantedBy = [ "default.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = lib.escapeShellArgs ([ "${agySkillLinks}/bin/agy-skill-links" ] ++ agySkillSources);
-      };
-    };
-    systemd.user.paths.agy-skill-links = {
-      description = "Relink Antigravity CLI's skills when a skill source changes";
-      unitConfig.ConditionUser = "pentaxis93";
-      wantedBy = [ "default.target" ];
-      pathConfig.PathChanged = agySkillSources;
     };
   };
 }
