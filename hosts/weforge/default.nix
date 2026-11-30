@@ -47,7 +47,7 @@ inputs:
       key = ./device-keys/oreb-sealing.pub;
       program = lib.getExe (pkgs.callPackage ../../modules/device-tasks/sealing/package.nix { });
     };
-    second-copy = { };
+    second-copy.key = ./device-keys/mani-second-copy.pub;
   };
 
   networking.hostName = config.pentaxis93.name;
