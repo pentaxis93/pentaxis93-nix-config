@@ -193,6 +193,41 @@ pkgs.testers.runNixOSTest {
     weforge.fail(as_user("systemctl --user is-failed --quiet antigravity-cli-daemon"))
     weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
 
+    # Auto mode's terminal sandbox reads the Nix store, where agy's loader
+    # is, and the system profile, through which PATH and SHELL reach the
+    # tools: the account's manager merged both reads into the CLI's settings
+    # as it started, ahead of the daemon.
+    agy_settings = "/var/home/pentaxis93/.gemini/antigravity-cli/settings.json"
+    reads = '["read_file(/nix/store)","read_file(/run/current-system)"]'
+    weforge.succeed("test -e /etc/systemd/user/default.target.wants/antigravity-sandbox-reads.service")
+    weforge.succeed(as_user("systemctl --user show -P Wants antigravity-cli-daemon") + " | grep -qw antigravity-sandbox-reads.service")
+    for unit in ["antigravity-cli-daemon.service", "gascity.service", "tmux.service"]:
+        weforge.succeed(as_user("systemctl --user show -P Before antigravity-sandbox-reads") + f" | grep -qw {unit}")
+    weforge.wait_until_succeeds(f"jq -e --argjson r '{reads}' '($r - .permissions.allow) == []' {agy_settings}")
+    # An empty file holds no settings: the merge writes the reads into it.
+    weforge.succeed(f"su - pentaxis93 -c {shlex.quote(f': > {agy_settings}')}")
+    weforge.succeed(as_user("systemctl --user start antigravity-sandbox-reads"))
+    weforge.succeed(f"jq -e --argjson r '{reads}' '.permissions.allow == $r' {agy_settings}")
+    # The merge keeps the account's own settings and rules, adds a read that
+    # is missing once, and leaves a file that holds both as it is.
+    seeded = '{"agentMode":"auto","permissions":{"allow":["command(git status)","read_file(/nix/store)"],"deny":["command(rm)"]}}'
+    weforge.succeed(f"su - pentaxis93 -c {shlex.quote(f'printf %s {shlex.quote(seeded)} > {agy_settings}')}")
+    weforge.succeed(as_user("systemctl --user start antigravity-sandbox-reads"))
+    weforge.succeed(f"jq -e '.agentMode == \"auto\" and .permissions.deny == [\"command(rm)\"] and .permissions.allow == [\"command(git status)\", \"read_file(/nix/store)\", \"read_file(/run/current-system)\"]' {agy_settings}")
+    merged = weforge.succeed(f"stat -c %i:%Y {agy_settings}")
+    weforge.succeed("sleep 1")
+    weforge.succeed(as_user("systemctl --user start antigravity-sandbox-reads"))
+    assert weforge.succeed(f"stat -c %i:%Y {agy_settings}") == merged
+    # Settings that are not one JSON object are left untouched, and the unit
+    # fails without a file left beside them.
+    for bad in [chr(123), '{"a":1} {"b":2}']:
+        weforge.succeed(f"su - pentaxis93 -c {shlex.quote(f'printf %s {shlex.quote(bad)} > {agy_settings}')}")
+        weforge.fail(as_user("systemctl --user start antigravity-sandbox-reads"))
+        weforge.succeed(f"test \"$(cat {agy_settings})\" = {shlex.quote(bad)}")
+        weforge.succeed(f"test \"$(ls -A $(dirname {agy_settings}) | grep -c '^settings.json')\" = 1")
+        weforge.succeed(as_user("systemctl --user reset-failed antigravity-sandbox-reads"))
+    weforge.succeed(f"rm {agy_settings}")
+
     # agy's global skills hold no link into the private sigil-craft clone,
     # and no unit of the account's makes one: a clone's skills reach agy only
     # where a workspace gives them.

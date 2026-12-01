@@ -34,6 +34,51 @@ let
         makeWrapper ${agyPackage}/bin/agy "$out/bin/agy" \
           --inherit-argv0 --set AGY_CLI_DISABLE_AUTO_UPDATE true
       '';
+  # Auto mode runs commands in Antigravity's terminal sandbox, which builds
+  # its root from the usual top-level directories and knows nothing of Nix.
+  # The binary it re-executes there names its loader in /nix/store, and the
+  # account's PATH and SHELL reach the system's tools through
+  # /run/current-system; without both, every sandboxed command fails. The
+  # sandbox shows what the CLI's settings allow it to read, and of a link it
+  # makes the link and shows its target.
+  agySandboxReads = map (path: "read_file(${path})") [
+    "/nix/store"
+    "/run/current-system"
+  ];
+  # The CLI writes its settings itself, so the reads are merged into them,
+  # beside whatever rules the account has; a file that already holds them is
+  # left as it is, and one that is not a single JSON object is left alone and
+  # the merge fails. An empty file holds no settings.
+  agySandboxReadsMerge = pkgs.writeShellApplication {
+    name = "antigravity-sandbox-reads";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      settings="$HOME/.gemini/antigravity-cli/settings.json"
+      rules=${lib.escapeShellArg (builtins.toJSON agySandboxReads)}
+      mkdir -p "$(dirname "$settings")"
+      current='{}'
+      if [ -e "$settings" ] && [ -n "$(tr -d '[:space:]' <"$settings")" ]; then
+        current=$(cat "$settings")
+      fi
+      if ! jq -e -s 'length == 1 and (.[0] | type == "object" and ((.permissions.allow // []) | type == "array"))' \
+        <<<"$current" >/dev/null 2>&1; then
+        echo "$settings is not one JSON object with a list of allow rules; left as it is" >&2
+        exit 1
+      fi
+      if jq -e --argjson rules "$rules" '($rules - (.permissions.allow // [])) == []' <<<"$current" >/dev/null; then
+        exit 0
+      fi
+      tmp=$(mktemp "$settings.XXXXXX")
+      trap 'rm -f "$tmp"' EXIT
+      jq --argjson rules "$rules" \
+        '.permissions.allow = ((.permissions.allow // []) as $allow | $allow + ($rules - $allow))' \
+        <<<"$current" >"$tmp"
+      mv "$tmp" "$settings"
+    '';
+  };
   playwrightCli = pkgs.callPackage ./terminal/playwright-cli { };
   # clang-tools omits compilers; expose these without clang's competing cc/binutils.
   clangCompilers = pkgs.runCommand "clang-compiler-commands" { } ''
@@ -170,6 +215,8 @@ in
     systemd.user.services.antigravity-cli-daemon = {
       description = "antigravity remote-control daemon";
       after = [ "network.target" ];
+      # Each start merges the sandbox's reads first; see below.
+      wants = [ "antigravity-sandbox-reads.service" ];
       unitConfig = {
         ConditionUser = "pentaxis93";
         StartLimitIntervalSec = 0;
@@ -183,6 +230,24 @@ in
         RestartPreventExitStatus = 3;
         SuccessExitStatus = 3;
         TimeoutStopSec = "30s";
+      };
+    };
+
+    # The sandbox's reads are in the settings before the daemon loads them,
+    # at each of its starts, and before the city and the tmux seat can start
+    # a CLI that writes the same file. A merge that fails stops none of them.
+    systemd.user.services.antigravity-sandbox-reads = {
+      description = "Let Antigravity's terminal sandbox read the Nix store and the system profile";
+      before = [
+        "antigravity-cli-daemon.service"
+        "gascity.service"
+        "tmux.service"
+      ];
+      unitConfig.ConditionUser = "pentaxis93";
+      wantedBy = [ "default.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe agySandboxReadsMerge;
       };
     };
   };
