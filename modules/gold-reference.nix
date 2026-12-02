@@ -51,9 +51,11 @@ in
   ];
 
   # The tools that draw text from a PDF and recognize it from a page's image,
-  # on the system's path, which the sessions' path joins.
+  # on the system's path, which the sessions' path joins; and the import,
+  # which root runs once per arrival (README, "The reference").
   environment.systemPackages = [
     pkgs.poppler-utils
     (pkgs.tesseract.override { enableLanguages = [ "eng" ]; })
+    (pkgs.callPackage ./gold-reference/import/package.nix { })
   ];
 }

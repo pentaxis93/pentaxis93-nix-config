@@ -26,6 +26,7 @@ pkgs.testers.runNixOSTest {
     ];
   };
   testScript = ''
+    import json
     import shlex
 
     weforge.wait_for_unit("multi-user.target")
@@ -412,6 +413,73 @@ pkgs.testers.runNixOSTest {
     # scratch is emptied at every boot.
     weforge.succeed("systemd-tmpfiles --cat-config | grep -Eqx 'D +/var/lib/gold-reference/scratch +0700 +pentaxis93 +users +-'")
     weforge.succeed("rm /var/lib/gold-reference/originals/fixture.pdf")
+
+    # The import: root takes the kept files the merged inventory names, and
+    # reads the inventory and every source as the account.
+    reference = "/var/home/pentaxis93/.radicle/storage/z4CFipUnJ4Rro8efS5ypuJMK9Xwrx"
+    download = "/var/home/pentaxis93/fixture-download"
+    weforge.succeed(f"su - pentaxis93 -c 'git init -q --bare {reference} && mkdir -p {download}/Books'")
+    weforge.succeed(f"su - pentaxis93 -c '${pkgs.python3}/bin/python3 ${../modules/gold-reference/make-fixture.py} \"{download}/Books/0001 Fixture.pdf\"'")
+    weforge.succeed("su - pentaxis93 -c " + shlex.quote("printf '0001\\tA fixture page.\\n0002\\tThe gold fixture phrase.\\n' > '/var/lib/gold-reference/incoming/0001 Fixture.txt'"))
+    def digest(path):
+        return weforge.succeed(f"sha256sum {shlex.quote(path)} | cut -d' ' -f1").strip()
+    def size(path):
+        return int(weforge.succeed(f"stat -c %s {shlex.quote(path)}").strip())
+    def kept_entry(name, sha256, size, text=None):
+        return {"path": f"Books/{name}", "name": name, "bytes": size, "sha256": sha256, "md5": "", "verdict": "his", "evidence": "", "kind": "teaching", "collection": "books", "kept": True, "reason": "", "text": None if text is None else {"source": "drawn", "tool": "fixture", "sha256": text, "pages": 2, "chars": 0, "thin": []}, "awaiting": False}
+    def publish(entries):
+        inventory = json.dumps({"download": "~/fixture-download", "files": entries}, indent=2)
+        weforge.succeed("su - pentaxis93 -c " + shlex.quote(
+            f"set -e; w=$(mktemp -d); cd \"$w\"; git init -q -b main; git fetch -q {reference} main 2>/dev/null && git reset -q --hard FETCH_HEAD || true; "
+            + f"printf '%s\\n' {shlex.quote(inventory)} > inventory.json; git add inventory.json; "
+            + "git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qm inventory; "
+            + f"git push -q -f {reference} main"))
+        return weforge.succeed(f"su - pentaxis93 -c 'git --git-dir={reference} rev-parse refs/heads/main'").strip()
+    def run_import():
+        return weforge.execute("gold-reference-import", timeout=120)
+    original = digest(f"{download}/Books/0001 Fixture.pdf")
+    text = digest("/var/lib/gold-reference/incoming/0001 Fixture.txt")
+    entries = [kept_entry("0001 Fixture.pdf", original, size(f"{download}/Books/0001 Fixture.pdf"), text)]
+    commit = publish(entries)
+    code, out = run_import()
+    assert code == 0, out
+    assert out.splitlines() == [f"inventory: {commit}", "done: 0001 Fixture.pdf", "done: 0001 Fixture.txt", "done: incoming emptied"], out
+    weforge.succeed("test \"$(stat -c %U:%G:%a '/var/lib/gold-reference/originals/0001 Fixture.pdf')\" = root:gold-reference:440")
+    weforge.succeed("test \"$(stat -c %U:%G:%a '/var/lib/gold-reference/text/0001 Fixture.txt')\" = root:gold-reference:440")
+    weforge.succeed(f"test \"$(stat -c %i '/var/lib/gold-reference/originals/0001 Fixture.pdf')\" != \"$(stat -c %i '{download}/Books/0001 Fixture.pdf')\"")
+    weforge.succeed("su - pentaxis93 -c \"grep -q 'gold fixture phrase' '/gold-reference/text/0001 Fixture.txt'\"")
+    weforge.succeed("test -z \"$(ls -A /var/lib/gold-reference/incoming)\"")
+    # A second run finds everything in and changes nothing.
+    code, out = run_import()
+    assert code == 0, out
+    assert out.splitlines()[1:] == ["unchanged: 0001 Fixture.pdf", "unchanged: 0001 Fixture.txt", "done: incoming emptied"], out
+    listing = weforge.succeed("ls -lAi --time-style=full-iso /var/lib/gold-reference/originals /var/lib/gold-reference/text")
+    # A wrong digest fails and leaves the archive as it was.
+    weforge.succeed(f"su - pentaxis93 -c 'printf other > \"{download}/Books/0002 Wrong.pdf\"'")
+    publish(entries + [kept_entry("0002 Wrong.pdf", "0" * 64, size(f"{download}/Books/0002 Wrong.pdf"))])
+    code, out = run_import()
+    assert code == 1 and "failed: 0002 Wrong.pdf digest" in out.splitlines(), out
+    # A name the archive holds with other bytes is refused, and kept.
+    weforge.succeed(f"su - pentaxis93 -c 'printf new > \"{download}/Books/0003 Present.pdf\"'")
+    weforge.succeed("printf old > '/var/lib/gold-reference/originals/0003 Present.pdf'")
+    publish(entries + [kept_entry("0003 Present.pdf", digest(f"{download}/Books/0003 Present.pdf"), size(f"{download}/Books/0003 Present.pdf"))])
+    code, out = run_import()
+    assert code == 3 and "refused: 0003 Present.pdf present and different" in out.splitlines(), out
+    weforge.succeed("test \"$(cat '/var/lib/gold-reference/originals/0003 Present.pdf')\" = old")
+    weforge.succeed("rm '/var/lib/gold-reference/originals/0003 Present.pdf'")
+    assert weforge.succeed("ls -lAi --time-style=full-iso /var/lib/gold-reference/originals /var/lib/gold-reference/text") == listing
+    # A link the account plants to a file only root reads opens nothing,
+    # though the inventory gives that file's own digest.
+    weforge.succeed("printf secret > /root/secret && chmod 0600 /root/secret")
+    weforge.succeed(f"su - pentaxis93 -c 'ln -s /root/secret \"{download}/Books/0004 Secret.pdf\"'")
+    publish(entries + [kept_entry("0004 Secret.pdf", digest("/root/secret"), size("/root/secret"))])
+    code, out = run_import()
+    assert code == 1 and "failed: 0004 Secret.pdf unreadable" in out.splitlines(), out
+    weforge.succeed("test ! -e '/var/lib/gold-reference/originals/0004 Secret.pdf'")
+    weforge.succeed("test -z \"$(ls -A /var/lib/gold-reference/.staging)\"")
+    assert weforge.succeed("ls -lAi --time-style=full-iso /var/lib/gold-reference/originals /var/lib/gold-reference/text") == listing
+    # Only root runs it.
+    assert status("su - pentaxis93 -c gold-reference-import") == 2
 
     # The seat starts at boot with the login environment and survives a pane's death.
     weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
