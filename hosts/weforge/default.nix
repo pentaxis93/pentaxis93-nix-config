@@ -13,6 +13,7 @@ inputs:
     ../../modules/beads.nix
     ../../modules/gascity.nix
     ../../modules/library.nix
+    ../../modules/gold-reference.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)
     ../../modules/device-tasks.nix
   ];

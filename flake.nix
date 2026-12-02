@@ -189,6 +189,9 @@
           library-tools = pkgs.callPackage ./modules/library/check.nix {
             epub-utils = pkgs.callPackage ./modules/library/epub-utils.nix { };
           };
+          gold-reference-tools = pkgs.callPackage ./modules/gold-reference/check.nix {
+            tesseract = pkgs.tesseract.override { enableLanguages = [ "eng" ]; };
+          };
         };
 
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;

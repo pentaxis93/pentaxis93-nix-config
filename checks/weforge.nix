@@ -372,6 +372,47 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'grep -qx fixture-catalogue-2 ~/.local/share/library/CATALOGUE.md'")
     weforge.fail(as_user("systemctl --user is-failed library-catalogue.service"))
 
+    # The reference: the read-only archive, its working directories and the PDF tools.
+    weforge.succeed("id -nG pentaxis93 | tr ' ' '\\n' | grep -qx gold-reference")
+    for path, want in [
+        ("/var/lib/gold-reference", "root:gold-reference:750"),
+        ("/var/lib/gold-reference/originals", "root:gold-reference:750"),
+        ("/var/lib/gold-reference/text", "root:gold-reference:750"),
+        ("/var/lib/gold-reference/.staging", "root:root:700"),
+        ("/var/lib/gold-reference/incoming", "pentaxis93:users:700"),
+        ("/var/lib/gold-reference/scratch", "pentaxis93:users:700"),
+        ("/gold-reference", "root:root:755"),
+    ]:
+        weforge.succeed(f"test \"$(stat -c %U:%G:%a {path})\" = {want}")
+    # systemd-escape -p --suffix=mount /gold-reference/originals names the unit.
+    weforge.succeed("test \"$(systemd-escape -p --suffix=mount /gold-reference/originals)\" = 'gold\\x2dreference-originals.mount'")
+    for part in ["originals", "text"]:
+        weforge.wait_for_unit(f"gold\\x2dreference-{part}.mount")
+        weforge.succeed(f"findmnt -no OPTIONS /gold-reference/{part} | tr , '\\n' | grep -qx ro")
+    weforge.succeed("${pkgs.python3}/bin/python3 ${../modules/gold-reference/make-fixture.py} /var/lib/gold-reference/originals/fixture.pdf")
+    weforge.succeed("chown root:gold-reference /var/lib/gold-reference/originals/fixture.pdf && chmod 0440 /var/lib/gold-reference/originals/fixture.pdf")
+    weforge.succeed("su - pentaxis93 -c 'pdftotext -enc UTF-8 /gold-reference/originals/fixture.pdf -' | grep -q 'gold fixture phrase'")
+    # The sessions read through the account's user manager, not a fresh login.
+    weforge.succeed(as_user("systemd-run --user --wait --pipe --quiet pdftotext -enc UTF-8 /gold-reference/originals/fixture.pdf -") + " | grep -q 'gold fixture phrase'")
+    weforge.succeed("su - pentaxis93 -c 'tesseract --list-langs' | grep -qx eng")
+    # Only the group reads an original, and nobody writes through the mount.
+    weforge.fail("su - admin -c 'cat /gold-reference/originals/fixture.pdf'")
+    weforge.fail("su - pentaxis93 -c 'touch /gold-reference/originals/new.pdf'")
+    weforge.fail("su - pentaxis93 -c 'touch /gold-reference/text/new.txt'")
+    weforge.fail("su - pentaxis93 -c 'rm -f /gold-reference/originals/fixture.pdf'")
+    weforge.fail("su - pentaxis93 -c 'chmod u+w /gold-reference/originals/fixture.pdf'")
+    weforge.fail("su - pentaxis93 -c 'ls /var/lib/gold-reference/.staging'")
+    weforge.fail("touch /gold-reference/originals/new.pdf")
+    weforge.fail("touch /gold-reference/text/new.txt")
+    weforge.succeed("test -e /gold-reference/originals/fixture.pdf")
+    # The account's own working directories, which admin cannot list.
+    for d in ["incoming", "scratch"]:
+        weforge.succeed(f"su - pentaxis93 -c 'touch /var/lib/gold-reference/{d}/probe && rm /var/lib/gold-reference/{d}/probe'")
+        weforge.fail(f"su - admin -c 'ls /var/lib/gold-reference/{d}'")
+    # scratch is emptied at every boot.
+    weforge.succeed("systemd-tmpfiles --cat-config | grep -Eqx 'D +/var/lib/gold-reference/scratch +0700 +pentaxis93 +users +-'")
+    weforge.succeed("rm /var/lib/gold-reference/originals/fixture.pdf")
+
     # The seat starts at boot with the login environment and survives a pane's death.
     weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
     weforge.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
