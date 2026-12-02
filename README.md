@@ -17,7 +17,7 @@ tailnet.
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
 `weforge` imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
-`weforge-method` and `device-tasks` itself.
+`gold-reference`, `weforge-method` and `device-tasks` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -37,6 +37,7 @@ is what every host gets; everything else is a module a host imports by name.
 | `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
+| `modules/gold-reference.nix`, `modules/gold-reference/` | The operator's second reference collection: the archive and its read-only mounts under `/gold-reference`, the PDF tools, the import and the hourly readers' copy |
 | `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
@@ -182,6 +183,111 @@ quote, so it lands only in the archive. If a step fails, the book stays in the
 staging directory the procedure printed, which only root can read; remove
 that directory and start again. Never make a book writable to fix an
 import.
+
+## The reference
+
+The reference is the operator's second reference collection, kept as the
+library is: a private Radicle repository, `pentaxis93-gold-reference`
+(`rad:z4CFipUnJ4Rro8efS5ypuJMK9Xwrx`), holds what is written about the
+files, and an archive on this machine holds the files and the text drawn
+from them. Its readers search the text at `/gold-reference/text` and open
+the originals at `/gold-reference/originals`.
+
+The archive is `/var/lib/gold-reference`, root's and readable by the group
+`gold-reference`, which the account is in. Its `originals` and `text` are
+root's, each file mode 0440, and are mounted read-only at
+`/gold-reference/originals` and `/gold-reference/text`, where not even root
+writes without remounting them. Root's staging, `.staging`, is beside them.
+The account has two directories of its own there, mode 0700, reached
+through the group's traverse of the archive's root: `incoming`, where text
+it has drawn waits for the import, and `scratch`, where a session makes its
+working copies, emptied at every boot. `pdftotext`, `pdfinfo`, `pdftoppm`
+and `tesseract`, with its English data, are on the system's path. As with
+the library, until factory-machine's lockdown the account still reaches
+root, so only the rule that no session writes the archive keeps a session
+from changing it through `/var/lib`.
+
+`gold-reference-catalogue.timer`, a unit of the account, keeps the readers'
+copy at `~/.local/share/gold-reference` at the repository's `main` each
+hour, reading from this node's own storage. It runs only where the storage
+holds the repository, and fails where the storage holds it with no `main`.
+To refresh the copy at once and see where it stands, run
+`systemctl --user start gold-reference-catalogue.service` and
+`journalctl --user -u gold-reference-catalogue -n 3`, which shows
+`gold-reference-catalogue: at <commit>`. The repository is private with no
+allow-list, so this node must stay one of its delegates.
+
+### The import
+
+Files enter the archive only by `gold-reference-import`, which root runs.
+After the inventory that names an arrival's files is merged into the
+repository's `main`, the operator runs it once, from one of their devices:
+
+```sh
+ssh admin@weforge sudo -n gold-reference-import
+```
+
+It takes no arguments. It reads `inventory.json` from `main` in this node's
+storage and takes every file the inventory marks as kept: the original from
+the download directory the inventory names (a leading `~` there is the
+account's home), and, where the inventory records a digest for the file's
+drawn text, that text from `incoming`. The inventory is checked whole before
+anything is taken: a kept file's path must stay inside the download, its
+name must follow the inventory's name rule, and its digests must be
+SHA-256s. Each file is then copied into the staging, checked against the
+inventory's SHA-256, made root's and the group's with mode 0440, and linked
+into the archive under its own name, the text as `<name without .pdf>.txt`.
+A link never replaces a name, so nothing in the archive is ever
+overwritten. An original is read no further than one byte past the size
+the inventory gives it, and a text no further than 256 MiB, so a source
+that never ends fails its digest rather than filling the disk. One import
+runs at a time: each holds a lock on the staging, and first sweeps away
+any copy an interrupted run left there. It prints these lines:
+
+| Line | Meaning |
+| --- | --- |
+| `inventory: <commit>` | The commit of `main` whose inventory it read |
+| `done: <name>` | The file was verified and is now in the archive |
+| `unchanged: <name>` | The archive already holds the name with the inventory's digest |
+| `failed: <name> unreadable` | The account could not read the file, or it is not there yet |
+| `failed: <name> digest` | The bytes are not the ones the inventory names, or there are more of them; nothing was kept |
+| `failed: <name> not staged`, `not sealed`, `not linked`, `unreadable in the archive` | One of root's own steps failed; nothing was linked |
+| `refused: <name> present and different` | The archive holds the name with other bytes, and keeps them |
+| `refused: <what>` | The inventory is out of its form; nothing was taken |
+| `done: incoming emptied` | Every kept file is in, so the regular files in `incoming` were removed |
+| `failed: incoming not emptied` | Every kept file is in, but `incoming` could not be emptied |
+| `failed: another import is running` | Another run holds the staging; nothing was taken |
+| `failed: staging unreadable`, `not locked`, `not swept` | The staging could not be prepared; nothing was taken |
+
+It exits 0 when every file is done or unchanged, 1 on a failure, 3 on a
+refusal (which outranks a failure), and 2 when it is not run as root or is
+given an argument. It also exits 1, with its reason on standard error, when
+it cannot read `main`'s inventory or find the account or the group.
+`incoming` is emptied only once every kept file is in, and never by an
+inventory that keeps nothing, so a run that fails leaves the drawn text
+where it was. The import can be run again at any
+time: what is in is reported as unchanged, and a failure is answered by
+fixing its cause and running it once more. A `present and different`
+refusal is never fixed by the import itself; see the end of this section.
+
+Root opens no file of the account's by root's own rights. The inventory and
+every file reach it through commands run as the account, so a link or a
+name the account plants opens only what the account could read already;
+root only parses the inventory and hashes the bytes. In `incoming` root
+lists and removes names, which follows no link, and the account cannot
+replace `incoming` itself. "Merged into `main`"
+guards by process, not by the machine: the account writes its own storage,
+so the merge is a review, not a lock.
+
+The archive is outside the home's backup and never in the Nix store. A
+rebuild of the machine loses it, and the answer is the download and the
+import, in the order the repository's own plan gives: download the files
+again and run the import, which puts the originals back and reports each
+missing text as a failure; draw every kept file's text again into
+`incoming`; then run the import once more. Replacing a file the archive
+already holds, which the import refuses as present and different, is
+root's, by hand: remove the old file from `/var/lib/gold-reference/text`
+or `/var/lib/gold-reference/originals`, then run the import.
 
 ## Device tasks
 
@@ -473,7 +579,7 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports ten checks under `checks.x86_64-linux`:
+The flake exports thirteen checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
@@ -485,6 +591,9 @@ The flake exports ten checks under `checks.x86_64-linux`:
 | `gascity-pins` | The host's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
+| `gold-reference-tools` | The reference's PDF tools (`pdftotext`, `pdfinfo`, `tesseract` with English) on a fixture PDF that the check makes |
+| `gold-reference-import` | The import's Rust crate: its build and its tests of the inventory's rules, the digest check, the archive's names and `incoming` |
+| `module-names` | Each host module's names: host name, login aliases and the Radicle node's alias |
 | `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule and the archive's check |
 | `worktree-hooks` | Worktree creation and removal hooks |
 

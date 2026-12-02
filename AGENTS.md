@@ -16,7 +16,9 @@ values carrying this flake's inputs; `nixosModules.babbie` is the same host
 under the machine's earlier name, which sets `pentaxis93.name` to `babbie`
 for its host name, Radicle alias and login aliases, kept until weforge-infra
 imports the new one. The host `weforge` imports `common`, `server`, `builder`, `beads`,
-`gascity`, `library`, `weforge-method` (the WeForge pack's programs and its
+`gascity`, `library`, `gold-reference` (the operator's second reference
+collection: its archive, mounts, PDF tools, import and readers' copy),
+`weforge-method` (the WeForge pack's programs and its
 carried `gc` build, `gc-unwrapped`, from the `weforge-method` input) and
 `device-tasks` (each device task's account, key line and exchange directory,
 which the README's "Device tasks" explains) itself. Modules use the consumer's
@@ -28,7 +30,9 @@ own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 Checks: `tests/run` runs `toplevel`, `weforge` (VM), `agent-scripts`,
 `agent-shortcuts` and `codex-settings` (the two crates' tests), `module-names`
 (each host module's names), `library-tools`
-(the library's reading tools), `beads-pins`, `gascity-pins`, `sealing-program`
+(the library's reading tools), `gold-reference-tools` (the reference's PDF
+tools), `gold-reference-import` (the import's crate and its tests),
+`beads-pins`, `gascity-pins`, `sealing-program`
 (the sealing's crate and its tests), `worktree-hooks` and Nix formatting.
 `tests/run --quick` skips the VM; `tests/run --check NAME...` runs selected
 checks only.
