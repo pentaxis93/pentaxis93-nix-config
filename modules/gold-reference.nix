@@ -7,11 +7,27 @@
 # /gold-reference, where not even root writes without remounting them. It
 # sits in the guest's /var, outside the home's backup and never in the Nix
 # store. Only root adds to it, from its private staging directory (README,
-# "The reference"). The account works in incoming, where drawn text waits
-# for root, and in scratch, which is emptied at every boot; both are the
-# account's alone, reached through the group's traverse of the archive's root.
+# "The reference"). The readers' copy of the reference's main is kept at
+# ~/.local/share/gold-reference from this node's storage, refreshed hourly
+# by the account's own unit, as the library's catalogue is. The account
+# works in incoming, where drawn text waits for root, and in scratch, which
+# is emptied at every boot; both are the account's alone, reached through
+# the group's traverse of the archive's root.
 { pkgs, ... }:
 let
+  # pentaxis93-gold-reference, a private Radicle repository; its id is not a
+  # secret.
+  rid = "z4CFipUnJ4Rro8efS5ypuJMK9Xwrx";
+  refresh = pkgs.writeShellApplication {
+    name = "gold-reference-catalogue";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+    ];
+    text = builtins.replaceStrings [ "@rid@" ] [ rid ] (
+      builtins.readFile ./gold-reference/refresh-reference
+    );
+  };
   # The bind mounts, each as the library's: a mount unit, not fstab, since
   # its source exists only after tmpfiles has run; before any user session,
   # so no session sees a mount point empty (library.nix says why).
@@ -58,4 +74,25 @@ in
     (pkgs.tesseract.override { enableLanguages = [ "eng" ]; })
     (pkgs.callPackage ./gold-reference/import/package.nix { })
   ];
+
+  systemd.user.services.gold-reference-catalogue = {
+    description = "Keep the reference's readers' copy at its main";
+    unitConfig = {
+      ConditionUser = "pentaxis93";
+      ConditionPathIsDirectory = "%h/.radicle/storage/${rid}";
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${refresh}/bin/gold-reference-catalogue";
+    };
+  };
+  systemd.user.timers.gold-reference-catalogue = {
+    description = "Refresh the reference's readers' copy hourly";
+    unitConfig.ConditionUser = "pentaxis93";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "2min";
+      OnUnitActiveSec = "1h";
+    };
+  };
 }

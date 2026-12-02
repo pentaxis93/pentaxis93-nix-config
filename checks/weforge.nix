@@ -414,6 +414,26 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("systemd-tmpfiles --cat-config | grep -Eqx 'D +/var/lib/gold-reference/scratch +0700 +pentaxis93 +users +-'")
     weforge.succeed("rm /var/lib/gold-reference/originals/fixture.pdf")
 
+    # The readers' copy of the reference's main, kept as the library's.
+    weforge.succeed(as_user("systemctl --user is-active gold-reference-catalogue.timer"))
+    # With no reference in the node's storage the refresh is skipped, not failed.
+    weforge.succeed(as_user("systemctl --user start gold-reference-catalogue.service"))
+    weforge.succeed(as_user("systemctl --user show -P ConditionResult gold-reference-catalogue.service") + " | grep -qx no")
+    weforge.fail("test -e /var/home/pentaxis93/.local/share/gold-reference")
+    # Storage that holds the reference but no main fails, so a broken copy is seen.
+    weforge.succeed("su - pentaxis93 -c 'git init -q --bare ~/.radicle/storage/z4CFipUnJ4Rro8efS5ypuJMK9Xwrx'")
+    weforge.fail(as_user("systemctl --user start gold-reference-catalogue.service"))
+    weforge.succeed("su - pentaxis93 -c " + shlex.quote(
+        "set -e; s=$HOME/.radicle/storage/z4CFipUnJ4Rro8efS5ypuJMK9Xwrx; "
+        + "w=$(mktemp -d); cd \"$w\"; git init -q -b main; echo fixture-reference > CATALOGUE.md; "
+        + "git add CATALOGUE.md; git -c user.name=fixture -c user.email=fixture@invalid -c commit.gpgsign=false commit -qm fixture; "
+        + "git push -q \"$s\" main"))
+    weforge.succeed(as_user("systemctl --user reset-failed gold-reference-catalogue.service"))
+    weforge.succeed(as_user("systemctl --user start gold-reference-catalogue.service"))
+    weforge.succeed("su - pentaxis93 -c 'grep -qx fixture-reference ~/.local/share/gold-reference/CATALOGUE.md'")
+    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/.local/share/gold-reference)\" = 700")
+    weforge.fail(as_user("systemctl --user is-failed gold-reference-catalogue.service"))
+
     # The import: root takes the kept files the merged inventory names, and
     # reads the inventory and every source as the account.
     reference = "/var/home/pentaxis93/.radicle/storage/z4CFipUnJ4Rro8efS5ypuJMK9Xwrx"
