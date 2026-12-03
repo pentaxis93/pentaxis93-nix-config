@@ -142,17 +142,17 @@ its later dates as well.
     it ran, without a signature from one of the operator's own devices.
     Everything else, deploys included, stays autonomous, and the factory's
     node stays a delegate at a threshold of one. The reason: the security
-    books the operator's audit read (Zero Trust Networks 2e, ch07 on code
-    reviews and ch06 on group authorisation; Practical Cloud Security 2e,
-    ch07 on privileged user access; The Developer's Playbook for LLM
-    Security, ch07 on excessive autonomy) hold that a sensitive change needs
-    a second party; a session pushed out of alignment by prompt injection
-    writes a hostile change without setting out to; and Heartwood's
+    books the operator's audit read (library record, 1 to 4) hold that a
+    sensitive change needs a second party; a session pushed out of alignment
+    by prompt injection writes a hostile change without setting out to; and
+    Heartwood's
     delegates at a threshold of one are people, where this delegate is an
     unattended agent whose compromise is the threat. It fits the operator's
     principle of 2026-10-15 that a person starts what is alignment-critical,
     and such changes are rare. Keeping the node's full trust and naming
-    prompt injection beside the claim was declined.
+    prompt injection beside the claim was declined. What the reference library
+    gave is kept privately in
+    `pentaxis93-library: citations/pentaxis93-nix-config/2026-11-18-factory-machine-design.md`.
 17. **The controller's key and token are replaced, not moved** (about
     18:27). Without replacement the change would rest on no copy of the old
     key existing anywhere, and three places may hold one: the server this
@@ -175,13 +175,11 @@ its later dates as well.
 20. **The door's journal records a label for the calling session** (about
     20:55), as untrusted information and never as part of a command, so
     that one session's request can be told from another's and from the
-    operator's. Its sources: Defensive Security Handbook 2e, ch10 on
-    accounts; Practical Cloud Security 2e, ch04 on shared identities.
+    operator's. Its sources: library record, 5 and 6.
 21. **The credentials' replacement becomes a repeatable procedure, run on a
     set interval** (about 20:55), for the controller's key and token, the
     door key, the two build keys and the App's key. The operator gave the
-    books it follows (Identity Security for Software Development, ch05;
-    Practical Cloud Security 2e, ch04 on secrets management) and no reason
+    books it follows (library record, 7 and 8) and no reason
     beyond them.
 
 ## The claim

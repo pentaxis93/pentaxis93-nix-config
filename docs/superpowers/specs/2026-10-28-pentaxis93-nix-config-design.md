@@ -196,15 +196,14 @@ and decided:
   applied by the user (a second deploy path, a second evaluation, and a home
   the VM test cannot see).
 
-The library's positions, read for the layout: *Mastering Terraform* contrasts
-a folder per environment, which lets environments drift, with one code base
-and a values file per environment, which keeps them consistent; and it asks
-that a module earn its place by making its consumer's life easier, with a
-simple interface declared in one place, letting patterns emerge rather than
-building a framework first. *The Software Architect Elevator* names the
-machine that matches no standard configuration a snowflake, a risk rather
-than a pet. The chosen layout is the second shape in Tinderholt's contrast,
-with the hosts as the values files.
+The library's positions, read for the layout: a folder per environment lets
+environments drift, while one code base with a values file per environment
+keeps them consistent (library record, 1); a module earns its place by making
+its consumer's life easier, with a simple interface declared in one place,
+letting patterns emerge rather than building a framework first (library
+record, 1). A machine that matches no standard configuration is a snowflake,
+a risk rather than a pet (library record, 2). The chosen layout is the second
+shape, one code base with the hosts as the values files.
 
 ## The design
 
@@ -699,26 +698,22 @@ Code's hooks and settings documentation.
 
 ## Library
 
-Passages read for this design's layout decision, cited with the depth read:
+The need: the layout of the repository, so that hosts share one code base
+without drifting and a module earns its place.
 
-- *Mastering Terraform*, Tinderholt; `masteringterraform.epub`, sha256
-  `77dc9815…`; `OEBPS/B21183_01.xhtml#_idParaDest-29`, "Understanding how to
-  build and consume modules", read in full through "Consuming modules › Local
-  modules". A module earns its place when it makes its consumer's life
-  easier; one wrapping a single thing adds abstraction without removing
-  complexity; a scenario-driven module has a simple interface declared in one
-  place; "if you are starting from scratch, it's best to let those patterns
-  emerge over time". Root modules: a folder per environment lets environments
-  drift; one code base with a values file per environment keeps them
-  consistent.
-- *The Software Architect Elevator*, Hohpe; `softwarearchitectelevator.epub`,
-  sha256 `5033c5d7…`; `OEBPS/ch14.html#idm46778098330264`, "Melt the
-  Snowflakes", read in full. A server matching no standard configuration is a
-  risk; software-defined infrastructure makes any machine re-creatable from
-  source under a disciplined development life cycle.
-- Nothing in the library covers NixOS, flakes or dotfiles. Searched:
-  configuration management, golden path, profile, role, layer, module,
-  snowflake, drift, infrastructure as code.
+The library was read; the passages cited are kept privately in
+`pentaxis93-library: citations/pentaxis93-nix-config/2026-10-28-pentaxis93-nix-config-design.md`.
+The design's own judgment rests on them as follows. A module earns its place
+when it makes its consumer's life easier; one wrapping a single thing adds
+abstraction without removing complexity; a scenario-driven module has a simple
+interface declared in one place, and patterns are let to emerge over time when
+starting from scratch; a folder per environment lets environments drift, and
+one code base with a values file per environment keeps them consistent
+(library record, 1). A server matching no standard configuration is a risk,
+and software-defined infrastructure makes any machine re-creatable from source
+under a disciplined development life cycle (library record, 2). Nothing in the
+library covers NixOS, flakes or dotfiles; the terms searched are in the
+record's Searched section. The record lists no corrections to the catalogue.
 
 ## Sources
 

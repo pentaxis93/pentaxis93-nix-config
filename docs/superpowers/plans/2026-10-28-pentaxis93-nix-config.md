@@ -47,9 +47,11 @@
 
 ## Library
 
-*Effective Platform Engineering*, Chankramath, Cheneweth, Oliver and Alvarez; `Effective_Platform_Engineering.epub`, sha256 `103ef52f44842a4a…`; `OEBPS/Text/chapter-6.html#p130`, "6.3.5 Test-driven development of infrastructure code", read in full. Tests of declarative infrastructure earn their place in two cases. The first is a reusable module whose resources are "an opinionated decision of the module creator, not the cloud provider". The second is a test that demonstrates an acceptance criterion. Tests written first are less likely to pass on flawed logic. Applied here, by this plan's judgment: each task writes its VM-test assertions before its module code, and the assertions pin this design's own choices (`OOMPolicy`, `ConditionUser`, the retry policy, the managed settings, the worktree placement), not that NixOS or systemd work.
+The plan's need: whether and how its tests should be written before the module code, since each task adds its assertions to one VM test. The library was read; the passage cited is kept privately in `pentaxis93-library: citations/pentaxis93-nix-config/2026-10-28-pentaxis93-nix-config.md`. The record lists no corrections to the catalogue.
 
-The spec's Library section holds the layout's citations, from *Mastering Terraform* and *The Software Architect Elevator*.
+The reading found that tests of declarative infrastructure earn their place in two cases: a reusable module whose resources are the module author's own decisions, and a test that demonstrates an acceptance criterion; tests written first are less likely to pass on flawed logic (library record, 1). Applied here, by this plan's judgment: each task writes its VM-test assertions before its module code, and the assertions pin this design's own choices (`OOMPolicy`, `ConditionUser`, the retry policy, the managed settings, the worktree placement), not that NixOS or systemd work.
+
+The spec's Library section holds the layout's citations, kept privately in `pentaxis93-library: citations/pentaxis93-nix-config/2026-10-28-pentaxis93-nix-config-design.md`.
 
 ---
 
