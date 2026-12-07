@@ -22,7 +22,23 @@ let
   };
   # Antigravity CLI, Gemini's harness: Nix owns its updates, so its own
   # updater is off. The wrapper keeps argv[0] `agy`, by which Gas City finds
-  # the running harness.
+  # the running harness. Its sign-in is kept in the account's token file
+  # alone: the host has no keyring service, and 1.5.20, which tries the
+  # keyring first, empties the file when a run refreshes the hourly access
+  # token (as one did on 2026-12-07 at 04:26Z), after which every new agy
+  # process is signed out until the operator signs in again. The daemon
+  # already runs in this mode; this makes every other run take it too.
+  #
+  # The crafting circle runs on Gemini 4 Neon at XHigh, the operator's
+  # decision of 2026-12-07, wherever it starts. The saved default stays the
+  # operator's, Hydrogen for their lighter work, and a start names its model
+  # on its command line, which holds for that start alone. The terminal's
+  # start, `agy --project sigil-workings`, takes it from the wrapper, which
+  # adds `--model` to a command line that names the project and no model of
+  # its own; every other start keeps the saved default. Remote Control's
+  # browser view starts its conversations in the daemon, which names the
+  # model for all it serves (see its unit).
+  circleModel = "gemini-4-neon-xhigh";
   antigravity =
     pkgs.runCommand "antigravity-cli-${agyPackage.version}"
       {
@@ -32,7 +48,10 @@ let
       }
       ''
         makeWrapper ${agyPackage}/bin/agy "$out/bin/agy" \
-          --inherit-argv0 --set AGY_CLI_DISABLE_AUTO_UPDATE true
+          --inherit-argv0 \
+          --set AGY_CLI_DISABLE_AUTO_UPDATE true \
+          --set AGY_CLI_FORCE_FILE_TOKEN_STORAGE true \
+          --run ${lib.escapeShellArg "circle_model=${circleModel}; . ${./terminal/agy-circle-model.sh}"}
       '';
   # Auto mode runs commands in Antigravity's terminal sandbox, which builds
   # its root from the usual top-level directories and knows nothing of Nix.
@@ -212,6 +231,14 @@ in
     # comes first, until it is removed. The daemon runs under the account's
     # own PATH, as its sessions do. On an account not signed in it exits 3,
     # which no restart mends; the unit then stops without failing.
+    #
+    # A conversation started in Remote Control's browser view takes the
+    # daemon's model, and the saved default where the daemon names none;
+    # nothing narrower than the daemon can name one, since a project holds
+    # no model. The daemon names the circle's, so that the circle starts on
+    # it from the phone; a conversation of the operator's own that wants
+    # another picks it in the view, as before. The saved default, the
+    # operator's, is not touched.
     systemd.user.services.antigravity-cli-daemon = {
       description = "antigravity remote-control daemon";
       after = [ "network.target" ];
@@ -224,7 +251,7 @@ in
       wantedBy = [ "default.target" ];
       enableDefaultPath = false;
       serviceConfig = {
-        ExecStart = "${lib.getExe antigravity} remote-control serve";
+        ExecStart = "${lib.getExe antigravity} --model ${circleModel} remote-control serve";
         Restart = "on-failure";
         RestartSec = "10s";
         RestartPreventExitStatus = 3;

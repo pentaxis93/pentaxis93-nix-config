@@ -171,6 +171,15 @@
                   ${./modules/home/claude/test-status-line.sh}
                 touch "$out"
               '';
+          # The wrapper puts the circle's model on a start in its project and
+          # on no other.
+          agy-circle-model =
+            pkgs.runCommand "agy-circle-model" { nativeBuildInputs = [ pkgs.shellcheck ]; }
+              ''
+                bash ${./modules/terminal/test-agy-circle-model.sh} ${./modules/terminal/agy-circle-model.sh}
+                shellcheck ${./modules/terminal/agy-circle-model.sh} ${./modules/terminal/test-agy-circle-model.sh}
+                touch "$out"
+              '';
           agent-shortcuts = pkgs.callPackage ./modules/home/agent-shortcuts/package.nix { };
           sealing-program = pkgs.callPackage ./modules/device-tasks/sealing/package.nix { };
           gold-reference-import = pkgs.callPackage ./modules/gold-reference/import/package.nix { };

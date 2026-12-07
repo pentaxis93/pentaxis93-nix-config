@@ -183,7 +183,7 @@ pkgs.testers.runNixOSTest {
     # The remote-control daemon is declared on the package Nix holds, under
     # the account's PATH, and starts with the account's manager.
     daemon = as_user("systemctl --user show -p ExecStart,Environment --value antigravity-cli-daemon")
-    weforge.succeed(f"{daemon} | grep -qF \"$(su - pentaxis93 -c 'command -v agy' | xargs readlink -f) remote-control serve\"")
+    weforge.succeed(f"{daemon} | grep -qF \"$(su - pentaxis93 -c 'command -v agy' | xargs readlink -f) --model gemini-4-neon-xhigh remote-control serve\"")
     weforge.succeed(f"! {daemon} | grep -q PATH=")
     weforge.succeed("test -e /etc/systemd/user/default.target.wants/antigravity-cli-daemon.service")
     # This account is not signed in: the daemon exits 3 and stops, not failed.
@@ -193,6 +193,10 @@ pkgs.testers.runNixOSTest {
     assert weforge.succeed(as_user("systemctl --user show -P Result antigravity-cli-daemon")).strip() == "success"
     weforge.fail(as_user("systemctl --user is-failed --quiet antigravity-cli-daemon"))
     weforge.succeed("grep -q 'AGY_CLI_DISABLE_AUTO_UPDATE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
+    # Every agy run keeps its sign-in in the token file alone, and a start in
+    # the crafting circle's project names the circle's model.
+    weforge.succeed("grep -q 'AGY_CLI_FORCE_FILE_TOKEN_STORAGE.*true' \"$(su - pentaxis93 -c 'command -v agy')\"")
+    weforge.succeed("grep -qF 'circle_model=gemini-4-neon-xhigh' \"$(su - pentaxis93 -c 'command -v agy')\"")
 
     # Auto mode's terminal sandbox reads the Nix store, where agy's loader
     # is, and the system profile, through which PATH and SHELL reach the

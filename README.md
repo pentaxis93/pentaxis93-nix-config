@@ -23,7 +23,7 @@ is what every host gets; everything else is a module a host imports by name.
 | --- | --- |
 | `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
-| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, and Antigravity's remote-control daemon |
+| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, Antigravity's remote-control daemon, and the agy wrapper, which keeps the sign-in in its token file alone and gives the crafting circle's starts (`--project sigil-workings`, and the daemon's) Gemini 4 Neon at XHigh without touching the saved default |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
@@ -587,13 +587,14 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports fifteen checks under `checks.x86_64-linux`:
+The flake exports sixteen checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
 | `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
+| `agy-circle-model` | The agy wrapper's script: a start naming the project `sigil-workings` and no model, effort or settings takes the circle's model, and no other start changes |
 | `agent-shortcuts` | The `cl`, `cx` and `gm` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The pinned `bd` and Dolt builds report their versions |
 | `gascity-pins` | The host's `gc`, the pack's carried build, reports that build's version |

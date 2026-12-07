@@ -30,6 +30,7 @@ consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
 own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `weforge` (VM), `agent-scripts`,
+`agy-circle-model` (the agy wrapper's model for the circle's project),
 `agent-shortcuts` and `codex-settings` (the two crates' tests), `module-names`
 (each host module's names), `library-tools`
 (the library's reading tools), `gold-reference-tools` (the reference's PDF
