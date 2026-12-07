@@ -17,7 +17,7 @@ tailnet.
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
 `weforge` imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
-`gold-reference`, `weforge-method` and `device-tasks` itself.
+`gold-reference`, `weforge-method`, `device-tasks` and `song-release` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -34,6 +34,7 @@ is what every host gets; everything else is a module a host imports by name.
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and the host's `gc`, installed from the `weforge-method` input |
 | `hosts/weforge/device-keys/` | The public halves of the devices' task keys |
+| `modules/song-release.nix`, `modules/song-release/` | The job that uploads each live song of the Escape Wheel once: its package, built from the `escapewheel-org` input, its command, and the account's ten-minute timer, which runs only where its settings exist |
 | `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
 | `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
@@ -586,7 +587,7 @@ For selected checks, pass each name as a separate argument, for example
 `tests/run --check agent-scripts codex-settings`. The runner stops at the
 first failure and prints `tests/run: all passed` on success.
 
-The flake exports thirteen checks under `checks.x86_64-linux`:
+The flake exports fifteen checks under `checks.x86_64-linux`:
 
 | Check | What it verifies |
 | --- | --- |
@@ -603,6 +604,8 @@ The flake exports thirteen checks under `checks.x86_64-linux`:
 | `module-names` | Each host module's names: host name, login aliases and the Radicle node's alias |
 | `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule and the archive's check |
 | `worktree-hooks` | Worktree creation and removal hooks |
+| `song-release` | The job's package, built from escapewheel.org's pinned `main`, with its crate's tests run in the build |
+| `song-release-frame` | `song-release prove`, which makes a cover and a master with the pinned ffmpeg and frames them |
 
 The runner uses the installed Nix, or the executable named by `NIX`. On a
 controller without Nix, use weforge-infra's wrapper with these exports in

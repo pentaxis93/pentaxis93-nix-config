@@ -16,6 +16,7 @@ inputs:
     ../../modules/gold-reference.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)
     ../../modules/device-tasks.nix
+    (lib.modules.importApply ../../modules/song-release.nix inputs)
   ];
 
   pentaxis93.workspace = {

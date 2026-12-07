@@ -12,6 +12,12 @@
       url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=a1841847818ac7fe6e6d59fc086a3d6df627365a";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # escapewheel.org's main at the commit song-release is built from; the
+    # job moves only when this rev does.
+    escapewheel-org = {
+      url = "git+https://seed.weforge.build/z3qzBQqJpzAQnQ1NRfUXxUT7eXNb6.git?ref=main&rev=298c730c289a1e48adc6e754047f3a758dc9ca6f";
+      flake = false;
+    };
   };
 
   outputs =
@@ -21,11 +27,19 @@
       home-manager,
       llm-agents,
       weforge-method,
+      escapewheel-org,
       ...
     }:
     let
       lib = nixpkgs.lib;
-      inputs' = { inherit home-manager llm-agents weforge-method; };
+      inputs' = {
+        inherit
+          home-manager
+          llm-agents
+          weforge-method
+          escapewheel-org
+          ;
+      };
     in
     {
       nixosModules.weforge = lib.modules.importApply ./hosts/weforge inputs';
@@ -58,6 +72,7 @@
       checks.x86_64-linux =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          songRelease = self.nixosConfigurations.weforge.config.pentaxis93.songRelease.package;
         in
         {
           worktree-hooks =
@@ -193,6 +208,15 @@
           gold-reference-tools = pkgs.callPackage ./modules/gold-reference/check.nix {
             tesseract = pkgs.tesseract.override { enableLanguages = [ "eng" ]; };
           };
+          # The job's build, with its crate's tests, and its frame proven
+          # against the ffmpeg the unit runs.
+          song-release = songRelease;
+          song-release-frame = pkgs.runCommand "song-release-frame" { } ''
+            export HOME="$TMPDIR/home"
+            mkdir -p "$HOME"
+            ${lib.getExe songRelease} prove
+            touch "$out"
+          '';
         };
 
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;

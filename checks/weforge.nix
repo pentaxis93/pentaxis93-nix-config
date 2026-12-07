@@ -696,5 +696,18 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("grep -q '^ssh-ng://admin@builder.invalid x86_64-linux /etc/nix/fixture-builder-key ' /etc/nix/machines")
     weforge.succeed("grep -q nixos-test /etc/nix/machines && grep -q kvm /etc/nix/machines")
     weforge.succeed("nix config show builders-use-substitutes | grep -qx true")
+
+    # song-release: its command is on the system PATH, and its timer runs its
+    # service every ten minutes. With no settings file the service is skipped,
+    # not failed, and the timer stays active with a next elapse.
+    weforge.succeed("su - pentaxis93 -c 'command -v song-release' | grep -q /bin/song-release")
+    weforge.succeed(as_user("systemctl --user is-active song-release.timer"))
+    weforge.wait_until_succeeds(as_user("systemctl --user show -P NextElapseUSecRealtime song-release.timer") + " | grep -Eq '^[A-Z][a-z]{2} [0-9]{4}-'")
+    weforge.fail("test -e /var/home/pentaxis93/.config/song-release/config.toml")
+    weforge.succeed(as_user("systemctl --user start song-release.service"))
+    weforge.succeed(as_user("systemctl --user show -P ConditionResult song-release.service") + " | grep -qx no")
+    weforge.fail(as_user("systemctl --user is-failed --quiet song-release.service"))
+    # A bare invocation prints its usage and ends with status 2; it is never a run.
+    assert weforge.execute("su - pentaxis93 -c 'song-release > /dev/null 2>&1'", timeout=60)[0] == 2
   '';
 }

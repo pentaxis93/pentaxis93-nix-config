@@ -21,7 +21,9 @@ collection: its archive, mounts, PDF tools, import and readers' copy),
 `weforge-method` (the WeForge pack's programs and its
 carried `gc` build, `gc-unwrapped`, from the `weforge-method` input) and
 `device-tasks` (each device task's account, key line and exchange directory,
-which the README's "Device tasks" explains) itself. Modules use the consumer's
+which the README's "Device tasks" explains) and `song-release` (the job that
+uploads the Escape Wheel's songs, built from the `escapewheel-org` input at its
+pinned commit) itself. Modules use the consumer's
 packages and set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or
 `microvm.*` options; they import no sops-nix or microvm.nix modules. The
 consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
@@ -33,7 +35,8 @@ Checks: `tests/run` runs `toplevel`, `weforge` (VM), `agent-scripts`,
 (the library's reading tools), `gold-reference-tools` (the reference's PDF
 tools), `gold-reference-import` (the import's crate and its tests),
 `beads-pins`, `gascity-pins`, `sealing-program`
-(the sealing's crate and its tests), `worktree-hooks` and Nix formatting.
+(the sealing's crate and its tests), `song-release` and `song-release-frame`
+(the job's build and its frame proof), `worktree-hooks` and Nix formatting.
 `tests/run --quick` skips the VM; `tests/run --check NAME...` runs selected
 checks only.
 

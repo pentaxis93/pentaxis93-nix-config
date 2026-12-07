@@ -72,6 +72,24 @@
         "type": "github"
       }
     },
+    "escapewheel-org": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796628653,
+        "narHash": "sha256-UiIRv8WdzxdCVnK2pmp/zwKPjNkuICKSkkkH82WWO8A=",
+        "ref": "main",
+        "rev": "298c730c289a1e48adc6e754047f3a758dc9ca6f",
+        "revCount": 357,
+        "type": "git",
+        "url": "https://seed.weforge.build/z3qzBQqJpzAQnQ1NRfUXxUT7eXNb6.git"
+      },
+      "original": {
+        "ref": "main",
+        "rev": "298c730c289a1e48adc6e754047f3a758dc9ca6f",
+        "type": "git",
+        "url": "https://seed.weforge.build/z3qzBQqJpzAQnQ1NRfUXxUT7eXNb6.git"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -247,6 +265,7 @@
     },
     "root": {
       "inputs": {
+        "escapewheel-org": "escapewheel-org",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_2",
