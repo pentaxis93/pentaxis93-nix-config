@@ -29,8 +29,9 @@ let
   # process is signed out until the operator signs in again. The daemon
   # already runs in this mode; this makes every other run take it too.
   #
-  # The crafting circle runs on Gemini 4 Neon at XHigh, the operator's
-  # decision of 2026-12-07, wherever it starts. The saved default stays the
+  # The crafting circle runs on Gemini 4 Neon at High wherever it starts,
+  # the operator's decision of 2026-12-08: XHigh, tried from 2026-12-07, was
+  # more than the work needs, and High is quicker. The saved default stays the
   # operator's, Hydrogen for their lighter work, and a start names its model
   # on its command line, which holds for that start alone. The terminal's
   # start, `agy --project sigil-workings`, takes it from the wrapper, which
@@ -38,7 +39,7 @@ let
   # its own; every other start keeps the saved default. Remote Control's
   # browser view starts its conversations in the daemon, which names the
   # model for all it serves (see its unit).
-  circleModel = "gemini-4-neon-xhigh";
+  circleModel = "gemini-4-neon-high";
   antigravity =
     pkgs.runCommand "antigravity-cli-${agyPackage.version}"
       {

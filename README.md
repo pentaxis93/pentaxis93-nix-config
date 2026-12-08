@@ -23,7 +23,7 @@ is what every host gets; everything else is a module a host imports by name.
 | --- | --- |
 | `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
 | `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
-| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, Antigravity's remote-control daemon, and the agy wrapper, which keeps the sign-in in its token file alone and gives the crafting circle's starts (`--project sigil-workings`, and the daemon's) Gemini 4 Neon at XHigh without touching the saved default |
+| `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, Antigravity's remote-control daemon, and the agy wrapper, which keeps the sign-in in its token file alone and gives the crafting circle's starts (`--project sigil-workings`, and the daemon's) Gemini 4 Neon at High without touching the saved default |
 | `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
