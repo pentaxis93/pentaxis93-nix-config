@@ -60,7 +60,8 @@ tasks it supplies `pentaxis93.deviceTasks.<task>.from`, the device's
 addresses, which a task with a key requires, and
 `pentaxis93.deviceTasks.second-copy.program`, which has no default. Their
 meanings are documented in the README, as is `pentaxis93.localPaths`, which
-the consumer may set to hold directories on the local filesystem. A device's
+the consumer may set to hold directories on the local filesystem, with
+`pentaxis93.localPathsEarlier` for a held directory's earlier path. A device's
 public key goes under `hosts/weforge/device-keys/`. `hosts/weforge` sets
 `pentaxis93.workspace.{scratch,worktrees}`. weforge-infra owns secrets,
 deployment listen addresses and the guest's shell: grant, volumes, backup,

@@ -565,6 +565,26 @@ with `.` or `..`, is refused; declare it as it resolves. A path whose
 surroundings cannot be read is refused rather than taken to nest with
 nothing.
 
+A held directory moved by its owner's rename of a directory above it keeps
+its mount, which the kernel moves with it, and its held original moves
+beside it, so it stays in use under the new name until the next boot.
+systemd takes the moved mount up as the later path's, and the user manager,
+which requires the mounts, runs on, as the VM check proves. That boot must
+find its copy where the new path says, since a held directory is never
+copied anew. `pentaxis93.localPathsEarlier` therefore pairs a path of
+`pentaxis93.localPaths` with an earlier path of the same directory; it
+defaults to none. Both paths get a mount, each skipped where its own held
+original is absent, and at each boot the service first renames the copy to
+the path that exists, in either direction, one pair at a time before any
+copy starts, and removes the local directories it emptied. A directory found
+at both paths is held at neither, and the service fails naming both, since
+which of the two is the record cannot be told; so is one with a copy under
+each name, for the same reason. Each path's mount also needs its copy, so
+that before that boot neither can be started anew, by a restarted user
+manager or a unit that needs the path, on a source that is not there. The
+pair is removed only once a boot has moved the copy to the later path on
+every machine that held the earlier one.
+
 `hosts/weforge` sets `pentaxis93.workspace.scratch` and
 `pentaxis93.workspace.worktrees`, the locations for temporary work and Git
 worktrees. These are host facts rather than inputs weforge-infra must supply.

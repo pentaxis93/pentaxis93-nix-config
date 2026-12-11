@@ -19,7 +19,12 @@ pkgs.testers.runNixOSTest {
     pentaxis93.localPaths = [
       "/var/home/pentaxis93/kept"
       "/var/home/pentaxis93/fresh"
+      "/var/home/pentaxis93/named-later/store"
     ];
+    # One directory under an earlier and a later path, as the city's store is
+    # while the city is renamed (change city-name). The test makes it.
+    pentaxis93.localPathsEarlier."/var/home/pentaxis93/named-later/store" =
+      "/var/home/pentaxis93/named-earlier/store";
     systemd.tmpfiles.rules = [
       "d /var/home/pentaxis93/kept 0700 pentaxis93 users -"
       "f /var/home/pentaxis93/kept/record 0600 pentaxis93 users - fixture-record"
@@ -691,6 +696,16 @@ pkgs.testers.runNixOSTest {
     weforge.fail(f"{move} /tmp/held /tmp/nest/alias/x")
     weforge.fail(f"{move} /tmp/held /tmp/nest/real/./x")
     weforge.succeed("test ! -e /tmp/nest/real/x.held-locally && test ! -e /tmp/held/tmp/nest/alias && test ! -e /tmp/held/tmp/nest/real")
+    # One directory under two paths with a copy under each name is refused,
+    # both copies kept, since which is current cannot be told.
+    weforge.succeed("mkdir -p /tmp/pair/b.held-locally /tmp/pair/b /tmp/held/tmp/pair/b /tmp/held/tmp/pair/a")
+    weforge.succeed("echo old > /tmp/held/tmp/pair/b/f && echo new > /tmp/held/tmp/pair/a/f")
+    weforge.fail(f"{move} /tmp/held /tmp/pair/b /tmp/pair/a -- /tmp/pair/b /tmp/pair/a")
+    weforge.succeed("grep -qx old /tmp/held/tmp/pair/b/f && grep -qx new /tmp/held/tmp/pair/a/f")
+    # A pair's path is checked as it resolves before its copy follows it.
+    weforge.succeed("mkdir -p /tmp/pair2/real/new/s.held-locally /tmp/pair2/real/new/s /tmp/held/tmp/pair2/old/s && ln -s /tmp/pair2/real /tmp/pair2/alias")
+    weforge.fail(f"{move} /tmp/held /tmp/pair2/alias/new/s /tmp/pair2/old/s -- /tmp/pair2/alias/new/s /tmp/pair2/old/s")
+    weforge.succeed("test -d /tmp/held/tmp/pair2/old/s && test ! -e /tmp/held/tmp/pair2/alias")
 
     # The Nix daemon evaluates in the guest and builds on the remote builder.
     weforge.succeed("test \"$(nix config show max-jobs)\" = 0")
@@ -713,5 +728,87 @@ pkgs.testers.runNixOSTest {
     weforge.fail(as_user("systemctl --user is-failed --quiet song-release.service"))
     # A bare invocation prints its usage and ends with status 2; it is never a run.
     assert weforge.execute("su - pentaxis93 -c 'song-release > /dev/null 2>&1'", timeout=60)[0] == 2
+
+    # A held directory whose owner renames a directory above it (change
+    # city-name). It is declared under an earlier and a later path and held
+    # at whichever exists; carried under its mount by the rename it stays in
+    # use, and at the next boot its copy follows it. These steps reboot the
+    # machine, so they come last.
+    earlier = "/var/home/pentaxis93/named-earlier/store"
+    later = "/var/home/pentaxis93/named-later/store"
+    def mount_unit(path):
+        return weforge.succeed(f"systemd-escape -p --suffix=mount {path}").strip()
+    # The escaped name holds a backslash, so a shell gets it quoted.
+    def unit_arg(path):
+        return shlex.quote(mount_unit(path))
+    def reboot():
+        weforge.shutdown()
+        weforge.start()
+    def held_at(here, there):
+        weforge.wait_for_unit("pentaxis93-local-paths.service")
+        weforge.wait_for_unit(mount_unit(here))
+        weforge.succeed(f"findmnt -no SOURCE --mountpoint {here} | grep -qF '[{local}{here}]'")
+        weforge.succeed(f"su - pentaxis93 -c 'grep -qx marker {here}/marker'")
+        weforge.succeed(f"grep -qx marker {here}.held-locally/marker")
+        # No copy is left under the other path, nor the directories that held it.
+        weforge.succeed(f"test ! -e {there} && test ! -e {local}{there} && test ! -e $(dirname {local}{there})")
+        weforge.succeed(f"systemctl show -P LoadState {unit_arg(there)} | grep -qx loaded")
+        weforge.succeed(f"systemctl show -P ConditionResult {unit_arg(there)} | grep -qx no")
+        # After a boot the user manager starts once its mounts are up: it
+        # requires and follows both paths' mounts.
+        for path in [here, there]:
+            weforge.succeed(f"systemctl show -P RequiredBy {unit_arg(path)} | tr ' ' '\\n' | grep -qx user@1000.service")
+            weforge.succeed(f"systemctl show -P Before {unit_arg(path)} | tr ' ' '\\n' | grep -qx user@1000.service")
+        weforge.wait_for_unit("user@1000.service")
+    # The owner makes it at the earlier path, and the next boot holds it there.
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {earlier} && echo marker > {earlier}/marker'")
+    reboot()
+    held_at(earlier, later)
+    # Renamed with the mount in place, it is in use at the new path at once,
+    # and nothing has failed. The user manager runs on: the same run of it,
+    # not one stopped and started again.
+    def rename(source, target, here, there):
+        failed = "systemctl list-units --failed --plain --no-legend | sort"
+        manager = "systemctl show -P InvocationID user@1000.service"
+        before = (weforge.succeed(failed), weforge.succeed(manager))
+        weforge.succeed(f"su - pentaxis93 -c 'mv ~/{source} ~/{target}'")
+        weforge.succeed(f"findmnt -no SOURCE --mountpoint {here} | grep -qF '[{local}'")
+        weforge.succeed(f"su - pentaxis93 -c 'grep -qx marker {here}/marker'")
+        # Time for systemd to take in the moved mount, and for anything it
+        # would stop to stop.
+        weforge.succeed("sleep 5")
+        print(weforge.succeed(f"systemctl show -p Id -p ActiveState -p SubState {unit_arg(there)} {unit_arg(here)} user@1000.service; grep -F /store /proc/self/mountinfo"))
+        weforge.succeed("systemctl is-active --quiet user@1000.service")
+        assert (weforge.succeed(failed), weforge.succeed(manager)) == before
+        # A start of either path's mount, as a unit that needs the path makes,
+        # leaves the one moved mount in place: systemd holds the moved mount
+        # as the new path's, and neither path has both its held original and
+        # its copy until the next boot.
+        weforge.succeed(f"systemctl start {unit_arg(here)} {unit_arg(there)}")
+        weforge.succeed(f"test \"$(grep -cF ' {here} ' /proc/self/mountinfo)\" = 1")
+        weforge.succeed(f"findmnt -no SOURCE --mountpoint {here} | grep -qF '[{local}{there}]'")
+        weforge.succeed(f"su - pentaxis93 -c 'grep -qx marker {here}/marker'")
+    rename("named-earlier", "named-later", later, earlier)
+    # Its writes still land in its copy, under the earlier name until the boot.
+    weforge.succeed(f"su - pentaxis93 -c 'echo moved > {later}/moved'")
+    weforge.succeed(f"grep -qx moved {local}{earlier}/moved")
+    # The next boot finds its copy under the later path, and holds it there.
+    reboot()
+    held_at(later, earlier)
+    weforge.succeed(f"su - pentaxis93 -c 'grep -qx moved {later}/moved'")
+    # Renamed back, the inverse holds.
+    rename("named-later", "named-earlier", earlier, later)
+    reboot()
+    held_at(earlier, later)
+    weforge.succeed(f"su - pentaxis93 -c 'grep -qx moved {earlier}/moved'")
+    # Found at both paths, it is held at neither: the unit fails, names both,
+    # and copies nothing.
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {later}'")
+    reboot()
+    weforge.wait_until_succeeds("systemctl is-failed --quiet pentaxis93-local-paths.service")
+    weforge.succeed(f"journalctl -b -u pentaxis93-local-paths.service | grep -F '{later}' | grep -qF '{earlier}'")
+    weforge.succeed(f"! mountpoint -q {earlier} && ! mountpoint -q {later}")
+    weforge.succeed(f"test ! -e {later}.held-locally && test ! -e $(dirname {local}{later})")
+    weforge.succeed(f"grep -qx moved {local}{earlier}/moved && grep -qx marker {local}{earlier}/marker")
   '';
 }

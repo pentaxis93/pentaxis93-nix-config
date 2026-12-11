@@ -1,4 +1,4 @@
-# Usage: pentaxis93-local-paths ROOT PATH...
+# Usage: pentaxis93-local-paths ROOT PATH... [-- PATH EARLIER...]
 # Copies each PATH to ROOT/PATH once, in parallel. Only a complete copy
 # moves the original aside to PATH.held-locally, on PATH's own filesystem,
 # and leaves at PATH an empty directory that only root may enter, for the
@@ -10,10 +10,55 @@
 # process, nor when it is the directory a move left behind, nor when it nests
 # with another path's copy, and a failed copy leaves the original whole for
 # the next boot.
+#
+# After --, each PATH is given with EARLIER, an earlier path of the same
+# directory, both also among the PATHs before --. Its owner may rename a
+# directory above it, which carries the path's mount and its held original
+# along, so the next boot finds the held original beside the path that now
+# exists and the copy under the other path's name. Since a held directory is
+# never copied anew, the copy is renamed to follow, in either direction,
+# before any copy starts. Found at both paths, the directory is held at
+# neither, since which of the two is the record cannot be told.
 root=$1
 shift
+declared=()
+while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+  declared+=("$1")
+  shift
+done
+declare -A partner=()
+if [ "$#" -gt 0 ]; then
+  shift
+  while [ "$#" -ge 2 ]; do
+    partner[$1]=$2
+    partner[$2]=$1
+    shift 2
+  done
+  if [ "$#" -ne 0 ]; then
+    echo "$1 is given without its earlier path" >&2
+    exit 2
+  fi
+fi
 install -d -m 0755 "$root"
-declared=("$@")
+
+present() {
+  [ -e "$1" ] || [ -L "$1" ]
+}
+
+# The copy moved, its emptied directories beneath ROOT go, so that none is
+# left to look like a copy under the earlier name.
+follow() {
+  local path=$1 other=$2
+  local target=$root$path source=$root$other dir
+  install -d -m 0755 "$(dirname "$target")"
+  mv "$source" "$target"
+  sync -f "$target"
+  dir=$(dirname "$source")
+  while [ "$dir" != "$root" ] && rmdir "$dir" 2>/dev/null; do
+    dir=$(dirname "$dir")
+  done
+  echo "$path: its copy followed it from $source"
+}
 
 # The copy removes its local target before it copies, and a held path's copy
 # lies at ROOT/PATH, so a path beneath a held or declared one would erase
@@ -68,6 +113,17 @@ copy() {
   if mountpoint -q "$path"; then
     return 0
   fi
+  local other=${partner[$path]-}
+  if [ -n "$other" ] && present "$path" && present "$other"; then
+    echo "$path and $other are one directory, and both exist; refusing to hold either" >&2
+    return 1
+  fi
+  # A copy left under each name, as one whose first copy was cut short may
+  # leave, gives no way to tell which is current.
+  if [ -n "$other" ] && present "$target" && present "$root$other"; then
+    echo "$path has a copy under $target and under $root$other; refusing to hold it" >&2
+    return 1
+  fi
   if [ -e "$held" ]; then
     if [ ! -d "$target" ]; then
       echo "$path was moved to $target, which is missing" >&2
@@ -119,8 +175,25 @@ copy() {
   echo "$path: copied in $((SECONDS - started)) s"
 }
 
+# A follow removes the directories beneath ROOT that it empties, which a
+# copy of another path may be making at the same moment, so every pair's
+# copy follows its directory first, one at a time.
+# A path is checked as copy checks a fresh one, spelled as it resolves,
+# before its copy is moved to the place that spelling names.
+for path in "${!partner[@]}"; do
+  other=${partner[$path]}
+  if ! mountpoint -q "$path" && [ -e "$path.held-locally" ] && [ ! -e "$root$path" ] &&
+    ! present "$other" && [ -d "$root$other" ]; then
+    if [ "$(realpath -e "$path")" != "$path" ]; then
+      echo "$path resolves to $(realpath -e "$path"); declare it as that" >&2
+      continue
+    fi
+    follow "$path" "$other"
+  fi
+done
+
 pids=()
-for path in "$@"; do
+for path in "${declared[@]}"; do
   copy "$path" &
   pids+=("$!")
 done
