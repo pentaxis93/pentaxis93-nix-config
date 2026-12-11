@@ -8,6 +8,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    # Codex's recipe, newer than llm-agents' pin, taken for Codex alone so
+    # that its move moves no other harness; see modules/terminal.nix.
+    llm-agents-codex.url = "github:numtide/llm-agents.nix/2bc8d3a15ef31587a65e7e3804a087eac103b169";
     weforge-method = {
       url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=b7d4c44083c8eec44c7db932e8d13e6d2e80f894";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,6 +29,7 @@
       nixpkgs,
       home-manager,
       llm-agents,
+      llm-agents-codex,
       weforge-method,
       escapewheel-org,
       ...
@@ -36,6 +40,7 @@
         inherit
           home-manager
           llm-agents
+          llm-agents-codex
           weforge-method
           escapewheel-org
           ;

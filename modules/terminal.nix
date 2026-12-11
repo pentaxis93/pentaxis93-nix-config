@@ -9,7 +9,7 @@ let
   json = pkgs.formats.json { };
   harnesses = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   # Antigravity CLI's release is taken ahead of llm-agents' pin, whose move
-  # would move every harness: llm-agents' own recipe, with the release data of
+  # would move Claude Code too: llm-agents' own recipe, with the release data of
   # its e8fed1f in antigravity-cli.json. 1.5.16 and later transcribe voice
   # dictation in Remote Control's browser view into the message box.
   agyRelease = builtins.fromJSON (builtins.readFile ./terminal/antigravity-cli.json);
@@ -19,6 +19,16 @@ let
       url = agyRelease.urls.${pkgs.stdenv.hostPlatform.system};
       hash = agyRelease.hashes.${pkgs.stdenv.hostPlatform.system};
     };
+  };
+  # Codex is built from llm-agents' recipe at the rev of the llm-agents-codex
+  # input, ahead of the pin that every other harness takes, with the release
+  # data of codex.json: 0.177.1, the first release on which the ChatGPT
+  # account runs GPT-6.3 Astra, which the city's premium class takes (the
+  # operator's decision of 2026-12-11). llm-agents' recipe at that rev
+  # builds 0.175.0, on which the account refuses the model. Once llm-agents
+  # carries a release as new, the data file goes and the input takes the rev.
+  codex = inputs.llm-agents-codex.packages.${pkgs.stdenv.hostPlatform.system}.codex.override {
+    versionData = builtins.fromJSON (builtins.readFile ./terminal/codex.json);
   };
   # Antigravity CLI, Gemini's harness: Nix owns its updates, so its own
   # updater is off. The wrapper keeps argv[0] `agy`, by which Gas City finds
@@ -200,7 +210,7 @@ in
         clangCompilers
         playwrightCli
         harnesses.claude-code
-        harnesses.codex
+        codex
         antigravity
       ];
 

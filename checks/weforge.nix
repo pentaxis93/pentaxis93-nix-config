@@ -178,7 +178,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'cc --version | grep -q GCC'")
     weforge.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
     weforge.succeed("su - pentaxis93 -c 'claude --version'")
-    weforge.succeed("su - pentaxis93 -c 'codex --version'")
+    weforge.succeed("su - pentaxis93 -c 'codex --version' | grep -qF 0.177.1")
     weforge.succeed("su - pentaxis93 -c 'agy --version' | grep -qF 1.5.20")
     # The remote-control daemon is declared on the package Nix holds, under
     # the account's PATH, and starts with the account's manager.

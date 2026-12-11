@@ -488,7 +488,9 @@ inputs.pentaxis93-nix-config = {
 The flake pins `nixpkgs` to `nixos-26.05` and Home Manager to
 `release-26.05`, with Home Manager following `nixpkgs`. The `llm-agents`
 input keeps its own unstable pin so its harness packages use the revision
-tested upstream.
+tested upstream. Codex alone comes from `llm-agents-codex`, a later revision
+of the same flake, with the release named in `modules/terminal/codex.json`,
+so that it can move ahead of the other harnesses.
 
 weforge-infra imports the host's module into its guest configuration, as
 `inputs.pentaxis93-nix-config.nixosModules.babbie`, the output under the
