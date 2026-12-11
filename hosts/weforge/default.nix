@@ -26,18 +26,23 @@ inputs:
   systemd.tmpfiles.rules = [
     "d /var/mnt/scratch 0755 pentaxis93 users -"
     "d /var/mnt/worktrees 0755 pentaxis93 users -"
-    # Gas City's layout: cities and checkouts in the home, and the weforge
-    # city's worktrees on the bounded dataset through a link that gc init
-    # keeps (the gascity-pilot spike). The link's target sits under cities/,
-    # apart from the hand worktrees of the weforge repository, and L+ moves a
-    # link made for an earlier target.
+    # Gas City's layout: cities and checkouts in the home, and the city's
+    # worktrees on the bounded dataset through a link that gc init keeps (the
+    # gascity-pilot spike). The link's target sits under cities/, apart from
+    # the hand worktrees of the weforge repository, and L+ moves a link made
+    # for an earlier target. The city is the operator's, named for them
+    # (weforge-commons ADR 0039, change city-name). No rule names its earlier
+    # path: the machine that has the city there keeps it, and a rule would
+    # make it again at every boot after the move. On such a machine these
+    # rules make a skeleton at the new path, which weforge-city-move replaces
+    # when it moves the city.
     "d /var/home/pentaxis93/cities 0755 pentaxis93 users -"
     "d /var/home/pentaxis93/src 0755 pentaxis93 users -"
     "d /var/mnt/worktrees/cities 0755 pentaxis93 users -"
-    "d /var/mnt/worktrees/cities/weforge 0755 pentaxis93 users -"
-    "d /var/home/pentaxis93/cities/weforge 0755 pentaxis93 users -"
-    "d /var/home/pentaxis93/cities/weforge/.gc 0700 pentaxis93 users -"
-    "L+ /var/home/pentaxis93/cities/weforge/.gc/worktrees - - - - /var/mnt/worktrees/cities/weforge"
+    "d /var/mnt/worktrees/cities/pentaxis93 0755 pentaxis93 users -"
+    "d /var/home/pentaxis93/cities/pentaxis93 0755 pentaxis93 users -"
+    "d /var/home/pentaxis93/cities/pentaxis93/.gc 0700 pentaxis93 users -"
+    "L+ /var/home/pentaxis93/cities/pentaxis93/.gc/worktrees - - - - /var/mnt/worktrees/cities/pentaxis93"
   ];
 
   # The devices' recurring tasks (change device-keys). The consumer gives

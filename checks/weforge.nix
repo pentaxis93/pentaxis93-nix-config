@@ -550,7 +550,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(as_user("systemctl --user show gascity -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
     weforge.succeed(as_user("systemctl --user show gascity -p RestartPreventExitStatus") + " | grep -qx RestartPreventExitStatus=3")
     # gc keeps the city's runtime state private; boot does not widen it.
-    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/cities/weforge/.gc)\" = 700")
+    weforge.succeed("test \"$(stat -c %a /var/home/pentaxis93/cities/pentaxis93/.gc)\" = 700")
     # gc drains every session on SIGTERM unless told to preserve them.
     weforge.succeed(as_user("systemctl --user show gascity -p Environment") + " | grep -q 'GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL=1'")
     # The supervisor is set to read the lane's file when it exists, and starts
@@ -596,11 +596,13 @@ pkgs.testers.runNixOSTest {
     # system tools, so the whitelist PATH holds the system profile as well.
     weforge.succeed(whitelist + "env -i PATH=$wl /bin/sh -c 'git --version' | grep -q '^git version'")
     weforge.succeed(whitelist + "for t in git bash grep sed awk find xargs flock tmux; do env -i PATH=$wl /bin/sh -c \"command -v $t\" >/dev/null || { echo missing $t; exit 1; }; done")
-    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/weforge"]:
+    for d in ["/var/home/pentaxis93/cities", "/var/home/pentaxis93/src", "/var/mnt/worktrees/cities/pentaxis93"]:
         weforge.succeed(f"test \"$(stat -c %U {d})\" = pentaxis93")
-    weforge.succeed("test \"$(readlink /var/home/pentaxis93/cities/weforge/.gc/worktrees)\" = /var/mnt/worktrees/cities/weforge")
+    weforge.succeed("test \"$(readlink /var/home/pentaxis93/cities/pentaxis93/.gc/worktrees)\" = /var/mnt/worktrees/cities/pentaxis93")
+    # No rule makes the city's earlier path again once the city has moved.
+    weforge.succeed("test ! -e /var/home/pentaxis93/cities/weforge && test ! -e /var/mnt/worktrees/cities/weforge")
     # The WeForge pack's programs are on the system PATH, which the supervisor keeps.
-    weforge.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-move-parts weforge-merged-check; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    weforge.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-move-parts weforge-merged-check weforge-city-move; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
     weforge.succeed("su - pentaxis93 -c 'weforge-forge --help' | grep -q default-branch")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
     weforge.succeed("jq -se '[.[].permissions.disableBypassPermissionsMode? // empty] | index(\"disable\") == null' /etc/claude-code/managed-settings.d/*.json")

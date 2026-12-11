@@ -12,7 +12,7 @@
     # that its move moves no other harness; see modules/terminal.nix.
     llm-agents-codex.url = "github:numtide/llm-agents.nix/2bc8d3a15ef31587a65e7e3804a087eac103b169";
     weforge-method = {
-      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=b7d4c44083c8eec44c7db932e8d13e6d2e80f894";
+      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=de68df3ddd111e2d85ffc9b8414e167b4fbab739";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # escapewheel.org's main at the commit song-release is built from; the

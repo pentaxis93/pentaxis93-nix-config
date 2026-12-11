@@ -2,13 +2,13 @@
 # weforge-merged-check, weforge-move-parts, weforge-hand, weforge-channel,
 # weforge-watchdog, weforge-stop, weforge-close, weforge-wake,
 # weforge-derive, weforge-evidence-check, weforge-capacity, weforge-pin,
-# weforge-policy, weforge-launch, weforge-own-pack, weforge-wait and
-# weforge-benchmark), as the pack's docs/delivery.md lists them, are
-# installed here, from weforge-method's flake package, so the city's orders,
-# the publish formula's gate and the pack's commands find them by name on the
-# system PATH. They also join the supervisor's tool directory, because a
-# step's exec check gets only gc's whitelist PATH, and the publish gate runs
-# weforge-merged-check.
+# weforge-policy, weforge-launch, weforge-own-pack, weforge-wait,
+# weforge-benchmark and weforge-city-move), as the pack's docs/delivery.md
+# lists them, are installed here, from weforge-method's flake package, so the
+# city's orders, the publish formula's gate and the pack's commands find them
+# by name on the system PATH. They also join the supervisor's tool directory,
+# because a step's exec check gets only gc's whitelist PATH, and the publish
+# gate runs weforge-merged-check.
 # The machine's gc is the pack's carried build too, `gc-unwrapped`: the pack's
 # ledger records each Gas City patch that build carries, so taking it here
 # leaves one copy of each. The pack's wrapped `gc` is not the machine's, since it

@@ -119,12 +119,17 @@ machine runs it. Nix does not write the file, so a deploy leaves the lane as
 it is: on the main-line build the lane changes by editing the file and restarting the
 unit, with no rebuild.
 
-The host's module lays out the pilot's directories: cities under
-`~/cities`, checkouts flat under `~/src`, and the weforge city's
-`.gc/worktrees`, gc's fixed worktree path, as a link to
-`/var/mnt/worktrees/cities/weforge`, which keeps the city's worktrees on the
-bounded worktrees dataset. gc creates the city itself in `~/cities/weforge`
-when the operator runs `gc init` there.
+The host's module lays out the pilot's directories: cities under `~/cities`,
+checkouts flat under `~/src`, and the city's `.gc/worktrees`, gc's fixed
+worktree path, as a link to `/var/mnt/worktrees/cities/pentaxis93`, which
+keeps the city's worktrees on the bounded worktrees dataset. The city is the
+operator's, named `pentaxis93` for them, as weforge-commons ADR 0039
+records. gc creates the city itself in `~/cities/pentaxis93` when the
+operator runs `gc init` there. No rule names the city's earlier path,
+`~/cities/weforge`, since a rule would make it again at every boot after the
+city has moved; on a machine whose city is still there, the rules make a
+skeleton at the new path, which `weforge-city-move` replaces when it moves
+the city.
 
 ## The library
 
