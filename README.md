@@ -30,7 +30,7 @@ is what every host gets; everything else is a module a host imports by name.
 | `modules/local-paths.nix`, `modules/local-paths.sh` | Directories held on the local filesystem and bound over their own paths |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
-| `modules/beads.nix`, `modules/beads/` | The planning store: pinned `bd` and Dolt, its Dolt server, the city's hub and the rigs' hubs directory |
+| `modules/beads.nix` | The planning store's tools, the city's hub and the rigs' hubs directory |
 | `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and the host's `gc`, installed from the `weforge-method` input |
 | `hosts/weforge/device-keys/` | The public halves of the devices' task keys |
@@ -44,19 +44,18 @@ is what every host gets; everything else is a module a host imports by name.
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
 `podman` and `local-paths`, so hosts receive those together.
 
-`beads` holds WeForge's planning store, whose scopes belong to the weforge
-city during weforge-commons' `gascity-pilot` change: one database per scope on
-one Dolt server, the city's `wf` and one for each rig. It pins `bd` 1.3.2 and
-Dolt 2.6.2 to their release builds, because every machine that syncs the store
-must run the same pair. It runs the Dolt server on
-`~/.local/share/weforge/beads/weforge-commons/.beads/dolt`, a name kept from
-the store's old checkout, keeps a bare hub for the city's scope that Mani and
-Oreb sync through over ssh, and lays out `~/.local/share/weforge/beads/hubs`
-for the rigs' hubs. Nothing machine-wide names a scope: gc names the store of
-each session and order, and the WeForge pack's bridge order syncs every scope
-to its hub and publishes the city's onto Radicle. Nothing machine-wide
-wires a session to the store either: Gas City gives each session it starts
-its hooks, its context and the name it claims under.
+`beads` installs the planning store's tools from the `weforge-method` input.
+The host, Gas City's supervisor and the song release job all use the same
+`bd` 1.3.2 and Dolt 2.6.2. The pack builds `bd` with two upstream fixes that
+reduce schema queries when a store opens. The store format stays compatible
+with the other machines that sync it, as weforge-commons ADR 0012 requires.
+`bd version` identifies the patches in the build field.
+
+Gas City selects a store for each session and order. The city and each rig
+have separate scopes, each with a Dolt server managed by `bd` under that
+scope's `.beads/dolt`. The module prepares the city's bare Git hub and
+`~/.local/share/weforge/beads/hubs` for the rigs' hubs. The pack's bridge
+order syncs each scope to its hub and publishes the city's scope on Radicle.
 
 The store was bootstrapped by hand, once, at the cutover. The city's hub is
 `git+ssh://pentaxis93@weforge.tailee4ebe.ts.net/var/home/pentaxis93/.local/share/weforge/beads/hub.git`.
@@ -64,8 +63,7 @@ Every machine reads the hub's address from its scope's `sync.remote`, and
 `weforge`, which syncs through the same address, needs its own key authorized
 for the account. Dolt commits under the identity in
 `~/.dolt/config_global.json`, which the cutover sets with
-`dolt config --global --add user.name` and `user.email`. The Dolt server
-listens on port 3307, which each scope's `.beads/metadata.json` names.
+`dolt config --global --add user.name` and `user.email`.
 The
 [design](docs/superpowers/specs/2026-10-28-pentaxis93-nix-config-design.md)
 explains the architecture and its decisions.
@@ -623,7 +621,7 @@ The flake exports sixteen checks under `checks.x86_64-linux`:
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
 | `agy-circle-model` | The agy wrapper's script: a start naming the project `sigil-workings` and no model, effort or settings takes the circle's model, and no other start changes |
 | `agent-shortcuts` | The `cl`, `cx` and `gm` shortcuts' Rust crate: its build and tests |
-| `beads-pins` | The pinned `bd` and Dolt builds report their versions |
+| `beads-pins` | The host installs the pack's `bd` and Dolt builds and both report the pinned versions |
 | `gascity-pins` | The host's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |

@@ -16,11 +16,10 @@ inputs:
   ...
 }:
 let
-  inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
   package = pkgs.callPackage ./song-release/package.nix {
     src = inputs.escapewheel-org;
     gc = config.pentaxis93.gascity.package;
-    inherit bd dolt;
+    inherit (inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}) bd dolt;
   };
 in
 {

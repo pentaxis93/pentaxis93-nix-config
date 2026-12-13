@@ -5,6 +5,7 @@
 # variables are upstream's delegation contract: gc start and gc supervisor
 # start drive this unit, and gc supervisor install refuses to write a unit of
 # its own.
+inputs:
 {
   config,
   lib,
@@ -21,7 +22,7 @@ let
     DO_NOT_TRACK = "1";
     GC_DISABLE_USAGE_METRICS = "1";
   };
-  inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
+  inherit (inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}) bd dolt;
   # One directory holding what a step's exec checks need: gc's tools; python3
   # with PyYAML, with which the gascity pack's artifact gates and task
   # conversion parse YAML; the packages other modules contribute through

@@ -581,6 +581,18 @@ pkgs.testers.runNixOSTest {
     # directories where the supervisor finds bd, gc, dolt and jq, so each of
     # those directories must hold python3 too.
     sup_path = "pid=$(" + as_user("systemctl --user show gascity -p MainPID --value") + "); PATH=$(tr '\\0' '\\n' < /proc/$pid/environ | grep '^PATH=' | cut -d= -f2-)"
+    # The supervisor puts its tools ahead of the profile and song-release
+    # sets its own PATH. Check the builds, since two can share a version.
+    store_tools = {
+        "bd": "${self.inputs.weforge-method.packages.x86_64-linux.bd}/bin",
+        "dolt": "${self.inputs.weforge-method.packages.x86_64-linux.dolt}/bin",
+        "gc": "${self.inputs.weforge-method.packages.x86_64-linux.gc-unwrapped}/bin",
+    }
+    for tool, directory in store_tools.items():
+        same = f'test "$(command -v {tool})" -ef "{directory}/{tool}"'
+        weforge.succeed(as_user(same))
+        weforge.succeed(sup_path + "; " + same)
+        weforge.succeed(as_user(f'grep -Fq ":{directory}:" "$(command -v song-release)"'))
     weforge.succeed(sup_path + " command -v python3")
     weforge.succeed(sup_path + "; for t in bd gc dolt jq; do d=$(dirname $(command -v $t)) && test -x $d/python3 || { echo no python3 beside $t; exit 1; }; done")
     weforge.succeed(sup_path + "; wl=$(for t in bd gc dolt jq; do dirname $(command -v $t); done | awk '!s[$0]++' | paste -sd:):/usr/bin:/usr/local/bin:/bin; PATH=$wl command -v python3")

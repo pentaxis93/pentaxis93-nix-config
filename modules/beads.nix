@@ -4,6 +4,7 @@
 # each session's and order's store, so nothing machine-wide names one, and the
 # WeForge pack's bridge order publishes every scope to its hub and the city's
 # onto Radicle.
+inputs:
 {
   config,
   lib,
@@ -11,7 +12,9 @@
   ...
 }:
 let
-  inherit (pkgs.callPackage ./beads/packages.nix { }) bd dolt;
+  # The pack carries fixes to bd's schema queries on the shared store
+  # version (WeForge Method ADR 0042, weforge-commons ADR 0012).
+  inherit (inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system}) bd dolt;
   home = config.users.users.pentaxis93.home;
   stateDir = "${home}/.local/share/weforge/beads";
   hub = "${stateDir}/hub.git";

@@ -10,8 +10,8 @@ inputs:
     (lib.modules.importApply ../../modules/common.nix inputs)
     ../../modules/server.nix
     ../../modules/builder.nix
-    ../../modules/beads.nix
-    ../../modules/gascity.nix
+    (lib.modules.importApply ../../modules/beads.nix inputs)
+    (lib.modules.importApply ../../modules/gascity.nix inputs)
     ../../modules/library.nix
     ../../modules/gold-reference.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)

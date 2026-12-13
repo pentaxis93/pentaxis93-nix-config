@@ -12,7 +12,7 @@
     # that its move moves no other harness; see modules/terminal.nix.
     llm-agents-codex.url = "github:numtide/llm-agents.nix/2bc8d3a15ef31587a65e7e3804a087eac103b169";
     weforge-method = {
-      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=de68df3ddd111e2d85ffc9b8414e167b4fbab739";
+      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=0892579bf939a88477032d2b82366c241ad88cf5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # escapewheel.org's main at the commit song-release is built from; the
@@ -190,8 +190,12 @@
           gold-reference-import = pkgs.callPackage ./modules/gold-reference/import/package.nix { };
           beads-pins =
             let
-              beads = pkgs.callPackage ./modules/beads/packages.nix { };
+              beads = weforge-method.packages.x86_64-linux;
+              installed = self.nixosConfigurations.weforge.config.environment.systemPackages;
             in
+            assert lib.assertMsg (builtins.elem beads.bd installed) "The host must install the pack's bd build";
+            assert lib.assertMsg (builtins.elem beads.dolt installed)
+              "The host must install the pack's Dolt build";
             pkgs.runCommand "beads-pins" { } ''
               export HOME="$TMPDIR/home"
               mkdir -p "$HOME"
