@@ -7,10 +7,17 @@ Its first host, `weforge`, is a development guest on `metal-1` that also holds
 WeForge's planning store and runs Gas City; weforge-infra imports the host
 module and supplies the infrastructure around it.
 
-The Radicle repository ID is `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`. Its
-[public seed](https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git)
+## Source
+
+This repository's source is on Radicle, at `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`;
+read it at
+<https://weforge.build/nodes/seed.weforge.build/rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s>.
+Its [public seed](https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git)
 provides an HTTPS Git URL that can be fetched without credentials or the
-tailnet.
+tailnet. GitHub holds a read-only mirror of its main branch and tags at
+<https://github.com/pentaxis93/pentaxis93-nix-config>. GitHub is not the forge
+this repository is developed with: it takes no issues or pull requests.
+Propose a change, or report a problem, with a patch or an issue on Radicle.
 
 ## Repository layout
 
