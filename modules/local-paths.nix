@@ -29,6 +29,14 @@
 # its held original and its copy. A directory found at both paths, or with a
 # copy under each name, is held at neither, since which of the two is the
 # record cannot be told.
+#
+# A directory not yet known when the configuration is made, such as the store
+# of a rig the city adds later, is held by a pattern of localPathsFound,
+# matched at each boot: a match is copied and held aside as a declared path
+# is, and bound by the copier itself, by a transient mount ordered to stop
+# after the user manager, which the service's stop unmounts. A match that
+# cannot be held is reported and left as it is, without stopping the user
+# manager, since a pattern finds what nobody declared.
 {
   config,
   lib,
@@ -39,7 +47,30 @@ let
   local = config.pentaxis93.local;
   paths = config.pentaxis93.localPaths;
   earlier = config.pentaxis93.localPathsEarlier;
+  found = config.pentaxis93.localPathsFound;
   held = paths ++ builtins.attrValues earlier;
+  # The directory above a pattern's first component that holds a *.
+  fixed =
+    pattern:
+    let
+      parts = lib.splitString "/" pattern;
+      literal =
+        (lib.foldl'
+          (
+            taken: part:
+            if taken.done || lib.hasInfix "*" part then
+              taken // { done = true; }
+            else
+              taken // { parts = taken.parts ++ [ part ]; }
+          )
+          {
+            done = false;
+            parts = [ ];
+          }
+          parts
+        ).parts;
+    in
+    lib.concatStringsSep "/" literal;
   # The copier takes each pair after --, a path and then its earlier path.
   pairs = lib.concatLists (
     lib.mapAttrsToList (path: before: [
@@ -47,7 +78,18 @@ let
       before
     ]) earlier
   );
-  arguments = [ root ] ++ held ++ lib.optionals (pairs != [ ]) ([ "--" ] ++ pairs);
+  arguments = [
+    root
+  ]
+  ++ held
+  ++ lib.optionals (found != [ ]) (
+    [
+      "--found"
+      user
+    ]
+    ++ found
+  )
+  ++ lib.optionals (pairs != [ ]) ([ "--" ] ++ pairs);
   root = "${local}/paths";
   user = "user@${toString config.users.users.pentaxis93.uid}.service";
   move = pkgs.writeShellApplication {
@@ -57,6 +99,7 @@ let
       pkgs.findutils
       pkgs.procps
       pkgs.util-linux
+      config.systemd.package
     ];
     text = builtins.readFile ./local-paths.sh;
   };
@@ -86,9 +129,29 @@ in
     '';
   };
 
-  # On held rather than paths, so that a pair declared alone is refused by
-  # the assertions rather than ignored.
-  config = lib.mkIf (held != [ ]) {
+  options.pentaxis93.localPathsFound = lib.mkOption {
+    type = lib.types.listOf (lib.types.strMatching "/.+[^/]");
+    default = [ ];
+    example = [ "/var/home/pentaxis93/src/*/.beads/dolt" ];
+    description = ''
+      Absolute path patterns, each with * in a component other than the
+      first and none beneath a path of pentaxis93.localPaths, matched at each
+      boot. Every directory a pattern matches, or whose held original it
+      matches, is held on pentaxis93.local as a path of pentaxis93.localPaths
+      is, unless it is declared there or nests with a declared path, and
+      bound over its own path before the operator's user manager starts. A
+      match is never copied over a copy already on pentaxis93.local, nor
+      bound over a directory other than the empty one its move left. A match
+      that cannot be held is reported in the service's journal and in
+      /run/pentaxis93-local-paths/unheld and left as it is, on its own
+      filesystem or, once moved, unusable, without stopping the user
+      manager.
+    '';
+  };
+
+  # On held and found rather than paths, so that a pair declared alone is
+  # refused by the assertions rather than ignored.
+  config = lib.mkIf (held != [ ] || found != [ ]) {
     assertions = [
       {
         assertion = lib.all (path: lib.elem path paths) (builtins.attrNames earlier);
@@ -98,24 +161,40 @@ in
         assertion = lib.unique held == held;
         message = "pentaxis93.localPathsEarlier names an earlier path that is declared elsewhere, or twice.";
       }
+      {
+        assertion = lib.all (pattern: lib.hasInfix "*" pattern && fixed pattern != "") found;
+        message = "pentaxis93.localPathsFound holds a pattern without *, or with * in its first component.";
+      }
+      {
+        # The service waits for the mounts above each pattern, and a declared
+        # path's mount waits for the service.
+        assertion = lib.all (
+          pattern: lib.all (path: fixed pattern != path && !(lib.hasPrefix "${path}/" (fixed pattern))) held
+        ) found;
+        message = "pentaxis93.localPathsFound holds a pattern beneath a path of pentaxis93.localPaths.";
+      }
     ];
 
     systemd.services.pentaxis93-local-paths = {
       description = "Copy each declared directory to the local filesystem once";
       unitConfig = {
         DefaultDependencies = false;
-        RequiresMountsFor = [ local ] ++ map builtins.dirOf held;
+        RequiresMountsFor = [ local ] ++ map builtins.dirOf held ++ map fixed found;
       };
       after = [
         "local-fs.target"
         "systemd-tmpfiles-setup.service"
       ];
       # Before the operator's first process, which the copy refuses to run
-      # under.
+      # under. The user manager requires it, so that it waits for a found
+      # path's mount, which no mount unit of its own declares.
       before = [
         "home-manager-pentaxis93.service"
+        "systemd-user-sessions.service"
+        user
         "umount.target"
       ];
+      requiredBy = [ user ];
       conflicts = [ "umount.target" ];
       # The mounts require this unit, so stopping it would unmount the paths
       # under the sessions using them; a changed unit waits for the next boot.
@@ -124,6 +203,12 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = "${move}/bin/pentaxis93-local-paths ${lib.escapeShellArgs arguments}";
+        # Its file unheld lists the found paths this run could not hold, and
+        # bound those it bound, which its stop unmounts, so that stopping it
+        # with the user manager and the declared mounts, as a restore of the
+        # home does, leaves no mount beneath the home.
+        RuntimeDirectory = "pentaxis93-local-paths";
+        ExecStop = "${move}/bin/pentaxis93-local-paths --release";
         TimeoutStartSec = "15min";
       };
     };

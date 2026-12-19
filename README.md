@@ -595,6 +595,46 @@ manager or a unit that needs the path, on a source that is not there. The
 pair is removed only once a boot has moved the copy to the later path on
 every machine that held the earlier one.
 
+A directory that is not known when the configuration is made, such as the
+store of a rig that a city adds later, is held by
+`pentaxis93.localPathsFound`, absolute path patterns with `*` in at least one
+component but the first, matched at every boot; it defaults to none. A
+pattern may not lie beneath a declared path, whose mount waits for the
+service that waits for the mounts above the pattern. The service holds each
+match as it holds a declared path, with the same copy, the same held
+original and the same refusals, and binds it over its path itself, by a
+transient mount ordered, as a declared path's is, before the sessions and the
+operator's user manager, which requires the service. Stopping the service
+unmounts those mounts, so that stopping it with the user manager and the
+declared mounts, as a restore of the home does, leaves no mount beneath the
+home. A directory made while the machine runs stays where it is made until
+the next boot finds it.
+
+A held original matched by a pattern with `.held-locally` added is found
+too, so that a move cut short after the original was held aside but before
+the empty directory was made is bound, with that directory made first, and
+nothing is ever made at the bare path. A match that is declared is left to
+its own mount, and one that nests with a declared path, one that is not a
+directory as spelled and anything inside a held original or a half-made copy
+are passed over. Two refusals apply to a found path alone, since nobody
+named it: a directory standing beside its held original that is not the
+empty one a move leaves is never covered, and a fresh path is never copied
+over a copy already at its place on the local filesystem, which may be
+another directory's only one, as a renamed directory's is when its earlier
+name is used again.
+
+A match that cannot be held, for one of those reasons, because its copy
+failed or because its copy is gone, is reported in the service's journal and
+left as it is, on its own filesystem or, once moved, unusable; it fails
+nothing else, since a pattern finds what nobody declared and must not keep
+the user manager down. The service lists each such path in
+`/run/pentaxis93-local-paths/unheld`, which any user may read and which is
+empty when every match is held, for the consumer's health check. A found
+directory whose owner renames a directory above it has no earlier path to
+follow, so the next boot finds its held original without its copy and leaves
+it unusable; declare it in `pentaxis93.localPaths` with its earlier path
+before that boot.
+
 `hosts/weforge` sets `pentaxis93.workspace.scratch` and
 `pentaxis93.workspace.worktrees`, the locations for temporary work and Git
 worktrees. These are host facts rather than inputs weforge-infra must supply.

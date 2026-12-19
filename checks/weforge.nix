@@ -25,10 +25,30 @@ pkgs.testers.runNixOSTest {
     # while the city is renamed (change city-name). The test makes it.
     pentaxis93.localPathsEarlier."/var/home/pentaxis93/named-later/store" =
       "/var/home/pentaxis93/named-earlier/store";
+    # Rigs' stores, found at each boot by a pattern: one holds a record
+    # before the first boot, and the test adds another later.
+    pentaxis93.localPathsFound = [ "/var/home/pentaxis93/rigs/*/.beads/dolt" ];
     systemd.tmpfiles.rules = [
       "d /var/home/pentaxis93/kept 0700 pentaxis93 users -"
       "f /var/home/pentaxis93/kept/record 0600 pentaxis93 users - fixture-record"
     ];
+    # Made once, before the first boot's copy, and never again: a later boot
+    # finds the empty directory its move left, as a real store's does.
+    systemd.services.fixture-first-rig = {
+      wantedBy = [ "pentaxis93-local-paths.service" ];
+      before = [ "pentaxis93-local-paths.service" ];
+      after = [ "systemd-tmpfiles-setup.service" ];
+      unitConfig.DefaultDependencies = false;
+      serviceConfig.Type = "oneshot";
+      script = ''
+        store=/var/home/pentaxis93/rigs/first/.beads/dolt
+        if [ ! -e "$store" ] && [ ! -e "$store.held-locally" ]; then
+          install -d -o pentaxis93 -g users -m 0700 /var/home/pentaxis93/rigs /var/home/pentaxis93/rigs/first /var/home/pentaxis93/rigs/first/.beads "$store"
+          echo first-record > "$store/record"
+          chown pentaxis93:users "$store/record"
+        fi
+      '';
+    };
   };
   testScript = ''
     import json
@@ -698,6 +718,72 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("rm -rf /tmp/nest/mark/lost.held-locally")
     weforge.fail(f"{move} /tmp/held /tmp/nest/mark")
     weforge.succeed("grep -qx mark /tmp/held/tmp/nest/mark/lost/f && test ! -e /tmp/nest/mark.held-locally")
+    # A found directory is held as a declared one is and bound by the copier,
+    # its mount stopping only after the unit named. What it cannot hold it
+    # reports and leaves as it is, failing nothing: a match declared too,
+    # which its own mount binds; one beneath a declared path; one through a
+    # link; nothing inside a held original.
+    found = "--found user@1000.service '/tmp/f/*/s'"
+    weforge.succeed("mkdir -p /tmp/f/a/s /tmp/f/c/s /tmp/f/d/s && echo a > /tmp/f/a/s/f && echo c > /tmp/f/c/s/f && echo d > /tmp/f/d/s/f")
+    weforge.succeed("ln -s /tmp/f/a /tmp/f/l")
+    weforge.succeed(f"{move} /tmp/held /tmp/f/c /tmp/f/d/s {found}")
+    weforge.succeed("mountpoint -q /tmp/f/a/s && grep -qx a /tmp/f/a/s/f && grep -qx a /tmp/f/a/s.held-locally/f")
+    weforge.succeed("findmnt -no SOURCE --mountpoint /tmp/f/a/s | grep -qF '[/tmp/held/tmp/f/a/s]'")
+    weforge.succeed("systemctl show -P Transient tmp-f-a-s.mount | grep -qx yes")
+    for unit in ["user@1000.service", "systemd-user-sessions.service", "umount.target"]:
+        weforge.succeed(f"systemctl show -P Before tmp-f-a-s.mount | tr ' ' '\\n' | grep -qx {unit}")
+    weforge.succeed("systemctl show -P Conflicts tmp-f-a-s.mount | tr ' ' '\\n' | grep -qx umount.target")
+    weforge.succeed("test -e /tmp/f/d/s.held-locally && ! mountpoint -q /tmp/f/d/s && grep -qx d /tmp/held/tmp/f/d/s/f")
+    weforge.succeed("test -e /tmp/f/c.held-locally && test ! -e /tmp/f/c/s.held-locally && grep -qx c /tmp/held/tmp/f/c/s/f")
+    weforge.succeed("test ! -e /tmp/held/tmp/f/l && test \"$(grep -cF ' /tmp/f/l/' /proc/self/mountinfo)\" = 0")
+    # A second run binds what the first held for a declared path no longer
+    # declared, and passes over what lies inside the held original of c.
+    weforge.succeed(f"{move} /tmp/held {found}")
+    weforge.succeed("mountpoint -q /tmp/f/d/s && test ! -e /tmp/f/c.held-locally/s.held-locally && test ! -e /tmp/held/tmp/f/c.held-locally")
+    # One whose copy is gone stays unusable and unbound, listed as unheld,
+    # and the run still succeeds; the bound ones are listed for release.
+    weforge.succeed("mkdir -p /tmp/f/b/s && echo b > /tmp/f/b/s/f")
+    weforge.succeed(f"{move} /tmp/held {found}")
+    weforge.succeed("mountpoint -q /tmp/f/b/s && umount /tmp/f/b/s && mv /tmp/held/tmp/f/b/s /tmp/held/tmp/f/b/s.kept")
+    weforge.succeed(f"mkdir -p /tmp/rt && RUNTIME_DIRECTORY=/tmp/rt {move} /tmp/held {found} > /tmp/f.log 2>&1")
+    weforge.succeed("grep -F /tmp/f/b/s /tmp/f.log | grep -qF missing")
+    weforge.succeed("test \"$(cat /tmp/rt/unheld)\" = /tmp/f/b/s")
+    weforge.succeed("! mountpoint -q /tmp/f/b/s && test \"$(stat -c %a /tmp/f/b/s)\" = 0 && grep -qx a /tmp/f/a/s/f")
+    weforge.succeed("grep -qx /tmp/f/a/s /tmp/rt/bound && grep -qx /tmp/f/d/s /tmp/rt/bound && ! grep -qx /tmp/f/b/s /tmp/rt/bound")
+    weforge.succeed("mv /tmp/held/tmp/f/b/s.kept /tmp/held/tmp/f/b/s")
+    # A move cut short after its original was held aside but before the empty
+    # directory was made is found by its held original, given that directory
+    # and bound, so nothing is ever made at the bare path.
+    weforge.succeed("umount /tmp/f/d/s && rmdir /tmp/f/d/s")
+    weforge.succeed(f"{move} /tmp/held {found}")
+    weforge.succeed("mountpoint -q /tmp/f/d/s && grep -qx d /tmp/f/d/s/f")
+    weforge.succeed("umount /tmp/f/d/s && test \"$(stat -c %u:%a /tmp/f/d/s)\" = 0:0")
+    # A directory made beside a held original is never covered, and a fresh
+    # one is never copied over a copy already there, which may be another
+    # directory's only one, as a renamed checkout's is when its name is used
+    # again: both are reported and left whole.
+    weforge.succeed("rmdir /tmp/f/d/s && mkdir /tmp/f/d/s && echo beside > /tmp/f/d/s/g")
+    weforge.succeed("mkdir -p /tmp/f/e/s /tmp/held/tmp/f/e/s && echo fresh > /tmp/f/e/s/f && echo only > /tmp/held/tmp/f/e/s/f")
+    weforge.succeed(f"RUNTIME_DIRECTORY=/tmp/rt {move} /tmp/held {found} > /tmp/f.log 2>&1")
+    weforge.succeed("! mountpoint -q /tmp/f/d/s && grep -qx beside /tmp/f/d/s/g && grep -qx d /tmp/held/tmp/f/d/s/f")
+    weforge.succeed("test ! -e /tmp/f/e/s.held-locally && grep -qx fresh /tmp/f/e/s/f && grep -qx only /tmp/held/tmp/f/e/s/f")
+    weforge.succeed("grep -qx /tmp/f/d/s /tmp/rt/unheld && grep -qx /tmp/f/e/s /tmp/rt/unheld")
+    # The release, the service's stop, unmounts what the run bound.
+    weforge.succeed(f"RUNTIME_DIRECTORY=/tmp/rt {move} --release")
+    weforge.succeed("! mountpoint -q /tmp/f/a/s && ! mountpoint -q /tmp/f/b/s")
+    weforge.succeed("systemctl show -P ExecStop pentaxis93-local-paths.service | grep -qF -- '--release'")
+    # The rig found at the first boot was held before the user manager
+    # started, which requires the copier, and what the user writes lands on
+    # the volume.
+    first = "/var/home/pentaxis93/rigs/first/.beads/dolt"
+    weforge.succeed(f"findmnt -no SOURCE --mountpoint {first} | grep -qF '[{local}{first}]'")
+    weforge.succeed(f"grep -qx first-record {first}.held-locally/record")
+    weforge.succeed("systemctl show -P Requires user@1000.service | tr ' ' '\\n' | grep -qx pentaxis93-local-paths.service")
+    # The service's list of what it could not hold is there to read, and empty.
+    weforge.succeed("test -e /run/pentaxis93-local-paths/unheld && test ! -s /run/pentaxis93-local-paths/unheld")
+    weforge.succeed("su - pentaxis93 -c 'cat /run/pentaxis93-local-paths/unheld'")
+    weforge.succeed(f"su - pentaxis93 -c 'grep -qx first-record {first}/record && echo after > {first}/after'")
+    weforge.succeed(f"grep -qx after {local}{first}/after && test ! -e {first}.held-locally/after")
     # Two declared paths that nest would copy into one another at once.
     weforge.succeed("mkdir -p /tmp/nest/both/one && echo both > /tmp/nest/both/one/f")
     weforge.fail(f"{move} /tmp/held /tmp/nest/both /tmp/nest/both/one")
@@ -776,8 +862,18 @@ pkgs.testers.runNixOSTest {
         weforge.wait_for_unit("user@1000.service")
     # The owner makes it at the earlier path, and the next boot holds it there.
     weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {earlier} && echo marker > {earlier}/marker'")
+    # A rig added while the machine runs keeps its store where it is made
+    # until the next boot finds it.
+    second = "/var/home/pentaxis93/rigs/second/.beads/dolt"
+    weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {second} && echo second-record > {second}/record'")
+    weforge.succeed(f"! mountpoint -q {second} && test ! -e {second}.held-locally")
     reboot()
     held_at(earlier, later)
+    for path, record in [(first, "after"), (second, "record")]:
+        weforge.succeed(f"findmnt -no SOURCE --mountpoint {path} | grep -qF '[{local}{path}]'")
+        weforge.succeed(f"su - pentaxis93 -c 'test -s {path}/{record}'")
+    weforge.succeed(f"grep -qx second-record {second}.held-locally/record")
+    weforge.succeed("test \"$(journalctl -b -u pentaxis93-local-paths.service | grep -c 'second/.beads/dolt: copied')\" = 1")
     # Renamed with the mount in place, it is in use at the new path at once,
     # and nothing has failed. The user manager runs on: the same run of it,
     # not one stopped and started again.
@@ -815,8 +911,15 @@ pkgs.testers.runNixOSTest {
     reboot()
     held_at(earlier, later)
     weforge.succeed(f"su - pentaxis93 -c 'grep -qx moved {earlier}/moved'")
+    # Stopping the copier with the user manager, as a restore of the home
+    # does with the declared mounts too, leaves no mount beneath the home:
+    # its stop unmounts the rig stores it bound.
+    weforge.succeed("systemctl stop user@1000.service pentaxis93-local-paths.service")
+    weforge.succeed(f"! mountpoint -q {first} && ! mountpoint -q {second}")
+    weforge.succeed("! findmnt -rn -o TARGET | grep -q '^/var/home/pentaxis93/'")
     # Found at both paths, it is held at neither: the unit fails, names both,
-    # and copies nothing.
+    # and copies nothing. Nothing found is bound on that boot either, since
+    # the failed unit's stop would never unmount it.
     weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {later}'")
     reboot()
     weforge.wait_until_succeeds("systemctl is-failed --quiet pentaxis93-local-paths.service")
@@ -824,5 +927,6 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(f"! mountpoint -q {earlier} && ! mountpoint -q {later}")
     weforge.succeed(f"test ! -e {later}.held-locally && test ! -e $(dirname {local}{later})")
     weforge.succeed(f"grep -qx moved {local}{earlier}/moved && grep -qx marker {local}{earlier}/marker")
+    weforge.succeed(f"! mountpoint -q {first} && ! mountpoint -q {second}")
   '';
 }

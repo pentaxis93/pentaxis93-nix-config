@@ -1,4 +1,5 @@
-# Usage: pentaxis93-local-paths ROOT PATH... [-- PATH EARLIER...]
+# Usage: pentaxis93-local-paths ROOT PATH... [--found UNIT PATTERN...] [-- PATH EARLIER...]
+#        pentaxis93-local-paths --release
 # Copies each PATH to ROOT/PATH once, in parallel. Only a complete copy
 # moves the original aside to PATH.held-locally, on PATH's own filesystem,
 # and leaves at PATH an empty directory that only root may enter, for the
@@ -19,13 +20,52 @@
 # never copied anew, the copy is renamed to follow, in either direction,
 # before any copy starts. Found at both paths, the directory is held at
 # neither, since which of the two is the record cannot be told.
+#
+# After --found, each PATTERN is a path with * in it, matched at each run,
+# and UNIT the unit its mounts stop after, the user manager. Every directory
+# it matches, or whose held original it matches, is held as a declared PATH
+# is, unless it is declared, nests with a declared PATH or resolves
+# elsewhere, and is bound over its path here by a transient mount, the empty
+# directory only root may enter made first where a move was cut short before
+# it. A found path is never copied over a copy already there, which may be
+# another directory's only one, nor held where a directory other than that
+# empty one stands beside its held original. A found path that cannot be held
+# is reported and left as it is, on its own filesystem or, once moved,
+# unusable, and fails nothing else: what a pattern finds is never a reason to
+# keep the user manager down. Run with a runtime directory, the copier lists
+# such paths in its file unheld, empty when every found path is held, for a
+# health check to read, and those it bound in its file bound, which
+# --release, the service's stop, unmounts.
+if [ "${1-}" = --release ]; then
+  bound=${RUNTIME_DIRECTORY:?--release runs as the service stops}/bound
+  failed=0
+  if [ -e "$bound" ]; then
+    while IFS= read -r path; do
+      if mountpoint -q "$path"; then
+        umount "$path" || failed=1
+      fi
+    done <"$bound"
+  fi
+  exit "$failed"
+fi
 root=$1
 shift
 declared=()
-while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+while [ "$#" -gt 0 ] && [ "$1" != -- ] && [ "$1" != --found ]; do
   declared+=("$1")
   shift
 done
+patterns=()
+before=
+if [ "${1-}" = --found ]; then
+  shift
+  before=${1:?--found names the unit its mounts stop after}
+  shift
+  while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+    patterns+=("$1")
+    shift
+  done
+fi
 declare -A partner=()
 if [ "$#" -gt 0 ]; then
   shift
@@ -43,6 +83,11 @@ install -d -m 0755 "$root"
 
 present() {
   [ -e "$1" ] || [ -L "$1" ]
+}
+
+# The empty directory only root may enter that a move leaves at its path.
+placeholder() {
+  [ -d "$1" ] && [ ! -L "$1" ] && [ "$(stat -c %u:%a "$1")" = 0:0 ] && [ -z "$(ls -A "$1")" ]
 }
 
 # The copy moved, its emptied directories beneath ROOT go, so that none is
@@ -71,7 +116,7 @@ follow() {
 nests() {
   local path=$1
   local other ancestor=$path mode below seen=0
-  for other in "${declared[@]}"; do
+  for other in "${declared[@]}" "${found[@]}"; do
     if [[ $other == "$path"/* || $path == "$other"/* ]]; then
       echo "$path nests with $other, also declared; refusing to hold either locally" >&2
       return 0
@@ -106,8 +151,10 @@ nests() {
   return 1
 }
 
+# A found path, marked by a second argument, is refused where another directory
+# would be lost or hidden, as a declared one is not, since nobody named it.
 copy() {
-  local path=$1
+  local path=$1 by_pattern=${2-}
   local target=$root$path
   local held=$path.held-locally
   if mountpoint -q "$path"; then
@@ -127,6 +174,10 @@ copy() {
   if [ -e "$held" ]; then
     if [ ! -d "$target" ]; then
       echo "$path was moved to $target, which is missing" >&2
+      return 1
+    fi
+    if [ -n "$by_pattern" ] && present "$path" && ! placeholder "$path"; then
+      echo "$path stands beside its held original but is not the empty directory a move leaves; refusing to cover it" >&2
       return 1
     fi
     return 0
@@ -162,6 +213,10 @@ copy() {
   if nests "$path"; then
     return 1
   fi
+  if [ -n "$by_pattern" ] && present "$target"; then
+    echo "$path has no held original, but $target is already there and may be another directory's only copy; refusing to copy over it" >&2
+    return 1
+  fi
   install -d -m 0755 "$(dirname "$target")"
   rm -rf "$target" "$target.partial"
   local started=$SECONDS
@@ -192,13 +247,111 @@ for path in "${!partner[@]}"; do
   fi
 done
 
+# A pattern's matches, as they resolve, with the paths whose held originals it
+# matches, so that a move cut short before its empty directory was made is
+# still found; but for those a declared path covers: one declared is held by
+# its own mount, and one that nests with a declared path would copy into that
+# one's copy, which the declared path's own check must never be failed for.
+# Nothing inside a held original or a half-made copy is a match.
+find_paths() {
+  local pattern=$1 match path matches spelled
+  local IFS=
+  shopt -s nullglob
+  # shellcheck disable=SC2206 # the pattern is matched, never split
+  matches=($pattern $pattern.held-locally)
+  shopt -u nullglob
+  for match in "${matches[@]}"; do
+    match=${match%.held-locally}
+    case $match/ in
+    *.held-locally/* | *.partial/*) continue ;;
+    esac
+    spelled=$match
+    if ! present "$match"; then
+      spelled=$match.held-locally
+    fi
+    if [ ! -d "$spelled" ] || [ "$(realpath -e "$spelled")" != "$spelled" ]; then
+      echo "$spelled, found by $pattern, is not a directory as spelled; not held" >&2
+      continue
+    fi
+    for path in "${declared[@]}" "${found[@]}"; do
+      if [ "$path" = "$match" ]; then
+        continue 2
+      fi
+    done
+    for path in "${declared[@]}"; do
+      if [[ $path == "$match"/* || $match == "$path"/* ]]; then
+        echo "$match, found by $pattern, nests with $path, which is declared; not held" >&2
+        continue 2
+      fi
+    done
+    found+=("$match")
+  done
+}
+
+found=()
+for pattern in "${patterns[@]}"; do
+  find_paths "$pattern"
+done
+unheld=${RUNTIME_DIRECTORY:+$RUNTIME_DIRECTORY/unheld}
+bound=${RUNTIME_DIRECTORY:+$RUNTIME_DIRECTORY/bound}
+for list in "$unheld" "$bound"; do
+  if [ -n "$list" ]; then
+    : >"$list"
+  fi
+done
+
+# A found path held aside but not yet bound is bound here, ordered to stop
+# only after the user manager and the sessions, as a declared path's mount is.
+bind() {
+  local path=$1
+  local target=$root$path
+  if ! mountpoint -q "$path"; then
+    if [ ! -e "$path.held-locally" ] || [ ! -d "$target" ]; then
+      echo "$path: not held aside, so left unbound" >&2
+      return 1
+    fi
+    if ! present "$path"; then
+      install -d -m 0000 -o root -g root "$path" || return 1
+      echo "$path: made the empty directory its cut-short move had not"
+    fi
+    systemd-mount --quiet --no-ask-password --collect --type=none --options=bind \
+      --property=DefaultDependencies=no \
+      --property=Before=systemd-user-sessions.service \
+      --property=Before="$before" \
+      --property=Before=umount.target \
+      --property=Conflicts=umount.target \
+      "$target" "$path" || return 1
+    echo "$path: bound from $target"
+  fi
+  if [ -n "$bound" ]; then
+    printf '%s\n' "$path" >>"$bound"
+  fi
+}
+
 pids=()
 for path in "${declared[@]}"; do
   copy "$path" &
   pids+=("$!")
 done
+found_pids=()
+for path in "${found[@]}"; do
+  copy "$path" found &
+  found_pids+=("$!")
+done
 failed=0
 for pid in "${pids[@]}"; do
   wait "$pid" || failed=1
+done
+# Where a declared path failed, the user manager stays down and the service
+# fails, so its stop, which unmounts what it bound, never runs: nothing found
+# is bound then, and the next boot that succeeds binds what this one held.
+for i in "${!found[@]}"; do
+  path=${found[$i]}
+  if ! wait "${found_pids[$i]}" || [ "$failed" != 0 ] || ! bind "$path"; then
+    echo "$path, a found path, is not held locally this run; it stays where it is, unusable if it was moved" >&2
+    if [ -n "$unheld" ]; then
+      printf '%s\n' "$path" >>"$unheld"
+    fi
+  fi
 done
 exit "$failed"
