@@ -2,7 +2,7 @@
 
 This public repository declares the NixOS environment of the operator's
 machines: the `pentaxis93` account, its terminal tools and Home Manager
-configuration, a Radicle node, a persistent tmux seat and rootless Podman.
+configuration, a Radicle node, a persistent tmux seat, and rootless Podman.
 Its first host, `weforge`, is a development guest on `metal-1` that also holds
 WeForge's planning store and runs Gas City; weforge-infra imports the host
 module and supplies the infrastructure around it.
@@ -11,12 +11,11 @@ module and supplies the infrastructure around it.
 
 This repository's source is on Radicle, at `rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s`;
 read it at
-<https://weforge.build/nodes/seed.weforge.build/rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s>.
-Its [public seed](https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git)
-provides an HTTPS Git URL that can be fetched without credentials or the
-tailnet. GitHub holds a read-only mirror of its main branch and tags at
-<https://github.com/pentaxis93/pentaxis93-nix-config>. GitHub is not the forge
-this repository is developed with: it takes no issues or pull requests.
+<https://weforge.build/nodes/seed.weforge.build/rad:z4CJuBukmtGdmNLCdVSGj5dRAWn5s>,
+or clone it without credentials from
+<https://seed.weforge.build/z4CJuBukmtGdmNLCdVSGj5dRAWn5s.git>. Any copy of it
+on GitHub is a read-only mirror of its main branch and tags. GitHub is not the
+forge this repository is developed with: it takes no issues or pull requests.
 Propose a change, or report a problem, with a patch or an issue on Radicle.
 
 ## Repository layout
@@ -24,35 +23,35 @@ Propose a change, or report a problem, with a patch or an issue on Radicle.
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
 `weforge` imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
-`gold-reference`, `weforge-method`, `device-tasks` and `song-release` itself.
+`gold-reference`, `weforge-method`, `device-tasks`, and `song-release` itself.
 
 | Path | Responsibility |
 | --- | --- |
-| `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout and the devices' tasks |
-| `modules/common.nix` | The account, SSH access, locale, Nix settings and imports of the shared environment |
+| `hosts/weforge/default.nix` | The host's imports, host name, state version, workspace locations, Gas City's directory layout, and the devices' tasks |
+| `modules/common.nix` | The account, SSH access, locale, Nix settings, and imports of the shared environment |
 | `modules/terminal.nix` | Terminal packages, pinned agent harnesses (Claude Code, Codex, Antigravity CLI), their managed settings, Antigravity's remote-control daemon, and the agy wrapper, which keeps the sign-in in its token file alone and gives the crafting circle's starts (`--project sigil-workings`, and the daemon's) Gemini 4 Neon at High without touching the saved default |
-| `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`) and writable Codex settings |
+| `modules/home.nix`, `modules/home/` | Home Manager configuration, tool settings, agent shortcuts (`cl`, `cx`, `gm`), and writable Codex settings |
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
-| `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service and container environment |
+| `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service, and container environment |
 | `modules/local-paths.nix`, `modules/local-paths.sh` | Directories held on the local filesystem and bound over their own paths |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
-| `modules/beads.nix` | The planning store's tools, the city's hub and the rigs' hubs directory |
-| `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools and the supervisor's user unit |
+| `modules/beads.nix` | The planning store's tools, the city's hub, and the rigs' hubs directory |
+| `modules/gascity.nix` | Gas City: the `gc` it is given, its runtime tools, and the supervisor's user unit |
 | `modules/weforge-method.nix` | The WeForge pack's programs and the host's `gc`, installed from the `weforge-method` input |
 | `hosts/weforge/device-keys/` | The public halves of the devices' task keys |
 | `modules/song-release.nix`, `modules/song-release/` | The job that uploads each live song of the Escape Wheel once: its package, built from the `escapewheel-org` input, its command, and the account's ten-minute timer, which runs only where its settings exist |
-| `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line and its exchange directory |
+| `modules/device-tasks.nix` | The devices' recurring tasks: each task's account, its key's line, and its exchange directory |
 | `modules/device-tasks/sealing/` | The sealing's program, the one program Oreb's sealing key runs |
-| `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools and the hourly copy of its catalogue |
-| `modules/gold-reference.nix`, `modules/gold-reference/` | The operator's second reference collection: the archive and its read-only mounts under `/gold-reference`, the PDF tools, the import and the hourly readers' copy |
-| `checks/`, `tests/` | Fixture configuration, VM test, focused tests and the check runner |
+| `modules/library.nix`, `modules/library/` | The operator's reference library: the archive and its read-only mount at `/library/originals`, its reading tools, and the hourly copy of its catalogue |
+| `modules/gold-reference.nix`, `modules/gold-reference/` | The operator's second reference collection: the archive and its read-only mounts under `/gold-reference`, the PDF tools, the import, and the hourly readers' copy |
+| `checks/`, `tests/` | Fixture configuration, VM test, focused tests, and the check runner |
 
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
-`podman` and `local-paths`, so hosts receive those together.
+`podman`, and `local-paths`, so hosts receive those together.
 
 `beads` installs the planning store's tools from the `weforge-method` input.
-The host, Gas City's supervisor and the song release job all use the same
+The host, Gas City's supervisor, and the song release job all use the same
 `bd` 1.3.2 and Dolt 2.6.2. The pack builds `bd` with two upstream fixes that
 reduce schema queries when a store opens. The store format stays compatible
 with the other machines that sync it, as weforge-commons ADR 0012 requires.
@@ -84,7 +83,7 @@ and records each in its ledger, so the machine runs that one build rather
 than a second copy of its patches, which would drift from the first; `gc
 version` reports that build's version. The pack's wrapped `gc` is not the
 machine's, because it sets the factory's own supervisor unit. `gascity`
-declares the tools gc requires beside it: tmux, jq, git, `flock`, `pgrep`
+declares the tools gc requires beside it: tmux, jq, git, `flock`, `pgrep`,
 and `lsof`. gc's machine-wide supervisor runs as the account's user unit
 `gascity`, whose log is in `journalctl --user -u gascity`. The unit is not named
 `gascity-supervisor`, because gc treats a unit of that name as one it
@@ -212,7 +211,7 @@ writes without remounting them. Root's staging, `.staging`, is beside them.
 The account has two directories of its own there, mode 0700, reached
 through the group's traverse of the archive's root: `incoming`, where text
 it has drawn waits for the import, and `scratch`, where a session makes its
-working copies, emptied at every boot. `pdftotext`, `pdfinfo`, `pdftoppm`
+working copies, emptied at every boot. `pdftotext`, `pdfinfo`, `pdftoppm`,
 and `tesseract`, with its English data, are on the system's path. As with
 the library, until factory-machine's lockdown the account still reaches
 root, so only the rule that no session writes the archive keeps a session
@@ -344,7 +343,7 @@ Each task has these options:
 
 | Option | Meaning |
 | --- | --- |
-| `key` | The device's public key file for the task: one line, `ssh-ed25519`, the key and an optional comment, which the line replaces with `<task>-device`. The default, `null`, admits nobody |
+| `key` | The device's public key file for the task: one line, `ssh-ed25519`, the key, and an optional comment, which the line replaces with `<task>-device`. The default, `null`, admits nobody |
 | `from` | The device's tailnet addresses, IPv4 or IPv6; empty by default, and a task with a key and no address fails the evaluation |
 | `program` | Absolute path of the task's one program, given the exchange directory as its one argument |
 | `exchange` | Read-only: `/var/lib/device-tasks/<task>` |
@@ -380,7 +379,7 @@ in transit.
 ### The sealing
 
 The operator seals a face by putting it on the watch, turning Wireless
-debugging on and running `seal` on Oreb. `seal` asks `weforge` for the due
+debugging on, and running `seal` on Oreb. `seal` asks `weforge` for the due
 face's name with the word `due`, copies the face off the watch under that
 name, sends the archive with the word `send`, and checks that the SHA-256
 the machine prints is its own. A session on it names the due face before
@@ -402,7 +401,7 @@ letter or digit, a space, or one of `& ' - . , ! ? ( ) : +`; at least one
 of them is an ASCII letter or digit, from which the kit makes the face's
 file name; and it does not start with `-` or a space, end with a space, or
 contain `..`. So "Salt & Void" and "Étoile No. 5" are valid, and `-rf`,
-`a/b`, `!!!` and a name of two lines are not. `due` prints no name out of
+`a/b`, `!!!`, and a name of two lines are not. `due` prints no name out of
 this form, and `seal` uses none.
 
 The three steps below run in one shell, which keeps `d` and `a` from one
@@ -460,7 +459,7 @@ removes one that is over an hour old.
 
 `send` takes an archive only if it holds nothing but regular files and
 directories, all under one relative `sitting-YYYYMMDDTHHMMSSZ` folder: no
-link, no device file, no absolute path and no `..`, since a session unpacks
+link, no device file, no absolute path, and no `..`, since a session unpacks
 it. It never replaces a file, and a refusal leaves nothing behind. Status 1
 means the program could not read or write a file it needed.
 
@@ -505,16 +504,16 @@ so that it can move ahead of the other harnesses.
 weforge-infra imports the host's module into its guest configuration, as
 `inputs.pentaxis93-nix-config.nixosModules.babbie`, the output under the
 machine's earlier name. It is `nixosModules.weforge` with `pentaxis93.name`
-set to `babbie`, so the host name, the Radicle node's alias and the login
+set to `babbie`, so the host name, the Radicle node's alias, and the login
 aliases keep the earlier name until weforge-infra takes the new module. Both
 `nixosModules.weforge` and `nixosModules.common` are `lib.modules.importApply`
 values carrying this flake's Home Manager and `llm-agents` inputs. The
 consumer imports the host's module once; it does not need to supply those
-inputs through module arguments or import `common`, `server` or `builder`
+inputs through module arguments or import `common`, `server`, or `builder`
 separately.
 
 The modules use the importing system's `pkgs`. They set no
-`nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or `microvm.*` options
+`nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays`, or `microvm.*` options
 and import no sops-nix or microvm.nix modules. The consumer must permit
 the insecure package `radicle-node-1.10.3` and the unfree package `bws` in
 its own `nixpkgs.config`; [checks/fixture.nix](checks/fixture.nix) shows
@@ -602,7 +601,7 @@ component but the first, matched at every boot; it defaults to none. A
 pattern may not lie beneath a declared path, whose mount waits for the
 service that waits for the mounts above the pattern. The service holds each
 match as it holds a declared path, with the same copy, the same held
-original and the same refusals, and binds it over its path itself, by a
+original, and the same refusals, and binds it over its path itself, by a
 transient mount ordered, as a declared path's is, before the sessions and the
 operator's user manager, which requires the service. Stopping the service
 unmounts those mounts, so that stopping it with the user manager and the
@@ -615,7 +614,7 @@ too, so that a move cut short after the original was held aside but before
 the empty directory was made is bound, with that directory made first, and
 nothing is ever made at the bare path. A match that is declared is left to
 its own mount, and one that nests with a declared path, one that is not a
-directory as spelled and anything inside a held original or a half-made copy
+directory as spelled, and anything inside a held original or a half-made copy
 are passed over. Two refusals apply to a found path alone, since nobody
 named it: a directory standing beside its held original that is not the
 empty one a move leaves is never covered, and a fresh path is never copied
@@ -664,18 +663,18 @@ The flake exports sixteen checks under `checks.x86_64-linux`:
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
-| `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration and device tasks with fixtures, calling the VM's own sshd with a test key |
+| `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration, and device tasks with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
-| `agy-circle-model` | The agy wrapper's script: a start naming the project `sigil-workings` and no model, effort or settings takes the circle's model, and no other start changes |
-| `agent-shortcuts` | The `cl`, `cx` and `gm` shortcuts' Rust crate: its build and tests |
+| `agy-circle-model` | The agy wrapper's script: a start naming the project `sigil-workings` and no model, effort, or settings takes the circle's model, and no other start changes |
+| `agent-shortcuts` | The `cl`, `cx`, and `gm` shortcuts' Rust crate: its build and tests |
 | `beads-pins` | The host installs the pack's `bd` and Dolt builds and both report the pinned versions |
 | `gascity-pins` | The host's `gc`, the pack's carried build, reports that build's version |
 | `codex-settings` | The `codex-merge` Rust crate: its build and tests of merging declared settings into a writable Codex configuration |
 | `library-tools` | The library's reading tools (`epub-utils`, `rga`, `unzip`) on fixture EPUBs, EPUB 3 and EPUB 2, that the check makes |
 | `gold-reference-tools` | The reference's PDF tools (`pdftotext`, `pdfinfo`, `tesseract` with English) on a fixture PDF that the check makes |
-| `gold-reference-import` | The import's Rust crate: its build and its tests of the inventory's rules, the digest check, the archive's names and `incoming` |
-| `module-names` | Each host module's names: host name, login aliases and the Radicle node's alias |
-| `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule and the archive's check |
+| `gold-reference-import` | The import's Rust crate: its build and its tests of the inventory's rules, the digest check, the archive's names, and `incoming` |
+| `module-names` | Each host module's names: host name, login aliases, and the Radicle node's alias |
+| `sealing-program` | The sealing's Rust crate: its build and its tests of the two words, the name's rule, and the archive's check |
 | `worktree-hooks` | Worktree creation and removal hooks |
 | `song-release` | The job's package, built from escapewheel.org's pinned `main`, with its crate's tests run in the build |
 | `song-release-frame` | `song-release prove`, which makes a cover and a master with the pinned ffmpeg and frames them |
@@ -701,14 +700,14 @@ less than 1 GiB is available. To format tracked Nix files, run
 
 Secrets and deployment listen addresses do not belong in this public
 repository. weforge-infra supplies them through the consumer options and
-owns the guest's shell: its grant, volumes, backup, health checks and
+owns the guest's shell: its grant, volumes, backup, health checks, and
 secret provisioning. This repository declares the environment inside that
 shell; its fixture checks exercise that environment without deployment
 credentials.
 
 Oreb and Mani are planned for December, with their own host facts and
 imports of `common` and a new desktop module; their desktop configuration,
-node addresses, builder use and retirement of `pentaxis93-dotfiles` remain
+node addresses, builder use, and retirement of `pentaxis93-dotfiles` remain
 December's decisions.
 
 ## Contributing
