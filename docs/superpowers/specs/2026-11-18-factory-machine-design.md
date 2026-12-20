@@ -16,6 +16,25 @@ rest was settled with the liaison, from the record. An outside review then
 read the finished design against its sources, and what it found is under
 "The outside review".
 
+## Amended by change-path (2026-12-20)
+
+Under the operator's decision of 2026-12-20 (Decision 1 in weforge-infra's
+`docs/superpowers/specs/2026-12-20-change-path-design.md`), change-path builds
+"The restart deploy" in weforge-infra ahead of the door. Until the door
+lands, the sessions' account acts as the controller. It writes the marker
+in its own state and runs the confirmation as a user unit with the key it
+already holds. The unit waits for the health check's timer to produce a
+passing run from the current boot. For a restart deploy, the engine always
+starts activation detached on the host.
+
+This amends the anti-goal below. A deploy that restarts this machine can run
+from it once change-path Part 1 is deployed. When such a deploy touches
+change-path's protected paths, the interim policy check refuses it on this
+machine. The operator runs it from a workstation. When the door lands, it
+wraps the engine as its `deploy-restart` verb, moves the marker and the unit
+into the controller's account, and requires the signature this design's
+decision 16 specifies for the door's own signed set.
+
 ## Intent
 
 WeForge's factory is a set of agent sessions that run unattended. They read
@@ -310,6 +329,8 @@ run's record, because each is true and a reader would otherwise find it.
 - A step of the factory's loop that logs into the operator's devices, once
   the change is complete. Until part 3 lands, deploys that restart this
   machine go through a workstation, by the operator's hand.
+  See [Amended by change-path (2026-12-20)](#amended-by-change-path-2026-12-20)
+  for the restart deploy route.
 - A tailnet client the workers' account controls.
 - An edit to a historical record to change the machine's name.
 
@@ -785,6 +806,12 @@ not judge the change, which is the first statement beside the claim.
 
 ### The restart deploy
 
+**2026-12-20 amendment (change-path).** The door inherits activation that
+always starts detached on the host and a user confirmation unit that waits
+for a passing run from the current boot's health check timer. These rules
+supersede the detachment fallback and the root unit below. See
+[Amended by change-path (2026-12-20)](#amended-by-change-path-2026-12-20).
+
 A deploy of `metal-1` that restarts this guest is refused from inside it
 today. The deploy tool's safety is the reason: the host activates, waits for
 the deploying side to confirm, and rolls back if no confirmation comes, and
@@ -1033,10 +1060,19 @@ planning store's cost is built before this one.
    whose procedure weforge-infra's operations guide states. Its deploys
    are the last by today's route, and at their end the factory's home holds
    no credential of the controller's.
+
+   **2026-12-20 amendment (change-path).** The door inherits the restart
+   deploy's engine, unit, VM test and measured window. Its deploys follow the
+   amended route above. A restart deploy that touches change-path's protected
+   paths still goes through a workstation until the door takes over.
 4. **What leaves the workers' account.** pentaxis93-nix-config, then
    weforge-infra for the two file-sharing units and the input's bump. Its
    deploy restarts this machine and is the door's first restart deploy, so
    this part proves the restart deploy on the live machine.
+
+   **2026-12-20 amendment (change-path).** change-path's Delivery 2-2 is
+   the first restart deploy from this machine. This part proves the first
+   restart deploy through the door on the live machine.
 5. **The workstations refresh themselves.** The operator's dotfiles and
    weforge-infra's bootstrap guide. With it, this machine's node makes
    Mani's and Oreb's nodes delegates of weforge-infra, by decision 15.
