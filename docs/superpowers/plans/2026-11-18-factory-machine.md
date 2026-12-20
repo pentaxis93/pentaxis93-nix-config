@@ -105,6 +105,12 @@ managed settings; chezmoi with the dotfiles' zsh and Python tests; Gas City
   key, until part 15's, the last by today's route. Part 17's deploy is the
   door's first restart deploy and proves it on the live machine; from it on,
   every deploy is the door's.
+
+  **2026-12-20 amendment (change-path).** With change-path Part 1 deployed,
+  a deploy that restarts this machine runs from it with `bin/deploy --restart`.
+  A restart deploy that touches change-path's protected paths still goes
+  through a workstation until the door takes over. Delivery 17-2 proves the
+  first restart deploy through the door.
 - **An act of the operator's** is a task for the Mayor to carry to the
   operator through the liaison, named where its part waits on it. Nothing of
   that part after it is slung or started before it closes.
@@ -231,6 +237,11 @@ Within the spec and its "Left to the plan and the builder".
 10. **The restart deploy is asked as `bin/deploy --restart <target>`,** which
     sends the verb `deploy-restart`; a plain `bin/deploy .#metal-1` that would
     restart this machine is refused with the remedy naming `--restart`.
+
+    **2026-12-20 amendment (change-path).** change-path Part 1 introduces this
+    command before the door, with `bin/deploy --restart --prepare <target>` to
+    prepare the candidate ahead of activation. The launcher calls the engine
+    directly until Task 12.7's conditions for sending the verb are met.
 11. **The new token is placed before the old is revoked.** The operator makes
     the secrets manager's new machine token and places it in the controller's
     account in part 12, and revokes the old one at Delivery 13-5, since
@@ -1670,9 +1681,20 @@ the list of secrets in history before the operator.
    is placed and the factory's home holds no controller key.
 8. A VM test proves the restart deploy's confirmation and rollback with the
    connection cut in the middle of the switch.
+
+   **2026-12-20 amendment (change-path).** Part 12 inherits
+   `tests/nixos/restart-deploy.nix` from change-path Part 1 and extends it to
+   the door in Task 12.8.
 9. The restart deploy: the guard, the marker, the window from the measured
    restart, the boot unit that confirms after a fresh health check of the
    current boot over a settle period, and the rollback's record.
+
+   **2026-12-20 amendment (change-path).** Part 12 inherits the engine in
+   `ops/src/restart_deploy/` and `ops/src/bin/restart-deploy.rs`, the unit in
+   `os/mixin/restart-deploy.nix`, and the window rule with one period of the
+   health check's timer added. The unit waits for the current boot's health
+   check timer to produce a passing run. Task 12.9 integrates them with the
+   door.
 10. No root job carries another account's file to where the factory's
     account can read it, and none opens or removes a path inside the
     account's directories as root.
@@ -1941,6 +1963,11 @@ Commit: subject `Return a reconciled secret from the door as a patch`.
 
 **Brief:**
 
+**2026-12-20 amendment (change-path).** `bin/deploy --restart` and its
+`--prepare` form already come from change-path Part 1. This task adapts the
+existing launcher to send `deploy-restart` when the door takes over, under
+the conditions below.
+
 The spec's "What callers see" and Decisions 9 and 10. On a guest
 (`/etc/weforge/tenant` present), when the door key's placed path is readable
 and the operator key's default path and the token file are absent, each
@@ -1969,6 +1996,15 @@ Commit: subject `Ask the door from the factory's machine once the old route ends
 - Modify: `flake.nix` (register `restart-deploy`)
 
 **Brief:**
+
+**2026-12-20 amendment (change-path).** Extend the existing
+`tests/nixos/restart-deploy.nix` to run the restart deploy through the door
+and reuse its check registration in `flake.nix`. This replaces the file
+creation and check registration above. In case 1 below, the controller's
+unit waits for a passing run of the current boot's health check timer. Keep
+the rollback case. In case 3, prove that the engine's detached activation
+survives the connection cut. The engine starts `activate-rs` detached in
+all cases, including with the caller still connected.
 
 The spec's "The restart deploy", step 3 and its last paragraphs, and its
 "Tests" ("The restart deploy's VM test at both ends"). A host node running a
@@ -2001,6 +2037,24 @@ Commit: with Task 12.9's.
 - Test: `tests/nixos/restart-deploy.nix`, `ops/src/door/run.rs` (`mod tests`)
 
 **Brief:**
+
+**2026-12-20 amendment (change-path).** Call the existing engine from
+`ops/src/door/run.rs` and import `os/mixin/restart-deploy.nix` in
+`os/mixin/door.nix` to move the confirmation unit into the controller's
+account. The marker moves into that account's state. Keep change-path's
+window rule, including the additional period of the health check's timer.
+
+The engine always starts the profile's `activate-rs` directly, detached on
+the host, with magic and auto rollback. Only the engine may start activation
+because the deploy-rs client would confirm automatically as soon as its
+wait for the confirmation file succeeded, without waiting for a passing
+health run of the new boot. The confirmation unit waits for the health
+check's timer to produce a passing run from the current boot. The decision
+on detached activation is item 16 under "Answered from silence" in
+weforge-infra's
+`docs/superpowers/specs/2026-12-20-change-path-design.md`. This amendment
+governs the unit's account, how it obtains a health result, how activation
+starts and how the window is calculated.
 
 The spec's "The restart deploy", steps 1 to 4 and the boot unit's paragraphs,
 whole. `deploy-restart`: run the guard; if the deploy does not restart this
