@@ -202,7 +202,7 @@ pkgs.testers.runNixOSTest {
     weforge.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
     weforge.succeed("su - pentaxis93 -c 'cc --version | grep -q GCC'")
     weforge.succeed("su - pentaxis93 -c 'clang --version && clang++ --version'")
-    weforge.succeed("su - pentaxis93 -c 'claude --version'")
+    weforge.succeed("su - pentaxis93 -c 'claude --version' | grep -qF '2.1.354 (Claude Code)'")
     weforge.succeed("su - pentaxis93 -c 'codex --version' | grep -qF 0.177.1")
     weforge.succeed("su - pentaxis93 -c 'agy --version' | grep -qF 1.5.20")
     # The remote-control daemon is declared on the package Nix holds, under

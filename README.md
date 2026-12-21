@@ -499,7 +499,10 @@ The flake pins `nixpkgs` to `nixos-26.05` and Home Manager to
 input keeps its own unstable pin so its harness packages use the revision
 tested upstream. Codex alone comes from `llm-agents-codex`, a later revision
 of the same flake, with the release named in `modules/terminal/codex.json`,
-so that it can move ahead of the other harnesses.
+so that it can move ahead of the other harnesses. Claude Code and Antigravity
+CLI take llm-agents' recipe with the release named in
+`modules/terminal/claude-code.json` and `modules/terminal/antigravity-cli.json`,
+for the same reason.
 
 weforge-infra imports the host's module into its guest configuration, as
 `inputs.pentaxis93-nix-config.nixosModules.babbie`, the output under the

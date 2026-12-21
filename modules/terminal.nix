@@ -8,8 +8,8 @@ inputs:
 let
   json = pkgs.formats.json { };
   harnesses = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  # Antigravity CLI's release is taken ahead of llm-agents' pin, whose move
-  # would move Claude Code too: llm-agents' own recipe, with the release data of
+  # Antigravity CLI's release is taken ahead of llm-agents' pin, as Claude
+  # Code's is below: llm-agents' own recipe, with the release data of
   # its e8fed1f in antigravity-cli.json. 1.5.16 and later transcribe voice
   # dictation in Remote Control's browser view into the message box.
   agyRelease = builtins.fromJSON (builtins.readFile ./terminal/antigravity-cli.json);
@@ -18,6 +18,29 @@ let
     src = pkgs.fetchurl {
       url = agyRelease.urls.${pkgs.stdenv.hostPlatform.system};
       hash = agyRelease.hashes.${pkgs.stdenv.hostPlatform.system};
+    };
+  };
+  # Claude Code's release is taken ahead of llm-agents' pin by its release
+  # data in claude-code.json, with llm-agents' own recipe: 2.1.354 is the
+  # first release that knows claude-opus-5-6 and claude-sonnet-5-6 with their
+  # 1,000,000-token window. Earlier releases answer the ids but take their
+  # window as 200,000 tokens, so a session on them compacts early. The data
+  # names the release and the SHA-256 of each platform's binary from the
+  # release's manifest. Once llm-agents carries a release as new, the data
+  # file goes.
+  claudeRelease = builtins.fromJSON (builtins.readFile ./terminal/claude-code.json);
+  claudeCode = harnesses.claude-code.overrideAttrs {
+    inherit (claudeRelease) version;
+    src = pkgs.fetchurl {
+      url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${claudeRelease.version}/${
+        {
+          x86_64-linux = "linux-x64";
+          aarch64-linux = "linux-arm64";
+          aarch64-darwin = "darwin-arm64";
+        }
+        .${pkgs.stdenv.hostPlatform.system}
+      }/claude";
+      hash = claudeRelease.hashes.${pkgs.stdenv.hostPlatform.system};
     };
   };
   # Codex is built from llm-agents' recipe at the rev of the llm-agents-codex
@@ -209,7 +232,7 @@ in
       ++ [
         clangCompilers
         playwrightCli
-        harnesses.claude-code
+        claudeCode
         codex
         antigravity
       ];
