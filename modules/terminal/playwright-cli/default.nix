@@ -7,12 +7,12 @@
 }:
 buildNpmPackage {
   pname = "playwright-cli";
-  version = "0.1.2";
+  version = "0.1.23";
   src = lib.cleanSource ./.;
 
-  # CLI 0.1.2 originally uses core 1.59.0-alpha-1774912654000 via playwright.
-  # Override both playwright and playwright-core to nixpkgs' 1.59.1 in package.json.
-  npmDepsHash = "sha256-jKBz4+N7ILJ1uBH3hFeYZQOi3cnsQM8x/1GGPpRAjMI=";
+  # package.json overrides playwright and playwright-core to nixpkgs'
+  # release, whose browsers the wrapper names.
+  npmDepsHash = "sha256-iDOpcguDvU8rjWWpIkOAvGax4O6nHsaoKgp5KULaIqg=";
   dontNpmBuild = true;
   env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
   nativeBuildInputs = [ makeWrapper ];
@@ -31,12 +31,15 @@ buildNpmPackage {
     runHook postCheck
   '';
 
+  # Nix owns the CLI's updates, so its own check, which asks npm for a newer
+  # release when a browser is opened, is off.
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/lib/playwright-cli" "$out/bin"
     cp -r node_modules "$out/lib/playwright-cli/"
     makeWrapper ${nodejs}/bin/node "$out/bin/playwright-cli" \
       --set-default PLAYWRIGHT_BROWSERS_PATH ${playwright-driver.browsers} \
+      --set-default NO_UPDATE_NOTIFIER 1 \
       --add-flags "$out/lib/playwright-cli/node_modules/@playwright/cli/playwright-cli.js"
     runHook postInstall
   '';

@@ -1,12 +1,12 @@
 {
   "name": "playwright-cli",
-  "version": "0.1.2",
+  "version": "0.1.23",
   "private": true,
   "dependencies": {
-    "@playwright/cli": "0.1.2"
+    "@playwright/cli": "0.1.23"
   },
   "overrides": {
-    "playwright": "1.59.1",
-    "playwright-core": "1.59.1"
+    "playwright": "1.65.2",
+    "playwright-core": "1.65.2"
   }
 }
