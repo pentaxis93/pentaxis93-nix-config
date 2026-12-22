@@ -78,8 +78,9 @@ builds it. weforge-infra's design
 - **Now** means that the task stands here, waits on nothing of the rest, and is
   worked as its section now says.
 - **The place** means the change that builds the place holding the key. It is
-  designed after the private city's first job and stands before the operator's
-  city moves and before any client's city.
+  designed after the private city's first job and stands before Babbie goes and
+  before any client's city. The operator's new home never holds the key, so it
+  stands before their city moves.
 - **The new home** means the change that moves the operator's city and ends
   Babbie, or a part of `city-home` that already carries the task for every
   hosted city.
