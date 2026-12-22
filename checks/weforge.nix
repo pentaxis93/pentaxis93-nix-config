@@ -51,6 +51,7 @@ pkgs.testers.runNixOSTest {
     };
   };
   testScript = ''
+    import datetime as dt
     import json
     import shlex
 
@@ -80,7 +81,7 @@ pkgs.testers.runNixOSTest {
     # The driver runs each command under errexit and pipefail, so a
     # refusal's status is read with execute, which returns it.
     def status(command):
-        return weforge.execute(command, timeout=60)[0]
+        return weforge.execute(command, timeout=dt.timedelta(seconds=60))[0]
     weforge.succeed("test \"$(id -nG sealing)\" = sealing")
     weforge.succeed("test \"$(getent passwd sealing | cut -d: -f6)\" = /var/empty")
     weforge.fail("nix config show trusted-users | grep -qw sealing")
@@ -111,8 +112,8 @@ pkgs.testers.runNixOSTest {
 
     # No terminal and no forwarding are given.
     # A forced terminal waits on its input, so each is given none.
-    assert "PTY allocation request failed" in weforge.execute(f"{call} -tt sealing@127.0.0.1 due </dev/null 2>&1", timeout=60)[1]
-    assert "administratively prohibited" in weforge.execute(f"{call} -W 127.0.0.1:22 sealing@127.0.0.1 </dev/null 2>&1", timeout=60)[1]
+    assert "PTY allocation request failed" in weforge.execute(f"{call} -tt sealing@127.0.0.1 due </dev/null 2>&1", timeout=dt.timedelta(seconds=60))[1]
+    assert "administratively prohibited" in weforge.execute(f"{call} -W 127.0.0.1:22 sealing@127.0.0.1 </dev/null 2>&1", timeout=dt.timedelta(seconds=60))[1]
 
     # From another address the key is refused.
     other = weforge.succeed("ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1").strip()
@@ -153,7 +154,15 @@ pkgs.testers.runNixOSTest {
 
 
     # The operator's login shell and lingering user manager share the home environment.
-    weforge.wait_for_unit("home-manager-pentaxis93.service", timeout=60)
+    weforge.wait_for_unit("home-manager-pentaxis93.service", timeout=dt.timedelta(seconds=60))
+    # The operator's own way in is SSH. A login reads .zprofile and a command
+    # reads .zshenv alone; both find ~/.local/bin, and the login reaches root.
+    # The check's test key joins the operator's two, which are counted above.
+    weforge.succeed("cat ${./fixtures/device-tasks/device.pub} >> /etc/ssh/authorized_keys.d/pentaxis93")
+    login = f"{call} pentaxis93@127.0.0.1"
+    asked = "[[ -o login ]] && echo $PATH | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin && sudo -n true"
+    weforge.succeed(f"echo {shlex.quote(asked)} | {login}")
+    weforge.succeed(f"{login} 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     weforge.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
     weforge.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
     # A branch made from a remote main tracks nothing.
@@ -324,11 +333,11 @@ pkgs.testers.runNixOSTest {
     weforge.copy_from_host("${./fixtures/radicle/radicle.pub}", "/var/home/pentaxis93/.radicle/keys/radicle.pub")
     weforge.succeed("chown -R pentaxis93 /var/home/pentaxis93/.radicle && chmod 0600 /var/home/pentaxis93/.radicle/keys/radicle")
     weforge.succeed(as_user("systemctl --user start --no-block radicle-node"))
-    weforge.sleep(10)
+    weforge.sleep(duration=dt.timedelta(seconds=10))
     weforge.fail(as_user("systemctl --user is-failed radicle-node"))
     weforge.succeed("test \"$(" + as_user("systemctl --user show radicle-node -p NRestarts --value") + " | tr -d '\\r')\" -gt 0")
     weforge.succeed("ip addr add 192.0.2.10/32 dev lo")
-    weforge.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=60)
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active radicle-node"), timeout=dt.timedelta(seconds=60))
     weforge.succeed(f"su - pentaxis93 -c 'rad self --did' | grep -qx {FIXTURE_DID}")
     weforge.succeed("su - pentaxis93 -c 'rad config get node.alias' | grep -qx weforge")
     weforge.succeed("su - pentaxis93 -c 'rad config get node.seedingPolicy.default' | grep -qx block")
@@ -339,8 +348,8 @@ pkgs.testers.runNixOSTest {
     weforge.wait_until_succeeds(as_user("sh -c " + shlex.quote(
         f"pid=$(systemctl --user show radicle-node -p MainPID --value); "
         f"test \"$pid\" -gt 0 && test \"$pid\" != {node_pid} && systemctl --user is-active radicle-node"
-    )), timeout=60)
-    weforge.wait_until_succeeds("su - pentaxis93 -c 'rad node status'", timeout=60)
+    )), timeout=dt.timedelta(seconds=60))
+    weforge.wait_until_succeeds("su - pentaxis93 -c 'rad node status'", timeout=dt.timedelta(seconds=60))
     weforge.succeed(as_user("systemctl --user cat radicle-node") + " | grep -qx ConditionUser=pentaxis93")
 
     # The library: the read-only archive, the reading tools and the catalogue's copy.
@@ -480,7 +489,7 @@ pkgs.testers.runNixOSTest {
             + f"git push -q -f {reference} main"))
         return weforge.succeed(f"su - pentaxis93 -c 'git --git-dir={reference} rev-parse refs/heads/main'").strip()
     def run_import():
-        return weforge.execute("gold-reference-import", timeout=120)
+        return weforge.execute("gold-reference-import", timeout=dt.timedelta(seconds=120))
     original = digest(f"{download}/Books/0001 Fixture.pdf")
     text = digest("/var/lib/gold-reference/incoming/0001 Fixture.txt")
     entries = [kept_entry("0001 Fixture.pdf", original, size(f"{download}/Books/0001 Fixture.pdf"), text)]
@@ -526,7 +535,7 @@ pkgs.testers.runNixOSTest {
     assert status("su - pentaxis93 -c gold-reference-import") == 2
 
     # The seat starts at boot with the login environment and survives a pane's death.
-    weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=60)
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=dt.timedelta(seconds=60))
     weforge.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
     weforge.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-RestartIfChanged=false")
     weforge.succeed(as_user("systemctl --user cat tmux") + " | grep -qx X-StopIfChanged=false")
@@ -536,6 +545,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(as_user("tmux new-window -d -t main " + shlex.quote("command -v clip-copy > /tmp/tmux-seat-path")))
     weforge.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/clip-copy /tmp/tmux-seat-path")
     weforge.succeed("su - pentaxis93 -c 'tmux show -gv destroy-unattached' | grep -qx off")
+    weforge.succeed("su - pentaxis93 -c 'tmux show -gv mouse' | grep -qx off")
     weforge.succeed("loginctl enable-linger admin && sleep 3 && ! pgrep -u admin -x tmux")
     tmux_pid = weforge.succeed(as_user("tmux display -p '#{pid}'")).strip()
     weforge.succeed("su - pentaxis93 -c 'tmux new-window -d -t main \"sleep 600\"'")
@@ -550,7 +560,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'gc version' | grep -Fqx ${self.nixosConfigurations.weforge.config.pentaxis93.gascity.package.version}")
     weforge.succeed("su - pentaxis93 -c 'for t in gc tmux jq git flock pgrep lsof bd dolt; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
     weforge.succeed("su - pentaxis93 -c 'test \"$GC_SUPERVISOR_SYSTEMD_UNIT\" = gascity.service && test \"$GC_SUPERVISOR_SYSTEMD_SCOPE\" = user'")
-    weforge.wait_until_succeeds(as_user("systemctl --user is-active gascity"), timeout=60)
+    weforge.wait_until_succeeds(as_user("systemctl --user is-active gascity"), timeout=dt.timedelta(seconds=60))
     weforge.succeed(as_user("gc supervisor status"))
     # A deploy must not take the city's sessions down with the unit.
     weforge.succeed(as_user("systemctl --user cat gascity") + " | grep -qx X-RestartIfChanged=false")
@@ -823,7 +833,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(as_user("systemctl --user show -P ConditionResult song-release.service") + " | grep -qx no")
     weforge.fail(as_user("systemctl --user is-failed --quiet song-release.service"))
     # A bare invocation prints its usage and ends with status 2; it is never a run.
-    assert weforge.execute("su - pentaxis93 -c 'song-release > /dev/null 2>&1'", timeout=60)[0] == 2
+    assert weforge.execute("su - pentaxis93 -c 'song-release > /dev/null 2>&1'", timeout=dt.timedelta(seconds=60))[0] == 2
 
     # A held directory whose owner renames a directory above it (change
     # city-name). It is declared under an earlier and a later path and held
