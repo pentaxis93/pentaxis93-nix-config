@@ -22,9 +22,8 @@ On 2026-12-22 the operator decided that they have one place of work, their city,
 with all their projects in it, and that it runs on WeForge's hosting once that
 is great. That replaces Babbie, which goes away after the city has moved. The
 key that administers WeForge's other machines does not go into the city. It
-moves to a small separate place that deploys approved changes. Their reasons:
-all of their work goes through their city, so a second machine would serve
-nothing, and a session gone wrong in a city must not reach the other machines,
+moves to a small separate place that deploys approved changes. The reasons:
+a second machine beside the hosted city would serve nothing, and a session gone wrong in a city must not reach the other machines,
 a client's among them.
 
 So this design no longer describes a machine that will exist. Its rule stands,

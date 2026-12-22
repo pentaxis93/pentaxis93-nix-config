@@ -64,9 +64,9 @@ On 2026-12-22 the operator decided three things. They have one place of work,
 their city, with all their projects in it. WeForge's hosting is built until it
 is great, and then their city runs on it, which replaces Babbie. And the key
 that administers WeForge's other machines does not go into the city: it moves
-to a small separate place that deploys approved changes. Their reasons are that
-a second machine would serve nothing, and that a session gone wrong in a city
-must not reach the other machines, a client's among them.
+to a small separate place that deploys approved changes. The reasons: a second
+machine beside the hosted city would serve nothing, and a session gone wrong in a
+city must not reach the other machines, a client's among them.
 
 So Babbie does not become the factory's machine, and it is not renamed. This
 plan is cut to what is worth doing now, whatever becomes of Babbie. What serves
@@ -87,7 +87,9 @@ builds it. weforge-infra's design
 - **Dropped** means that nothing is to be built.
 
 A carried task leaves this change. Its text stays below, as a source for the
-design that takes it, and that design may do it otherwise.
+design that takes it, and that design may do it otherwise. Where the text waits
+on a dropped task or names one as done, such as Babbie's restart through the door
+or the pack's text of Part 22, that condition is void, and the taker sets its own.
 
 ### Every open task and its fate
 
@@ -101,7 +103,7 @@ design that takes it, and that design may do it otherwise.
 | Task 9.1, the old module output removed | Dropped | It is the other way round: weforge-infra goes on importing `nixosModules.babbie` |
 | Task 10.1, Deliveries 10-1 and 10-2, the earlier name removed | Dropped | There is no earlier name |
 | Gate 11-1, a whole check run through an untrusted connection | The new home | It proves the road by which that home's sessions build checks. Babbie's hold the controller's key, so another key beside it would bound nothing there |
-| Tasks 11.1 to 11.7, Deliveries 11-1 to 11-3, the check account and the pool account | The new home | The same. Where a client's city is to stand while Babbie still runs, Tasks 11.1 and 11.6 come first, for Babbie's own daemon: its key enters `metal-1` as a trusted user, and Babbie's sessions have root |
+| Tasks 11.1 to 11.7, Deliveries 11-1 to 11-3, the check account and the pool account | The new home | The same. One case is apart: should a client's city come while Babbie still runs, this part is built for Babbie first, as `city-home`'s gate for that order says, since Babbie's checks, its cargo and its daemon use keys that must then be withdrawn |
 | Gate 12-1, the seed's check through the pool | The place | It decides whether one of the place's named acts is whole |
 | Gate 12-2, a device's tag reaches the storage | The place | It proves one carrier for the operator's approval. That approval is now a touch on a hardware token |
 | Tasks 12.1 to 12.7, the request, the named acts, the run, the read, the account, the patch and the callers | The place | They are the door, which is what the place is |
@@ -127,7 +129,8 @@ design that takes it, and that design may do it otherwise.
 | Task 16.7, the tmpfiles rules under the home | The new home | Through `city-home`'s Part 3: a machine makes the city's directories as the city's account |
 | Task 17.1, the file-sharing units | The new home | With Gate 3-2 |
 | Task 17.2, the door's tools carry the secrets manager's CLI | The place | |
-| Task 17.3, the two root checks | The place | The journals of units that handle a secret are searched where the secrets are. That no key in a city's account opens another machine is `city-home`'s Part 2 |
+| Task 17.3, its check (a), no secret in a journal | The place | The journals of units that handle a secret are searched where the secrets are |
+| Task 17.3, its check (b), no admitted key in the account's home | The new home | Through `city-home`'s Part 2, which reads every private key in a hosted city's home |
 | Task 17.4, the bump and the account's policy | Dropped | With 16.4 |
 | Delivery 17-1, the vault logged out | Dropped | It is already so. The vault's CLI on Babbie said `unauthenticated` on 2026-12-22 |
 | Delivery 17-2, the door's first restart deploy | Dropped | With 12.9 |
@@ -197,6 +200,10 @@ The open plan asked twenty acts of the operator.
 | Dropped, 4 | The tag (3-4), the old health checks (10-1), the vault (17-1), the list of projects (26-2) |
 | The place, 10 | A tag from a device (12-2, the gate). The signers placed, with the first approval (Delivery 12-2). The new token (12-4) and the old one revoked (13-5). What is re-issued (12-6), its outside values (14-1) and the old ones revoked (15-4). Three more approvals of a protected change (13-2, 15-1's gate and 15-1). Its design says how many sittings these are |
 | The new home, 4 | A file sent and received (3-2). The dotfiles applied (4.3). The App (17-4). The grant removed (20.4) |
+
+This table follows each act of the old plan. The acts that the move, the first
+city's end and Babbie's end bring of themselves are counted in `city-home`'s
+design ("What it costs").
 
 ### The completion, item by item
 
@@ -1649,7 +1656,7 @@ Commit: subject `Return a reconciled secret from the door as a patch`.
 
 **Files:**
 - Modify: `bin/deploy`, `bin/ops`
-- Test: `tests/deploy-launcher.sh`, a new `tests/ops-launcher.sh` with its check
+- Test: `tests/deploy-launcher.sh`, and `tests/ops-launcher.sh`, which exists
 
 **Brief:**
 
@@ -2874,6 +2881,14 @@ Commit: subject `Open the credentials' rotation every ninety days`.
 - What waited on this change and now waits on another: a client's city, on the
   place that holds the key. The GitHub adapter's drill, on the first private
   city's rehearsal, and its App for the operator's city, on that city's move.
+
+## The review of the re-cut
+
+`gpt-6.2-sol`, by the run's own record, read the re-cut on 2026-12-22 with the
+other plans it touches. Taken here: a client's city before Babbie's end needs
+this change's whole Part 11 for Babbie and not two tasks of it; Task 17.3 had one
+fate for two checks; conditions of carried texts that name dropped tasks; and a
+test file that exists. The rest is answered in `city-home`'s design.
 
 ## The review's round of November
 
