@@ -159,7 +159,13 @@ in
       };
       tmux = {
         enable = true;
-        extraConfig = "set -g destroy-unattached off";
+        # tmux turns the mouse on by default, which takes selecting text
+        # from the terminal that is attached. It stays off here, and a session
+        # that wants it, as Gas City gives one, sets it for itself.
+        extraConfig = ''
+          set -g destroy-unattached off
+          set -g mouse off
+        '';
       };
       git.enable = true;
       nix-ld = {
