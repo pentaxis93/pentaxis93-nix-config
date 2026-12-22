@@ -9,8 +9,7 @@ in
     defaultNetwork.settings.dns_enabled = true;
   };
 
-  virtualisation.containers.storage.settings.storage.rootless_storage_path =
-    "${local}/containers/$USER";
+  virtualisation.containers.storage.rootless.settings.storage.graphroot = "${local}/containers/$USER";
 
   systemd.tmpfiles.rules = [
     "d ${local}/containers 0755 root root -"

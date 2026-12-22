@@ -641,7 +641,7 @@ pkgs.testers.runNixOSTest {
     # Rootless Podman runs containers with its storage on the local volume.
     weforge.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
     weforge.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
-    weforge.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -q '^/var/lib/pentaxis93-local/containers/pentaxis93'")
+    weforge.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -Fqx /var/lib/pentaxis93-local/containers/pentaxis93")
     weforge.succeed("su - pentaxis93 -c 'docker --version'")
 
     # A declared directory lives on the local volume, bound over its own path
