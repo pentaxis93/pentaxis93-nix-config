@@ -518,8 +518,8 @@ inputs.pentaxis93-nix-config = {
 };
 ```
 
-The flake pins `nixpkgs` to `nixos-26.05` and Home Manager to
-`release-26.05`, with Home Manager following `nixpkgs`. The `llm-agents`
+The flake pins `nixpkgs` to `nixos-26.11` and Home Manager to
+`release-26.11`, with Home Manager following `nixpkgs`. The `llm-agents`
 input keeps its own unstable pin so its harness packages use the revision
 tested upstream. Codex alone comes from `llm-agents-codex`, a later revision
 of the same flake, with the release named in `modules/terminal/codex.json`,
@@ -538,6 +538,9 @@ values carrying this flake's Home Manager and `llm-agents` inputs. The
 consumer imports the host's module once; it does not need to supply those
 inputs through module arguments or import `common`, `server`, or `builder`
 separately.
+
+The consumer's `nixpkgs` must be NixOS 26.11: the modules use options that
+26.05 lacks, and playwright-cli builds only against 26.11's Playwright.
 
 The modules use the importing system's `pkgs`. They set no
 `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays`, or `microvm.*` options

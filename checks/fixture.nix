@@ -9,7 +9,7 @@
     sshUser = "admin";
     keyFile = "/etc/nix/fixture-builder-key";
     # Base64 of snakeOilEd25519PublicKey in nixpkgs' nixos/tests/ssh-keys.nix
-    # at locked revision 718f670e845328e9c2cecdd832835712b2cbd065 (no trailing newline).
+    # (no trailing newline).
     publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSURQUVhtRVZNVkxtZUZSeWFmS01WV2dQRGt2OC91UkJUd21jRURhdFp6TUQgc25ha2VvaWw=";
   };
   # The device tasks' consumer facts, with the check's test key in place of
