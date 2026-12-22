@@ -125,7 +125,7 @@ or the pack's text of Part 22, that condition is void, and the taker sets its ow
 | Task 16.3, the check of the claim's account | The new home | `city-home`'s Part 2 checks that claim for every hosted city's account |
 | Task 16.4, groups, sudo and trust | Dropped | Babbie's account keeps them until Babbie ends |
 | Task 16.5, the operator's tools move to the workstations | Dropped | The tools end with Babbie. The new home takes only what its design names |
-| Task 16.6, the connectors off | Now | As 16.2. `city-home`'s Part 2 does it for every hosted city |
+| Task 16.6, the connectors off | Now, on the operator's word | Decision 7 was made for a machine that served WeForge alone. The liaison asks whether it holds for the session the operator talks with. `city-home`'s Part 2 follows the same answer for their hosted cities |
 | Task 16.7, the tmpfiles rules under the home | The new home | Through `city-home`'s Part 3: a machine makes the city's directories as the city's account |
 | Task 17.1, the file-sharing units | The new home | With Gate 3-2 |
 | Task 17.2, the door's tools carry the secrets manager's CLI | The place | |
@@ -230,7 +230,8 @@ stand. Each item of the design's "Completion" is proved here instead:
 
 ### The order now
 
-Parts 16, 18 and 20 wait on nothing and on none of each other. Part 19's guides
+Parts 16, 18 and 20 wait on none of each other, and on nothing but, for Task 16.6,
+the operator's word. Part 19's guides
 follow Part 18's merge, and its delegates wait on nothing. A deploy of these
 parts is none of its own: Part 16 rides the next restart of Babbie that takes a
 later commit of this repository.
@@ -2270,6 +2271,11 @@ Verify: the part records the three readings and the search.
 
 **Covers:** 2
 
+It is built and deployed only on the operator's word, which the liaison brings
+(the liaison's approval of the re-cut, 2026-12-22). Where they keep the connectors
+for the session they talk with, the setting reaches the hands and the workers
+alone, and this brief is changed to that first.
+
 **Files:**
 - Modify: `hosts/weforge/default.nix` (`pentaxis93.claudeCode.settings`),
   `checks/weforge.nix`
@@ -2889,6 +2895,9 @@ other plans it touches. Taken here: a client's city before Babbie's end needs
 this change's whole Part 11 for Babbie and not two tasks of it; Task 17.3 had one
 fate for two checks; conditions of carried texts that name dropped tasks; and a
 test file that exists. The rest is answered in `city-home`'s design.
+
+The liaison approved the re-cut that day for its faithfulness to the operator's
+decisions, with one point on this plan: Task 16.6 waits for their word.
 
 ## The review's round of November
 
