@@ -13,12 +13,16 @@
 # ledger records each Gas City patch that build carries, so taking it here
 # leaves one copy of each. The pack's wrapped `gc` is not the machine's, since it
 # sets the factory's own supervisor unit.
+# The programs' package is taken by its name, `weforge-method`, rather than as
+# the flake's `default`: the default becomes the installed factory, which holds
+# no weforge-pin, and this system gives the city its programs until the city
+# moves to WeForge's hosting.
 # A pack change reaches the machine through this input's `rev` in flake.nix.
 inputs:
 { pkgs, ... }:
 let
   packages = inputs.weforge-method.packages.${pkgs.stdenv.hostPlatform.system};
-  weforge-method = packages.default;
+  inherit (packages) weforge-method;
 in
 {
   environment.systemPackages = [ weforge-method ];
