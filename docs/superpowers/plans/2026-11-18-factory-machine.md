@@ -10,6 +10,13 @@ weforge-infra, the operator's dotfiles, weforge-commons, weforge-method, the
 **Spec:** `docs/superpowers/specs/2026-11-18-factory-machine-design.md`
 (pentaxis93-nix-config).
 
+**Re-cut on 2026-12-22.** The operator decided that Babbie goes away once their
+city runs on WeForge's hosting. "The re-cut of 2026-12-22" gives every task
+that was open its fate and governs wherever the rest of this file says
+otherwise. The goal, the architecture and the orders below it are those of
+2026-11-18 and are kept as the reason for what was built. The text of the parts
+that were dropped is in this file's history at `0925a16`.
+
 > **For agentic workers:** the parts in weforge-infra, weforge-method and
 > weforge-commons are rig parts, built by the dispatched path
 > (`superpowers-build-from-convoy` over one convoy each, slung by the Mayor)
@@ -51,7 +58,177 @@ forced commands; ZFS on `metal-1`; Tailscale; Radicle 1.10.3; Claude Code's
 managed settings; chezmoi with the dotfiles' zsh and Python tests; Gas City
 1.5.1+7497 and `bd` 1.3.2 as pinned in this repository.
 
-## What the plan waits on
+## The re-cut of 2026-12-22
+
+On 2026-12-22 the operator decided three things. They have one place of work,
+their city, with all their projects in it. WeForge's hosting is built until it
+is great, and then their city runs on it, which replaces Babbie. And the key
+that administers WeForge's other machines does not go into the city: it moves
+to a small separate place that deploys approved changes. Their reasons are that
+a second machine would serve nothing, and that a session gone wrong in a city
+must not reach the other machines, a client's among them.
+
+So Babbie does not become the factory's machine, and it is not renamed. This
+plan is cut to what is worth doing now, whatever becomes of Babbie. What serves
+the city's new home, or the place that holds the key, goes to the change that
+builds it. weforge-infra's design
+`docs/superpowers/specs/2026-12-22-city-home-design.md` says what both must hold
+("The operator's city moves, and Babbie ends"; "The place that holds the key").
+
+- **Now** means that the task stands here, waits on nothing of the rest, and is
+  worked as its section now says.
+- **The place** means the change that builds the place holding the key. It is
+  designed after the private city's first job and stands before the operator's
+  city moves and before any client's city.
+- **The new home** means the change that moves the operator's city and ends
+  Babbie, or a part of `city-home` that already carries the task for every
+  hosted city.
+- **Dropped** means that nothing is to be built.
+
+A carried task leaves this change. Its text stays below, as a source for the
+design that takes it, and that design may do it otherwise.
+
+### Every open task and its fate
+
+| Task | Fate | Reason |
+| --- | --- | --- |
+| Gate 3-2, file sharing with a tagged device | The new home | The question outlives the rename: how a file passes between the operator's devices and a tagged machine |
+| Gate 3-3, Tasks 3.1 to 3.4, Deliveries 3-1 to 3-3, the rename and its window | Dropped | Babbie is not renamed |
+| Delivery 3-4, the tag | Dropped | It would tag a machine that goes away. The new home is tagged from its first day |
+| Tasks 4.1 to 4.3, the devices' settings | The new home | The devices need aliases with forwarding off, the node's address and the hubs' address of that home, and not of a renamed Babbie |
+| Tasks 5.1, 6.1, 7.1, 8.1, current texts name the machine `weforge` | Dropped | The machine keeps its name for as long as it lives |
+| Task 9.1, the old module output removed | Dropped | It is the other way round: weforge-infra goes on importing `nixosModules.babbie` |
+| Task 10.1, Deliveries 10-1 and 10-2, the earlier name removed | Dropped | There is no earlier name |
+| Gate 11-1, a whole check run through an untrusted connection | The new home | It proves the road by which that home's sessions build checks. Babbie's hold the controller's key, so another key beside it would bound nothing there |
+| Tasks 11.1 to 11.7, Deliveries 11-1 to 11-3, the check account and the pool account | The new home | The same. Where a client's city is to stand while Babbie still runs, Tasks 11.1 and 11.6 come first, for Babbie's own daemon: its key enters `metal-1` as a trusted user, and Babbie's sessions have root |
+| Gate 12-1, the seed's check through the pool | The place | It decides whether one of the place's named acts is whole |
+| Gate 12-2, a device's tag reaches the storage | The place | It proves one carrier for the operator's approval. That approval is now a touch on a hardware token |
+| Tasks 12.1 to 12.7, the request, the named acts, the run, the read, the account, the patch and the callers | The place | They are the door, which is what the place is |
+| Tasks 12.8 and 12.9, the restart deploy | Dropped | change-path built it, for Babbie's sessions to use until Babbie ends. A place outside the city's machine is not stopped by that machine's restart, so it confirms without it |
+| Task 12.10, root's jobs over the account's paths | The new home | Through `city-home`'s Part 3, which writes the backup and the restore of every hosted city, the first private one included |
+| Tasks 12.11 to 12.14, the guides, the signed paths, the label, the next key and the rotation | The place | They describe and bound the door |
+| Delivery 12-1, the deploy that brings the door | The place | |
+| Delivery 12-2, the devices' keys placed and the first signature | The place | |
+| Deliveries 12-3 and 12-4, the new controller key and the new token | The place | Both are made where they are to live |
+| Deliveries 12-5 and 12-6, the secrets the old key can still read, and which are re-issued | The place | One list and one decision serve the controller's key and the workstations' old keys, and the controller's is the last to leave |
+| Task 13.1, the new key joins | The place | |
+| Task 13.2, a leaving recipient takes no data key | Dropped | operator-key's Part 1 delivered it: `ops/src/sops.rs` rotates the data key in the same call |
+| Task 13.3, a declared generation re-issues a secret | The place | It is how a re-issue is asked for once no session holds a key |
+| Deliveries 13-1 to 13-5, the deploys, the signature, the proof, the old files and the old token | The place | |
+| Task 14.1, Delivery 14-1, the old key leaves and the outside values | The place | |
+| Gate 15-1, Task 15.1, Deliveries 15-1 to 15-4, every secret re-encrypted | The place | |
+| Task 16.1, the sessions' commands as an untrusted Nix user | The new home | Its account is not trusted by Nix, and its sessions run the same commands |
+| Task 16.2, the managed setting proved | Now | The connectors are open to every session on Babbie today |
+| Task 16.3, the check of the claim's account | The new home | `city-home`'s Part 2 checks that claim for every hosted city's account |
+| Task 16.4, groups, sudo and trust | Dropped | Babbie's account keeps them until Babbie ends |
+| Task 16.5, the operator's tools move to the workstations | Dropped | The tools end with Babbie. The new home takes only what its design names |
+| Task 16.6, the connectors off | Now | As 16.2. `city-home`'s Part 2 does it for every hosted city |
+| Task 16.7, the tmpfiles rules under the home | The new home | Through `city-home`'s Part 3: a machine makes the city's directories as the city's account |
+| Task 17.1, the file-sharing units | The new home | With Gate 3-2 |
+| Task 17.2, the door's tools carry the secrets manager's CLI | The place | |
+| Task 17.3, the two root checks | The place | The journals of units that handle a secret are searched where the secrets are. That no key in a city's account opens another machine is `city-home`'s Part 2 |
+| Task 17.4, the bump and the account's policy | Dropped | With 16.4 |
+| Delivery 17-1, the vault logged out | Dropped | It is already so. The vault's CLI on Babbie said `unauthenticated` on 2026-12-22 |
+| Delivery 17-2, the door's first restart deploy | Dropped | With 12.9 |
+| Delivery 17-3, the claim's account on the live machine | The new home | It is read there |
+| Delivery 17-4, the App | The new home | The App is not registered on a machine whose sessions have root. The operator's city gets its App in its new home |
+| Tasks 18.1 to 18.3, the workstations refresh themselves | Now | Since 2026-11-27 no session reaches the workstations, so each refresh is the operator's by hand, and it reads Babbie's checkout, which goes away |
+| Task 19.1, the guides | Now | With 18 |
+| Delivery 19-1, the workstations' nodes as delegates | Now | Babbie's node is still weforge-infra's only delegate |
+| Task 20.2, the key removed from the devices | Now | It opens the operator's devices while Babbie lives. Oreb's is off |
+| Task 20.3, the key's refusal | Now | It proves 20.2 |
+| Task 20.4, the temporary grant removed | The new home | Babbie is untagged, so the grant gives it nothing it lacks. It names Babbie's address, so it goes in the same sitting as Babbie's device |
+| Task 20.5, the network's refusal | The new home | An untagged device of the operator's is not refused by the network. The new home is tagged, and is |
+| Task 21.1, the record | The place | The rule that binds is now that no machine a city runs on holds the key to another, and which acts are a person's. Whoever builds the place records it |
+| Task 22.1, the delivery guide and the users' statement | Dropped | change-path rewrites that step for Babbie. The statement was for people who install the factory, which WeForge no longer offers. What a client is told of an agent's login belongs to the hosting's legal session |
+| Task 23.1, the guidance on the door's line | The place | |
+| Delivery 23-1, a restart deploy through the door | Dropped | With 12.9 |
+| Tasks 24.1 and 24.2, the Mayor's prompt and the rotation's order | The place | The second is one work with the change by which every credential lapses |
+| Task 25.1, what the machine is now | Dropped | It would describe a machine that is not to be |
+| Gates 26-1 to 26-3, the personal projects leave | Dropped | They are the operator's, and go with their city |
+| Gate 26-4 and Task 26.1, the proof run and its record | Dropped | One run for one machine has no subject left. Each item is proved by the change that carries it ("The completion, item by item") |
+
+### The findings and follow-ups this change filed
+
+| What | Fate | Reason |
+| --- | --- | --- |
+| Every session on Babbie can decrypt Babbie's secrets without escalating | The place | It ends when the old controller key leaves the recipients |
+| The rotation of any passphrase or backup key that is re-issued | The place | It follows Delivery 12-6's decision |
+| The working account's name, for the box's definition, filed twice | Dropped | light-install answers it: a hosted city's account is named for the city |
+| The machine's new name in four other repositories | Dropped | With the rename |
+| The pack's messages that name Babbie | Dropped | factory-definition's Task 6.2 takes every machine's name out of the programs' text |
+| The signed paths approved by a hardware token | The place | |
+| The controller's key removed altogether, each machine admitting one program instead | The place | Its design decides this first |
+| Every credential lapses and is renewed | After the place | It renews what the place holds, so it waits on the place and on no door of Babbie's |
+| Each guest's administrator login held to its host | The place | It is parked until operator-key's way back is proved, and is then read as part of that design |
+| Adding a bought book to the library's archive is the city's | Now | A line of this repository's README. Its condition, that it work once the account has no sudo, falls away on Babbie |
+
+### Where this plan met operator-key's
+
+operator-key's plan named seven places where this one no longer fits. Each is
+settled here, and the design that takes the task reads it so.
+
+1. The controller's key is an entry of kind `controller` among the exceptions
+   of `keys/operators.json`, and no longer one of an array of operator keys.
+   Tasks 13.1 and 14.1 add and remove such an entry, and 3.4's edit is dropped.
+2. Task 13.2 is delivered by operator-key's Part 1.
+3. After operator-key's second round no workstation holds an operator key in a
+   file. A step that this plan runs "from a workstation" with its key runs with
+   a hardware token, attached.
+4. The signers' file has no path here, because it lies in an account that the
+   place's design names. That design also gives operator-key's way back its
+   step for a lost pair of tokens.
+5. Tasks 12.7 and 12.13 change `tests/ops-launcher.sh`, which exists, and make
+   no new file.
+6. A machine token made after the operator has moved two credentials to the
+   authority's project reads neither of them. The place's token is not meant
+   to: what needs them is a person's act.
+7. One list of what an old key can still read, and one decision, serve all
+   three old keys (Deliveries 12-5 and 12-6).
+
+### The operator's acts, counted again
+
+The open plan asked twenty acts of the operator.
+
+| | Acts |
+| --- | --- |
+| Now, 2 | Babbie's key off Mani (20.2). The dotfiles applied on both devices (18.3), in the same sitting as operator-key's, where that is near |
+| Dropped, 4 | The tag (3-4), the old health checks (10-1), the vault (17-1), the list of projects (26-2) |
+| The place, 10 | A tag from a device (12-2, the gate). The signers placed, with the first approval (Delivery 12-2). The new token (12-4) and the old one revoked (13-5). What is re-issued (12-6), its outside values (14-1) and the old ones revoked (15-4). Three more approvals of a protected change (13-2, 15-1's gate and 15-1). Its design says how many sittings these are |
+| The new home, 4 | A file sent and received (3-2). The dotfiles applied (4.3). The App (17-4). The grant removed (20.4) |
+
+### The completion, item by item
+
+This change is complete when Parts 16, 18, 19 and 20 are closed as they now
+stand. Each item of the design's "Completion" is proved here instead:
+
+| The design's item | Proved by |
+| --- | --- |
+| sudo, groups and Nix's trust refused to the account | `city-home`'s Part 2 for each hosted city, and the new home for the operator's |
+| No login as `admin` with a key in the home | The same, and the place, once the old key has left every machine |
+| The check key and the pool key open one service each | The new home |
+| The door key, the verbs, the signed paths, the label, the rotation, a deploy through the door, no secret in a journal | The place |
+| The controller's key and token unreadable, the old ones dead | The place |
+| The App's key unreadable | first-job-clear's 5.3 for the first private city, and the new home |
+| No connector offered | Part 16 for Babbie, and `city-home`'s Part 2 for each hosted city |
+| No control of the tailnet client, and a file through the outbox | The new home |
+| The old GitHub login and token gone | github-adapter's Task 5.2, with the move |
+| The node a delegate of no personal project | Dropped with the decision it came from |
+| Forwarding off for the city's machine | The new home |
+| The key refused on both devices | Part 20 |
+| The machine answers as `weforge` | Dropped |
+| weforge-infra's delegates are three | Part 19 |
+| The statements beside the claim | The place's record |
+
+### The order now
+
+Parts 16, 18 and 20 wait on nothing and on none of each other. Part 19's guides
+follow Part 18's merge, and its delegates wait on nothing. A deploy of these
+parts is none of its own: Part 16 rides the next restart of Babbie that takes a
+later commit of this repository.
+
+
+## What the plan waited on
 
 - **store-efficiency is built before this change,** by the operator's
   decision of 2026-11-18 (about 16:22Z). Part 1 is slung after
@@ -393,6 +570,12 @@ whole of the one before, except where a part below says what it waits on.
 
 ---
 
+## The parts' text
+
+Parts 16, 18, 19 and 20 are this change's to do. Parts 1 and 2 are done.
+Everything else below is the text of a carried task, for the design that takes
+it. "The spec's part" headings keep the design's order.
+
 ## Spec part 1: the rename
 
 ### Part 1: weforge-infra, the dataset's move and the deploy guard
@@ -730,26 +913,6 @@ Commit: subject `Name the factory's machine weforge, keeping the old module outp
 
 Verify: the patch is merged to main and the merge recorded on the part.
 
-### Gate 3-1: the tailnet's policy for a tagged guest (the operator, carried by the Mayor)
-
-Before part 3 is slung. The spec's "The tailnet device", decisions 13 and 18,
-and Decision 13. The Mayor carries to the operator, through the liaison, one
-change to the tailnet's policy, which the operator makes in the console and
-saves, and which Tailscale checks against its own tests on save:
-
-- a temporary grant from this device alone (a `hosts` entry for its tailnet
-  address, not `tag:guest`) to the two workstations' SSH, with a policy test
-  that accepts it and denies this device everything else on the workstations;
-- the operator's devices admitted to `tag:guest` on the seat's port and the
-  node's port, with a policy test accepting both from each device;
-- the existing tests that deny a guest the workstations' SSH kept, with this
-  device excepted only by the temporary grant.
-
-The operator saves it, and the save's acceptance of the tests is the proof.
-The Mayor records on the part that the policy is saved with its tests,
-without addresses. Nothing is tagged yet. If the tests fail on save, nothing
-of part 3 is slung and the Mayor brings the failure back to the operator.
-
 ### Gate 3-2: file sharing with a tagged device (a hand)
 
 Before part 3 is slung. The spec's "The tailnet device", its last paragraph.
@@ -767,253 +930,6 @@ If it does not, Task 17.1 builds no tailnet half: the inbox and the outbox
 stay as the two fixed places, and the operator's devices carry files to and
 from them over their own logins (the spec's fallback). Either way part 3
 goes on.
-
-### Gate 3-3: the Mayor's readiness for the rename (the Mayor)
-
-Before part 3 is slung, since publish merges it and from that merge every
-deploy of `metal-1` makes the move. The Mayor slings part 3 when it is ready
-to deploy it soon after the merge: no other change's deploy of `metal-1`
-planned in between, part 2 merged, Delivery 1-1 closed, Gates 3-1 and 3-2
-closed. It records that judgement on the part.
-
-### Part 3: weforge-infra, the rename
-
-Repository weforge-infra (as part 1). Built by the dispatched path, slung by
-Gate 3-3. It bumps the `pentaxis93-nix-config` input to part 2's merge and
-renames every current declaration of guest 40 to `weforge`, with
-`formerName = "babbie"`, so that its deploy is the rename's window. Its
-deploy restarts this machine and edge, and goes by today's route from a
-workstation at the Mayor's moment (Delivery 3-2). Done when the rename is on
-main, deployed, read back, and the device is tagged.
-
-**Requirements**
-
-1. The input names part 2's merge and the guest imports
-   `nixosModules.weforge`.
-2. The tenant, its guest directory, its encrypted files and their rules,
-   its backup facts, the custodian's two secrets and the health checks are
-   named `weforge`, with `formerName = "babbie"`, and the backup's folder kept.
-3. The guest's tailnet client is declared to take the machine's host name.
-4. The tests, fixtures, `ops` code, policy checks, the controller key's name
-   among the operator keys and the current documents name `weforge`.
-
-#### Task 3.1: the input and the module's name
-
-**Covers:** 1
-
-**Files:**
-- Modify: `flake.nix`, `flake.lock` (the `pentaxis93-nix-config` input to
-  part 2's merge), `os/guest/babbie/default.nix` (imports
-  `nixosModules.weforge`)
-
-**Brief:**
-
-Bump the input with `nix flake lock --update-input pentaxis93-nix-config`
-after setting its `rev` to part 2's merge commit, as weforge-method's
-`docs/delivery.md` does for its own input. The guest imports the new output
-name. Nothing else changes in this task, so its check isolates the input.
-
-Verify: `tests/run --check guest-babbie guest-policy`.
-
-Commit: subject `Take pentaxis93-nix-config's host under its new name`.
-
-- [ ] **Step 1: bump and import.**
-- [ ] **Step 2: run the checks.** The guest's host name is now `weforge` while
-      its tenant is still `babbie`, so the policy check `hostName == tenant`
-      is expected to fail here, and only it; any other failure is this
-      task's to fix.
-- [ ] **Step 3: commit nothing yet:** this task's change is committed with
-      Task 3.2's, which makes the tenant `weforge`, so that main never holds
-      a failing check.
-
-#### Task 3.2: the tenant and its state's names
-
-**Covers:** 2
-
-**Files:**
-- Rename: `os/guest/babbie/` to `os/guest/weforge/`, with its encrypted files
-- Modify: `os/host/metal-1/tenants.nix`, `os/host/metal-1/default.nix`
-  (`weforge.guests.weforge` with `formerName = "babbie"`), `machines.toml`
-  (`[tenants.weforge]`, with the backup folder kept by Decision 5),
-  `.sops.yaml` (regenerated, never by hand), the custodian's secrets, the
-  readers of the backup folder in `ops/src/cmd/vm_create.rs`,
-  `ops/src/cmd/vm_destroy.rs`, `ops/src/cmd/backup_recover.rs`,
-  `ops/src/bin/custodian.rs`, and the custodian's guest definition
-- Test: `os/lib/tenants-test.nix` (the MAC and link-local values for
-  `weforge`), the `ops` crate's tests for the backup folder fact
-
-**Brief:**
-
-The spec's rename table, second row, and Decisions 5 and 7. The encrypted
-files move with `git mv`; their keys inside (the tenant's two pings, the
-custodian's two secrets named for the tenant) are renamed by `bin/ops
-secrets reconcile weforge` and `bin/ops secrets reconcile custodian`, by
-today's route from this machine, which regenerates `.sops.yaml`, makes the
-new health checks by name and writes their ping addresses, and removes the
-keys no longer declared. The custodian's passphrase and prune key for this
-tenant keep their values under the new names: the builder copies each value
-across inside the encrypted file with `sops` (decrypting only into memory,
-never to a file or a log), since a newly minted passphrase would not open the
-existing Borg repository. A test in the `ops` crate: the backup folder of a
-tenant is its fact when given and its name otherwise
-(`backup_folder_defaults_to_the_name`, `backup_folder_follows_the_fact`),
-seen failing first. The custodian's prune and `backup prove` read archives
-under both host-name prefixes for this tenant; a test for each, on plain
-data, with the prefixes `babbie-` and `weforge-`.
-
-Verify: `tests/run --check ops guest-policy fixture-policy metal-1-policy
-custodian`, then `tests/run --quick`.
-
-Commit: subject `Rename guest 40 to weforge, keeping its backup's place`.
-
-- [ ] **Step 1: write the `ops` tests**; expected: FAIL.
-- [ ] **Step 2: rename, edit and reconcile.**
-- [ ] **Step 3: run the checks**; expected: pass.
-- [ ] **Step 4: commit.**
-
-#### Task 3.3: the tailnet client's host name
-
-**Covers:** 3
-
-**Files:**
-- Modify: `os/mixin/tailnet-guest.nix`, `os/guest/weforge/default.nix`,
-  `os/checks.nix`
-
-**Brief:**
-
-The spec's rename table, the tailnet's row. Guest 40 is enrolled by hand and
-declares no host name today (`weforge.tailnet.enroll = false`). Declare for
-it that the client takes the machine's host name (the client's own `--hostname`
-setting from `networking.hostName`, applied by a unit as root at boot with
-`tailscale set`, which needs no enrollment), so that the device's name follows
-the declaration. Enrollment stays false: the tag is the operator's act
-(Delivery 3-4). Replace the policy check that the guest does not enroll with
-one that it does not enroll and that its declared tailnet host name is its
-host name.
-
-Verify: `tests/run --check guest-policy guest-weforge`.
-
-Commit: subject `Declare the tailnet name of the factory's machine`.
-
-- [ ] **Step 1: change the policy check**; expected: FAIL.
-- [ ] **Step 2: declare the host name.**
-- [ ] **Step 3: run the checks and commit.**
-
-#### Task 3.4: the tests, the code and the current documents
-
-**Covers:** 4
-
-**Files:**
-- Rename: `tests/nixos/guest-babbie.nix` to `tests/nixos/guest-weforge.nix`,
-  `tests/nixos/fixtures/babbie-secrets.yaml` to `weforge-secrets.yaml`
-- Modify: `flake.nix` (the check `guest-weforge`), `tests/nixos/fixtures/README.md`,
-  `tests/fixture-host.nix`, `tests/nixos/tenants.nix`,
-  `tests/deploy-launcher.sh`, `ops/src/deploy_guard.rs` (tests' names),
-  `ops/tests/support/deploy-dry-activate.txt`, `ops/src/cmd/vm_create.rs`
-  (the gates on the machine's name), `ops/src/compute/*.rs` and
-  `ops/src/cmd/compute_prove.rs` (fixtures), `os/checks.nix` (the guest's
-  checks), `keys/operators.json` (the controller key's name, `weforge-orca`),
-  the comments in `os/guest/gazette/default.nix`, `os/mixin/backup.nix`,
-  `os/mixin/tailnet-guest.nix`, and `AGENTS.md`, `README.md`,
-  `docs/operations.md`, `docs/recovery.md`, `docs/prerequisites.md`,
-  `docs/bootstrap.md`
-
-**Brief:**
-
-The spec's rename table, second row, and "Texts on branches not yet merged".
-Every current file's `babbie` becomes `weforge` where it names the machine;
-the old server's aliases (`babbie-old`, `babbie-host`) stay, since that
-machine is not renamed; the seed's allowed signers keep their label
-(Decision 6); `docs/superpowers/` and `docs/evidence/` are not edited. The
-`ops` code's gates on the machine's name now test `weforge`. Where the
-prerequisites guide says the guest enrolls as the operator's own device, it
-says it is enrolled by hand and tagged as a guest, with the temporary grant
-from it to the workstations' SSH until the machine's key comes off them.
-`grep -rni babbie` over the current files then finds only the earlier name's
-declared uses: `formerName`, the backup folder fact, the two prefixes, the
-old server's aliases and the allowed signers' label.
-
-Verify: `tests/run --quick`, then `tests/run --check guest-weforge`.
-
-Commit: subject `Name the factory's machine weforge in the checks, code and documents`.
-
-- [ ] **Step 1: rename and edit.**
-- [ ] **Step 2: run the checks**; expected: pass.
-- [ ] **Step 3: the grep**, recording its remaining lines in the commit
-      message's body by file, then commit.
-
-### Delivery 3-1: the window's two conditions and its announcement (the Mayor)
-
-After part 3's merge, at once, since from it any deploy of `metal-1` makes
-the move. The two conditions the spec gives (the spec's "Who runs it"):
-
-- [ ] **Step 1: the backup.** In a checkout of weforge-infra at the commit
-      before part 3's merge, where the tenant is still `babbie`, `bin/ops
-      backup prove babbie` by today's route passes; record the newest
-      archive's time on the part.
-- [ ] **Step 2: the tailnet.** `tailscale status` on this machine lists no
-      device named `weforge`; a device of that name would make the client
-      take a numbered name. If one is listed, the Mayor carries its removal
-      to the operator and the window waits.
-- [ ] **Step 3: the announcement.** The Mayor mails the city's sessions and
-      the liaison: the window's start, how long it expects (the measured
-      restart from Delivery 1-1 with its margin), and how the city is seen
-      back (the city's supervisor active and the Mayor's mail after it).
-
-Verify: the part records the archive's time, the empty name, and the mail's
-time.
-
-### Delivery 3-2: the window (deploy)
-
-Labelled `deploy`. **Restarts this machine: yes**, and edge, whose
-configuration changes with the policy's hash; by today's route, from Oreb or
-Mani, at the moment the Mayor picks (decision 12).
-
-- [ ] **Step 1:** the Mayor's handoff taken. By the operator's hand, on
-      the workstation, in weforge-infra's checkout at part 3's merge,
-      `bin/deploy --skip-checks .#metal-1`, detached, until `Deployment confirmed.` with no rollback
-      line. A rollback is the move back: read `zfs list -r rpool/vm` on the
-      host, confirm `rpool/vm/babbie` is back with the mark cleared and the
-      guest up, and mail the Mayor; do not retry.
-- [ ] **Step 2: the measured restart,** as in Delivery 1-1, written on the
-      part.
-- [ ] **Step 3:** on the host, `rpool/vm/weforge` with its places and the
-      mark naming `babbie`, the snapshot `rpool/vm/babbie@before-rename`,
-      `microvm@weforge` active, `/var/lib/microvms/weforge` present.
-
-Verify: the guest answers as `weforge` and the city's supervisor is active.
-
-### Delivery 3-3: read back at once (a hand)
-
-- [ ] **Step 1:** `hostname` is `weforge`; `rad self` shows the unchanged DID
-      and `rad config get node.alias` is `weforge`; the node's advertised
-      address follows the declaration.
-- [ ] **Step 2:** each planning scope's hub address on this machine
-      (`.beads/config.yaml`'s sync remote, a local path today) still
-      resolves, and a `bd sync` of the city's scope passes.
-- [ ] **Step 3:** `tailscale status --self` names the device `weforge`; if
-      not, the Mayor carries setting the name to the operator with Delivery
-      3-4.
-- [ ] **Step 4:** the city's supervisor active, the Mayor back, and the
-      health checks `weforge-healthy` and `weforge-backed-up` receiving pings
-      (read with the read-only Healthchecks key as the guest's checks do).
-
-Verify: the part records each reading.
-
-### Delivery 3-4: the tag (the operator, carried by the Mayor)
-
-At the rename (decision 13). The operator tags the device `tag:guest` in the
-tailnet's console, sees from a device that the policy admits it to the seat
-(`ssh` to the machine's tailnet name) and to the node's port, and sets the
-device's name to `weforge` if it does not follow the declaration. Then a hand
-on this machine runs `ssh -o BatchMode=yes -o IdentitiesOnly=yes -i
-~/.ssh/id_ed25519 pentaxis93@<each device's tailnet name> true`, which the
-temporary grant admits to the device's SSH: a device the key is off refuses it
-with `Permission denied (publickey)`, not a timeout. The hand records both
-outcomes. The part closes with this task, its merge in the reason.
-
-Verify: the operator's word, carried by the Mayor, and the two outcomes on the
-part.
 
 ### Part 4: pentaxis93-dotfiles, the operator's devices follow the name
 
@@ -1099,233 +1015,6 @@ address there is set to the machine's new name
 says). Until then their old aliases do not resolve, and the tailnet name is
 what they type (the spec's "The order within it", item 6). The Mayor records
 the operator's word on the part and closes it with the merge.
-
-Verify: the operator's word on the part.
-
-### Part 5: weforge-method, current texts name the machine weforge
-
-Repository weforge-method, `rad:z2LuffJQq988nTwt4xePkdaD8kpYE`, public,
-default branch `main`, rig `weforge-method` (prefix `wm`). Built by the
-dispatched path after Delivery 3-3; `nix flake check` at publish's preflight.
-A small change of its own (the spec's rename table, last row). It changes
-nothing under `PROGRAM_PATHS` (Decision 16), so the pin moves at its merge
-with no delivery of programs. Done when it is merged.
-
-**Requirements**
-
-1. The pack's current texts outside its programs name the machine
-   `weforge`, and the delivery guide names the check `guest-weforge`.
-
-#### Task 5.1: the pack's current texts
-
-**Covers:** 1
-
-**Files:**
-- Modify: `README.md`, `AGENTS.md`, `docs/delivery.md`, `docs/roadmap.md`,
-  `orders/pin.toml`, `doctor/pin-level/help.md`, and the comments in
-  `tests/wake.rs`, `tests/notebook.rs` and `tests/capacity_table.rs` that
-  name the machine
-
-**Brief:**
-
-Each current mention of Babbie that names the machine becomes `weforge`
-(the city's machine); `docs/delivery.md`'s `tests/run --check guest-babbie`
-becomes `--check guest-weforge`. Its route for a deploy that restarts the
-machine stays as it is: part 22 rewrites it to the door's line. Nothing
-under `src/`, `Cargo.*`, `flake.*`, `nix/` or `rust-toolchain.toml`
-changes: the messages in `src/pin.rs`, `src/wake.rs` and
-`src/channel/message.rs` wait for the pack's next change of programs
-(Decision 16). The tests that forbid machine names in the Mayor's
-fragment, the liaison's prompt and the charge's record are unchanged.
-`skills/PROVENANCE.md` names a repository, not the machine, and stays.
-History under `docs/superpowers/` and `docs/evidence/` is not edited.
-
-Verify: `nix flake check` (detached, read from the log's end).
-
-Commit: subject `Name the city's machine weforge in the pack's current texts`.
-
-- [ ] **Step 1: edit; run `cargo test`** for any message a test reads.
-- [ ] **Step 2: run the flake check and commit.**
-
-### Part 6: weforge-commons, current texts name the machine weforge
-
-Repository weforge-commons, `rad:z4AwmzGV2fgzyck7sCvy8cwNqeJpY`, public,
-default branch `main`, rig `weforge-commons` (prefix `wc`). Built by the
-dispatched path after Delivery 3-3; `cargo test` at publish's preflight. Done
-when it is merged.
-
-**Requirements**
-
-1. CONTRIBUTING and AGENTS.md name the machine `weforge`.
-
-#### Task 6.1: CONTRIBUTING and AGENTS.md
-
-**Covers:** 1
-
-**Files:**
-- Modify: `CONTRIBUTING.md`, `AGENTS.md`
-
-**Brief:**
-
-The city runs on `weforge`; the planning store's history is published from
-the machine's node, named by its unchanged DID, in that node's namespace (the
-branch `gascity-pilot` is in that namespace); the hubs are on the machine.
-`.gitignore`'s entry names a path, and the builder keeps it unless it names
-the machine in use. ADR bodies are not edited.
-
-Verify: `cargo test`.
-
-Commit: subject `Name the city's machine weforge in CONTRIBUTING and AGENTS`.
-
-- [ ] **Step 1: edit, run `cargo test`, commit.**
-
-### Part 7: weforge, the command's current texts
-
-Repository weforge (the `weforge` command), `rad:zyT4ocmuv2yx1aT2B9CQVwtVoFzr`,
-public, default branch `main`, branch `factory-machine-7`. Not a rig: the
-city's scope, `member:weforge-command` (Decision 2). A hand's, charged after
-Delivery 3-3. Done when the patch is merged.
-
-**Requirements**
-
-1. `docs/release.md` names this machine's node by its new alias, and says
-   once that its key's label in the allowed signers is the earlier name.
-
-#### Task 7.1: the release guide
-
-**Covers:** 1
-
-**Files:**
-- Modify: `docs/release.md`
-
-**Brief:**
-
-Its lines naming the build host's delegate key, the delegates who sign and a
-record's creator name the node `weforge`; the allowed signers' label stays
-`babbie` (Decision 6), so the guide says once that the label is the node's
-earlier name. `ssh babbie-host` names the old server and stays.
-`release/install.sh` and `xtask/src/check_versions.rs` are not changed.
-
-Verify: the repository's `Checks:` line.
-
-Commit: subject `Name the delegate's node weforge in the release guide`.
-
-- [ ] **Step 1: edit, run the checks, commit, push and open the patch.**
-
-### Part 8: the city, current texts name the machine weforge
-
-Repository weforge, the city at `~/cities/weforge`,
-`rad:zBHqhkM1cFioJbwsVithywp6wLVx`, default branch `main`, branch
-`factory-machine-8`. The city's scope, `member:weforge`. A hand's, charged
-after Delivery 3-3. Its route for a deploy that restarts the machine stays as
-it is here; part 24 rewrites it. Done when the patch is merged and the pin's
-next move carries it.
-
-**Requirements**
-
-1. The city's current texts name the machine `weforge`.
-
-#### Task 8.1: the city's texts
-
-**Covers:** 1
-
-**Files:**
-- Modify: `city.toml` (its header comment), `agents/mayor/prompt.template.md`,
-  `AGENTS.md`, `README.md`
-
-**Brief:**
-
-Each current mention of Babbie becomes `weforge`. If factory-definition's
-part 4 has moved the Mayor's prompt into the pack by then, the prompt's line
-is edited where it lives, in weforge-method, as a task added to that part's
-build, and this task edits the city's other files.
-
-Verify: `gc lint .`.
-
-Commit: subject `Name the city's machine weforge`.
-
-- [ ] **Step 1: edit, run `gc lint .`, commit, push and open the patch.**
-
-### Part 9: pentaxis93-nix-config, the old module output removed
-
-Repository pentaxis93-nix-config (as part 2), branch `factory-machine-9`. The
-city's scope, `member:pentaxis93-nix-config`. A hand's, after part 3's merge
-(weforge-infra then imports `nixosModules.weforge`). Done when the patch is
-merged.
-
-**Requirements**
-
-1. The flake has no `nixosModules.babbie`, and its check says so.
-
-#### Task 9.1: the alias goes
-
-**Covers:** 1
-
-**Files:**
-- Modify: `flake.nix`, `checks/weforge.nix`, `README.md`
-
-**Brief:**
-
-Remove `nixosModules.babbie` and its comment; the check's assertion that both
-outputs exist becomes one that `babbie` does not. The README's consumption
-section names `nixosModules.weforge` alone.
-
-Verify: `tests/run`.
-
-Commit: subject `Drop the module output under the machine's earlier name`.
-
-- [ ] **Step 1: change the check**; expected: FAIL.
-- [ ] **Step 2: remove the output; run `tests/run`; commit, push, open the patch.**
-
-### Part 10: weforge-infra, the earlier name removed
-
-Repository weforge-infra (as part 1). Built by the dispatched path after
-Delivery 3-4, once the rename is proven (the spec's "How the state moves",
-its last bullet). It changes the dataset preparation's declaration, so its
-effect reaches the host with the next deploy of `metal-1`, part 11's, and
-needs no deploy of its own. Done when merged, the obsolete health checks
-removed, and the rename's mark cleared after part 11's deploy.
-
-**Requirements**
-
-1. Guest 40 declares no `formerName`; the move's machinery stays.
-
-#### Task 10.1: `formerName` removed
-
-**Covers:** 1
-
-**Files:**
-- Modify: `os/host/metal-1/default.nix`, `os/checks.nix`
-
-**Brief:**
-
-Remove `formerName = "babbie"`. Add a policy check that no guest of
-`metal-1` declares a `formerName` that is itself declared as a guest, so a
-rename cannot shadow a live guest. The backup folder fact and the two
-prefixes stay (Decision 5).
-
-Verify: `tests/run --check metal-1-policy guest-rename`, then `tests/run --quick`.
-
-Commit: subject `Drop the factory's machine's earlier name from the declaration`.
-
-- [ ] **Step 1: write the policy check; remove the declaration; run; commit.**
-
-### Delivery 10-1: the obsolete health checks removed (the operator, carried by the Mayor)
-
-After the merge. The operator removes `babbie-healthy` and `babbie-backed-up`
-in the checks' console (Decision 7), since `secrets reconcile` removes a
-secret but not a check. The Mayor records the word.
-
-Verify: the operator's word on the part.
-
-### Delivery 10-2: the rename's mark cleared (a hand, as `admin`)
-
-After part 11's deploy of `metal-1` (Delivery 11-2), which carries this
-part's declaration. By today's route, as `admin` on `metal-1`, `zfs inherit`
-the mark's property on `rpool/vm/weforge`, so that no later declaration
-reads the dataset as renamed; the snapshot `rpool/vm/babbie@before-rename`
-stays until the proof run is recorded. The part closes with this task, its
-merge in the reason.
 
 Verify: the operator's word on the part.
 
@@ -1987,135 +1676,6 @@ Commit: subject `Ask the door from the factory's machine once the old route ends
 - [ ] **Step 1: the tests**; expected: FAIL.
 - [ ] **Step 2: implement; run; commit.**
 
-#### Task 12.8: the restart deploy's VM test
-
-**Covers:** 8
-
-**Files:**
-- Create: `tests/nixos/restart-deploy.nix`
-- Modify: `flake.nix` (register `restart-deploy`)
-
-**Brief:**
-
-**2026-12-20 amendment (change-path).** Extend the existing
-`tests/nixos/restart-deploy.nix` to run the restart deploy through the door
-and reuse its check registration in `flake.nix`. This replaces the file
-creation and check registration above. In case 1 below, the controller's
-unit waits for a passing run of the current boot's health check timer. Keep
-the rollback case. In case 3, prove that the engine's detached activation
-survives the connection cut. The engine starts `activate-rs` detached in
-all cases, including with the caller still connected.
-
-The spec's "The restart deploy", step 3 and its last paragraphs, and its
-"Tests" ("The restart deploy's VM test at both ends"). A host node running a
-guest that holds the door (with fixtures), and the deploy tool's activation.
-Three cases: (1) a good deploy through `deploy-restart`: the guest restarts,
-its boot unit finds the marker, runs the health check afresh, holds over the
-settle period, confirms, and the host keeps the new generation, with the
-journal's record; (2) a deploy after which the guest's health check fails:
-no confirmation, the host rolls back at the window's end and restarts the
-guest into the earlier system, and the boot unit records the rollback and
-clears the marker; (3) the deploying side's connection cut in the middle of
-the switch (kill the SSH connection while the activation runs): the
-activation completes and the confirmation still decides. Case 3 settles the
-spec's open question: if the switch does not survive, Task 12.9 starts the
-activation detached and this case proves that form. Short windows for the
-test.
-
-Verify: `tests/run --check restart-deploy` fails before Task 12.9, passes after.
-
-Commit: with Task 12.9's.
-
-- [ ] **Step 1: write the test**; expected: FAIL.
-
-#### Task 12.9: the restart deploy
-
-**Covers:** 9
-
-**Files:**
-- Modify: `ops/src/door/run.rs`, `os/mixin/door.nix` (the boot unit)
-- Test: `tests/nixos/restart-deploy.nix`, `ops/src/door/run.rs` (`mod tests`)
-
-**Brief:**
-
-**2026-12-20 amendment (change-path).** Call the existing engine from
-`ops/src/door/run.rs` and import `os/mixin/restart-deploy.nix` in
-`os/mixin/door.nix` to move the confirmation unit into the controller's
-account. The marker moves into that account's state. Keep change-path's
-window rule, including the additional period of the health check's timer.
-
-The engine always starts the profile's `activate-rs` directly, detached on
-the host, with magic and auto rollback. Only the engine may start activation
-because the deploy-rs client would confirm automatically as soon as its
-wait for the confirmation file succeeded, without waiting for a passing
-health run of the new boot. The confirmation unit waits for the health
-check's timer to produce a passing run from the current boot. The decision
-on detached activation is item 16 under "Answered from silence" in
-weforge-infra's
-`docs/superpowers/specs/2026-12-20-change-path-design.md`. This amendment
-governs the unit's account, how it obtains a health result, how activation
-starts and how the window is calculated.
-
-The spec's "The restart deploy", steps 1 to 4 and the boot unit's paragraphs,
-whole. `deploy-restart`: run the guard; if the deploy does not restart this
-machine, proceed as a plain `deploy`; otherwise write a marker in the
-controller's state (commit, where the host waits for confirmation, deadline),
-start the deploy with the confirmation window, and, by Task 12.8's case 3,
-start the activation detached from the connection if the switch does not
-survive the cut. The boot unit, root's, declared here: at boot, if a marker
-exists and its deadline has not passed, start the machine's health check
-afresh and accept only a run of the current boot, then hold over the settle
-period (the builder's length, stated) while the health check goes on
-succeeding, the city's supervisor stays up and sshd and the door go on
-accepting; then confirm to the host with the controller's key, record the
-outcome in the journal, clear the marker. A marker past its deadline: record
-the rollback, clear it. The window: the longer of the measured restarts in
-Deliveries 1-1 and 3-2, plus the settle period, plus a margin of half the
-measured restart, written as a constant with that reasoning in its comment.
-Unit tests on plain data: the marker's decisions (fresh, past deadline,
-absent) and the window's arithmetic.
-
-Verify: `tests/run --check restart-deploy ops door`, then `tests/run --quick`.
-
-Commit: subject `Run a deploy that restarts the factory's machine from inside it, confirmed by the machine`
-(Tasks 12.8 and 12.9).
-
-- [ ] **Step 1: the unit tests**; expected: FAIL.
-- [ ] **Step 2: implement; run the VM test's three cases; commit.**
-
-#### Task 12.10: root's jobs over the account's paths
-
-**Covers:** 10
-
-**Files:**
-- Modify: `os/mixin/backup.nix`, `os/mixin/backup-copy.sh`, and any job the
-  check finds
-- Test: `tests/nixos/guest-weforge.nix` (a subtest)
-
-**Brief:**
-
-The spec's "The backup and the health check run as root over paths the
-factory's account controls". The plan's survey found the backup's pre-hook
-opening lock files under the account's home as root, its copier walking the
-node's storage and copying its policies database as root with `cp`, `chown
---reference` and `chmod --reference`, and `backup restore` removing and
-extracting home paths as root (a person's act, not the loop's). Make every
-step that opens, copies or removes a path under the account's home run as
-the account (`runuser -u <account> --`), writing into a staging directory
-the account owns, from which root reads only by a file descriptor the
-account's half hands it (as Task 17.1's units do), or take the account's
-own copies by a user unit before the job. The health check reads no home
-file and stays. The subtest: with the account's lock file and policies
-database replaced by links to the controller's key, the backup job runs, and
-no copy of the key exists anywhere the factory's account can read.
-
-Verify: `tests/run --check guest-weforge`.
-
-Commit: subject `Keep root from following the factory's paths in the backup`.
-
-- [ ] **Step 1: the subtest**; expected: FAIL.
-- [ ] **Step 2: change the jobs; run; commit.**
-
 #### Task 12.11: the guides
 
 **Covers:** 11
@@ -2412,36 +1972,6 @@ Commit: subject `Admit the controller's new key beside the old`.
 
 - [ ] **Step 1: add; reconcile each machine; run; commit.**
 
-#### Task 13.2: a leaving recipient takes no data key with it
-
-**Covers:** 2
-
-**Files:**
-- Modify: `ops/src/sops.rs` (`ensure_rules`)
-- Test: `ops/src/sops.rs` (`mod tests`), `ops/tests/` (a fixture repository)
-
-**Brief:**
-
-The spec's "The controller's credentials are replaced": after the old key
-leaves, it "decrypts nothing written from then on". `ensure_rules` brings a
-file's recipients to the rules with `sops updatekeys`, which wraps the same
-data key for the new set, so a holder of the old key and any earlier
-ciphertext from history could still recover the data key and read every
-later value. When a file's recipients lose one, `ensure_rules` follows
-`updatekeys` with `sops rotate --in-place`, which makes a new data key and
-re-encrypts every value. A test on a fixture repository with two age
-identities: remove one recipient, reconcile, and the removed identity
-decrypts neither the file nor, with the file's earlier data key, any value
-in it (the file's `mac` and every value's ciphertext differ from before);
-adding a recipient does not rotate.
-
-Verify: `tests/run --check ops`.
-
-Commit: subject `Rotate a file's data key when a recipient leaves it`.
-
-- [ ] **Step 1: the test**; expected: FAIL, the data key unchanged.
-- [ ] **Step 2: rotate on removal; run; commit.**
-
 #### Task 13.3: a declared generation re-issues a secret
 
 **Covers:** 3
@@ -2681,31 +2211,86 @@ Verify: the operator's word on the part.
 
 ## Spec part 4: what leaves the workers' account
 
-### Part 16: pentaxis93-nix-config, the account holds only what the factory needs
+### Part 16: pentaxis93-nix-config, the connectors hidden
 
-Repository pentaxis93-nix-config (as part 2), branch `factory-machine-16`.
-The city's scope, `member:pentaxis93-nix-config`. A hand's, charged after
-part 14's close. It is the spec's "What leaves the workers' account" for
-this repository, and "The check": its two proofs come first. It changes no
-machine; part 17's bump and restart deploy carry it. Done when the patch is
-merged.
+Repository pentaxis93-nix-config (as part 2), branch `factory-machine-16`. The
+city's scope, `member:pentaxis93-nix-config`. A hand's, at any time. It is the
+spec's "The connectors" and decision 7, for as long as Babbie carries the city.
+It changes no machine by itself. The next restart of Babbie that takes a later
+commit of this repository carries it. Done when a session started after that
+restart has been read.
 
 **Requirements**
 
-1. The sessions' ordinary commands are shown to work as an untrusted Nix
-   user, and the managed setting shown to hide the connectors.
-2. The VM check holds the claim's account: sudo refuses; not in `wheel` or
-   `kvm`; not a trusted Nix user; in `systemd-journal`; no operator's tool;
-   connectors off.
-3. The account leaves `wheel`, `kvm` and `trusted-users`; the shared module
-   no longer lets `wheel` use sudo without a password; the account joins
-   `systemd-journal`; the caches stay machine-wide.
-4. The personal vault's CLI, its shell functions and test, and the IRC
-   client with its configuration move to a module only the workstations
-   import; the secrets manager's CLI leaves.
-5. The managed settings switch the account's connectors off.
-6. No tmpfiles rule under the account's home can be steered by the account.
-7. The README and agent guidance state the account's facts.
+1. The managed setting is shown to hide the connectors, and nothing the city
+   runs by itself depends on one.
+2. Babbie's managed settings switch the account's connectors off, a check holds
+   it, and a live session shows it.
+
+#### Task 16.2: the proof of the managed setting (a hand)
+
+**Covers:** 1
+
+**Brief:**
+
+The spec's proof list item three, and decision 7. Claude Code's documented
+setting `disableClaudeAiConnectors` turns off claude.ai connectors, and a
+`true` from any source wins over a later `false`. A hand writes
+`{"disableClaudeAiConnectors": true}` to
+`/var/mnt/scratch/factory-machine/connectors/settings.json` and runs `claude
+-p --settings <that file> --output-format stream-json --verbose "Reply with
+the word ready."`, reading the init event's list of MCP servers and tools:
+no `claude.ai` server and no `mcp__claude_ai_` tool; then the same without
+the settings file, which lists them, to show the reading sees them. Then a
+second run with the file and a user setting file that sets the key `false`:
+still none. Where the city's policy refuses a direct `claude`, the runs go
+through the pack's route for one.
+
+Then read whether anything the city runs by itself uses a connector: search the
+city's files, the packs, the private pack and the user units for
+`mcp__claude_ai_` and `claude.ai`. A use found goes to the Mayor before Task
+16.6, since that task ends it. Record on the part the three runs, with the
+documentation's addresses, what the search found, and what a process holding
+the login's credential can still reach.
+
+Verify: the part records the three readings and the search.
+
+- [ ] **Step 1: the three runs, recorded.**
+- [ ] **Step 2: the search, recorded.**
+
+#### Task 16.6: the connectors off
+
+**Covers:** 2
+
+**Files:**
+- Modify: `hosts/weforge/default.nix` (`pentaxis93.claudeCode.settings`),
+  `checks/weforge.nix`
+
+**Brief:**
+
+The spec's "The connectors" and decision 7. `disableClaudeAiConnectors =
+true` in the managed settings this host writes, which a session cannot
+change, with a comment that it hides the operator's account's connectors
+from every session, and what it does not do (statement 5). It is declared for
+this host alone, since the workstations' connectors are the operator's own. The
+VM check gains, beside its other readings of the managed settings, `jq -se
+'any(.[]; .disableClaudeAiConnectors == true)'` over
+`/etc/claude-code/managed-settings.d/*.json`, seen failing first.
+
+After the restart of Babbie that carries it, a hand starts a new session and
+reads its init event as Task 16.2 does, with no settings file: it lists no
+connector. That closes the task and the part. The Mayor tells the sessions and
+the operator, through the liaison, before that restart.
+
+Verify: `tests/run --check weforge`, then the live reading on the part.
+
+Commit: subject `Hide the account's connectors from every session on Babbie`.
+
+- [ ] **Step 1: the check**; expected: FAIL.
+- [ ] **Step 2: declare; run `tests/run`; commit; push; open the patch.**
+- [ ] **Step 3: the live reading, after the restart.**
+
+### Carried from Part 16
 
 #### Task 16.1: the proof of the sessions' commands as an untrusted user (a hand)
 
@@ -2737,31 +2322,6 @@ Verify: the part records each command's setting and the outcome.
 - [ ] **Step 1: read and record.**
 - [ ] **Step 2: run, or name Task 16.3's assertions, and record.**
 
-#### Task 16.2: the proof of the managed setting (a hand)
-
-**Covers:** 1
-
-**Brief:**
-
-The spec's proof list item three, and decision 7. Claude Code's documented
-setting `disableClaudeAiConnectors` turns off claude.ai connectors, and a
-`true` from any source wins over a later `false`. A hand writes
-`{"disableClaudeAiConnectors": true}` to
-`/var/mnt/scratch/factory-machine/connectors/settings.json` and runs `claude
--p --settings <that file> --output-format stream-json --verbose "Reply with
-the word ready."`, reading the init event's list of MCP servers and tools:
-no `claude.ai` server and no `mcp__claude_ai_` tool; then the same without
-the settings file, which lists them, to show the reading sees them. Then a
-second run with the file and a user setting file that sets the key `false`:
-still none. Record on the part, with the documentation's addresses, and
-record what a process holding the login's credential can still reach (the
-account's connector service, by the credential in the home), for statement
-5's text.
-
-Verify: the part records the three readings.
-
-- [ ] **Step 1: the three runs, recorded.**
-
 #### Task 16.3: the check of the claim's account
 
 **Covers:** 2
@@ -2788,90 +2348,6 @@ account in the check stays as it is.
 Verify: `tests/run --check weforge` fails on the first inverted assertion.
 
 - [ ] **Step 1: write the assertions**; expected: FAIL.
-
-#### Task 16.4: the account's groups, sudo and trust
-
-**Covers:** 3
-
-**Files:**
-- Modify: `modules/common.nix`, `hosts/weforge/default.nix`
-
-**Brief:**
-
-The spec's "Root", "The Nix daemon", "The group `kvm`" and "The journal".
-In `modules/common.nix`: `extraGroups` loses `wheel` and `kvm`, and gains
-`systemd-journal`, declared on this host alone if the workstations, when
-they join, should not have it (this host's file, then); the line
-`security.sudo.wheelNeedsPassword = false` goes; `trusted-users` loses
-`pentaxis93` (the workstations state their own when they join). The caches
-stay as `modules/terminal.nix` declares them, machine-wide, and any setting
-Task 16.1 named is declared there. A comment says why each went, with the
-claim's words.
-
-Verify: `tests/run --check weforge` passes its groups, sudo and trust
-assertions.
-
-Commit: with Tasks 16.3 to 16.7, one commit per task after Task 16.3's test.
-
-- [ ] **Step 1: edit; run `tests/run --check weforge`**; expected: those
-      assertions pass, the later ones still fail; commit `Take root, kvm and
-      the daemon's trust from the factory's account`.
-
-#### Task 16.5: the operator's own tools move to the workstations
-
-**Covers:** 4
-
-**Files:**
-- Create: `modules/workstation.nix`
-- Modify: `modules/terminal.nix` (drop `bitwarden-cli`, `bws`, `weechat`),
-  `modules/home.nix`, `modules/home/tools.nix` (weechat's files),
-  `modules/home/zsh/aliases.zsh` (the `bw` aliases), `modules/home/zsh/init.zsh`
-  (the vault's auto-lock), `flake.nix` (`nixosModules.workstation`, and the
-  check that ran `tests/bitwarden.zsh` moved into a check of that module),
-  `README.md`
-- Move: `modules/home/zsh/functions/bw-*` and `modules/home/weechat/` under
-  the workstation module's tree; `tests/bitwarden.zsh` stays, run by the new
-  check
-
-**Brief:**
-
-The spec's "What is the operator's alone". The workstation module carries
-the vault's CLI, its functions, aliases and auto-lock, and the IRC client
-with its configuration, and no host imports it yet; Oreb and Mani import it
-when they join (AGENTS.md's December note). A flake check builds a minimal
-configuration importing it and runs `tests/bitwarden.zsh` against its
-functions, as the VM check did. The secrets manager's CLI leaves this
-repository; weforge-infra's own tools carry it for the door (Task 17.2),
-and the README's consumption section stops listing `bws` as an unfree
-package the consumer must permit, while `checks/fixture.nix` drops its
-permit.
-
-Verify: `tests/run --check weforge` passes its tool assertions; the new
-check passes.
-
-- [ ] **Step 1: move and edit; run; commit `Move the operator's own tools to a workstation module`.**
-
-#### Task 16.6: the connectors off
-
-**Covers:** 5
-
-**Files:**
-- Modify: `modules/terminal.nix` (`pentaxis93.claudeCode.settings`), or
-  `hosts/weforge/default.nix` if the workstations should keep their
-  connectors (the builder's reading of the shared module's rule)
-
-**Brief:**
-
-The spec's "The connectors" and decision 7. `disableClaudeAiConnectors =
-true` in the managed settings this host writes, which a session cannot
-change, with a comment that it hides the operator's account's connectors
-from every session, and what it does not do (statement 5). Since the
-workstations' connectors are the operator's own, it is declared for this host
-alone.
-
-Verify: `tests/run --check weforge` passes its managed-settings assertion.
-
-- [ ] **Step 1: declare; run; commit `Hide the account's connectors from every session on the factory's machine`.**
 
 #### Task 16.7: the tmpfiles rules under the home, and the guidance
 
@@ -3022,51 +2498,6 @@ Commit: subject `Check that no secret reaches the journal and no admin key sits 
 - [ ] **Step 1: the tests**; expected: FAIL.
 - [ ] **Step 2: implement; run; commit.**
 
-#### Task 17.4: the bump and the account's policy
-
-**Covers:** 4
-
-**Files:**
-- Modify: `flake.nix`, `flake.lock`, `os/checks.nix`, `tests/nixos/guest-weforge.nix`
-
-**Brief:**
-
-The input to part 16's merge. The policy check that the guest imports the
-public module gains: the factory's account is in neither `wheel` nor `kvm`
-and is not a trusted Nix user, and no sudo rule names it. The guest's VM
-test's assertions that relied on the account's sudo use `admin` instead.
-
-Verify: `tests/run --check guest-policy guest-weforge`, then `tests/run --quick`.
-
-Commit: subject `Take the factory's account without root`.
-
-- [ ] **Step 1: the policy check**; expected: FAIL before the bump.
-- [ ] **Step 2: bump; run; commit.**
-
-### Delivery 17-1: the vault logged out (the operator, carried by the Mayor)
-
-Before the deploy, since the deploy removes the vault's CLI. The operator,
-from their device over their own login, logs the personal vault out on this
-machine and deletes its state (`bw logout`, then its configuration
-directory). The Mayor records the word.
-
-Verify: the operator's word on the part.
-
-### Delivery 17-2: the door's first restart deploy (deploy)
-
-Labelled `deploy`. **Restarts this machine: yes**, through the door:
-`bin/deploy --restart .#metal-1` from this machine, at the Mayor's seam,
-with nothing outside reaching in.
-
-- [ ] **Step 1:** the Mayor's handoff taken; the request sent; the city stops
-      with the machine.
-- [ ] **Step 2:** after the restart, the journal holds the boot unit's
-      record: confirmed on part 17's merge, or rolled back. A rollback is
-      read with the door's `read`, brought to the Mayor, and not retried.
-
-Verify: the journal's record names part 17's merge, confirmed; the city's
-supervisor is back.
-
 ### Delivery 17-3: the claim's account on the live machine (a hand)
 
 As the factory's account, recorded on the part: `sudo -n true` refuses; `id
@@ -3098,10 +2529,13 @@ Verify: the operator's choice on the part.
 ### Part 18: pentaxis93-dotfiles, the workstations refresh themselves
 
 Repository pentaxis93-dotfiles (as part 4), branch `factory-machine-18`. The
-city's scope, `member:pentaxis93-dotfiles`. A hand's, after part 17's close.
+city's scope, `member:pentaxis93-dotfiles`. A hand's, at any time.
 It is the spec's "The operator's host work and the workstations", its third
-paragraph. Done when merged, applied on both devices, and each device's first
-refresh read.
+paragraph. The refresh is the operator's by hand today and reads Babbie's
+checkout, as weforge-infra's bootstrap guide says. It has to read the
+workstation's own node before Babbie ends. operator-key's Part 4 changes the
+same mirror units, so whichever merges second rebases and keeps both. Done when
+merged, applied on both devices, and each device's first refresh read.
 
 **Requirements**
 
@@ -3171,7 +2605,8 @@ Commit: subject `Let each workstation refresh its weforge-infra recovery checkou
 
 #### Task 18.3: applied, and the first runs read (the operator, carried by the Mayor)
 
-After the merge, by the operator's hand:
+After the merge, by the operator's hand, in the sitting in which they next apply
+the dotfiles for operator-key where that is near:
 `chezmoi apply` runs on Oreb and on Mani and, after the first run on each,
 `systemctl --user status weforge-infra-refresh` and the recovery
 directory's newest build are read. The Mayor
@@ -3181,11 +2616,13 @@ Verify: the operator's word on the part.
 
 ### Part 19: weforge-infra, the bootstrap guide and the workstations' nodes as delegates
 
-Repository weforge-infra (as part 1). Built by the dispatched path after
-part 18's merge. It rewrites the bootstrap guide's refresh so that each
-workstation refreshes itself, and, by decision 15, this machine's node makes
-Mani's and Oreb's nodes delegates of weforge-infra at a threshold of one.
-Done when merged and the delegates are three.
+Repository weforge-infra (as part 1). Its one task follows part 18's merge, by a
+hand or the dispatched path, as the Mayor chooses. It rewrites the bootstrap
+guide's refresh so that each workstation refreshes itself, and, by decision 15,
+this machine's node makes Mani's and Oreb's nodes delegates of weforge-infra at
+a threshold of one. The delegates wait on nothing: Babbie's node is the only one
+today, and the operator's other private repositories have three. Done when merged
+and the delegates are three.
 
 **Requirements**
 
@@ -3201,9 +2638,8 @@ Done when merged and the delegates are three.
 
 **Brief:**
 
-Replace the refresh in which the controller pushes the reviewed commit to
-each workstation and the workstation merges it with the dotfiles' timer
-(Task 18.2): what it fetches, through which node, what it builds, and that a
+Replace the refresh that the operator makes by hand from Babbie's checkout with
+the dotfiles' timer (Task 18.2): what it fetches, through which node, what it builds, and that a
 workstation that was off catches up. The mirror's section says the refresh
 pauses it.
 
@@ -3230,17 +2666,16 @@ Verify: the three delegates on the part.
 
 Repository pentaxis93-nix-config (as part 2). The city's scope,
 `member:pentaxis93-nix-config`. By decision 4 the key comes off the devices
-at once, ahead of the other parts: the operator removes it, and this
-machine's aliases for the devices left with change key-off, which also holds
-them gone in the check. The operator removes the temporary grant; the proofs
-record each refusal. Done when both refusals are recorded.
+at once: the operator removes it, and this machine's aliases for the devices
+left with change key-off, which also holds them gone in the check. The
+network's half, the temporary grant and its refusal, went to the new home ("The
+re-cut of 2026-12-22"). Done when both devices' refusals are recorded.
 
 **Requirements**
 
 1. The check holds that this machine has no SSH alias for the devices.
 2. The aliases `mani` and `oreb` leave this machine's SSH configuration.
-3. The machine's key is refused on both devices while the grant stands, then
-   the network refuses once it is removed.
+3. The machine's key is refused on both devices.
 
 #### Task 20.1: the check and the aliases
 
@@ -3261,26 +2696,11 @@ Verify: the operator's word on the part.
 
 #### Task 20.3: the key's refusal (a hand)
 
-While the grant stands. From this machine, as the factory's account, `ssh
--o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 pentaxis93@<each
-device's tailnet name> true`: each refused with `Permission denied
-(publickey)`. The hand records both, with the time, for the proof record.
-
-Verify: the two refusals on the part.
-
-#### Task 20.4: the grant removed (the operator, carried by the Mayor)
-
-The operator removes the temporary grant and its policy test from the
-tailnet's policy (Gate 3-1). The Mayor records the word.
-
-Verify: the operator's word on the part.
-
-#### Task 20.5: the network's refusal (a hand)
-
-The same command as Task 20.3: each now fails before authentication (the
-connection refused or timed out). The hand records both; from then statement
-4 is struck in the proof record, and the route through a workstation is a
-person's recovery. The Mayor closes the part with the merge.
+From this machine, as its working account, `ssh -o BatchMode=yes -o
+IdentitiesOnly=yes -i ~/.ssh/id_ed25519 pentaxis93@<each device's tailnet name>
+true`: each refused with `Permission denied (publickey)`, and not by a timeout,
+so that it is the key that is refused. The hand records both, with the time, and
+the Mayor closes the part.
 
 Verify: the two refusals on the part.
 
@@ -3337,43 +2757,6 @@ Commit: subject `Propose that the factory's workers hold only what the factory n
 
 - [ ] **Step 1: write; run `cargo test`, whose record and index checks hold it; commit.**
 
-### Part 22: weforge-method, the restart deploy's route and the users' statement
-
-Repository weforge-method (as part 5). Built by the dispatched path after
-part 20's close. Done when merged.
-
-**Requirements**
-
-1. The delivery guide sends a deploy that restarts the city's machine
-   through the door, and the README tells users what the factory's agent
-   login reaches.
-
-#### Task 22.1: the delivery guide and the README
-
-**Covers:** 1
-
-**Files:**
-- Modify: `docs/delivery.md`, `README.md` (its `## Install`)
-
-**Brief:**
-
-The spec's part 7, the pack's two sentences, and decision 7. The delivery
-guide's step 2: the deploy of `.#metal-1` runs from the city's machine, a
-deploy that restarts it as `bin/deploy --restart .#metal-1` through the
-door, at a seam the Mayor picks; no workstation. The README's Install gains
-the statement for users: the factory's sessions run on the user's own Claude
-login, and what that login reaches, its connectors among it, the sessions
-reach; WeForge's own machine hides the connectors with a managed setting,
-and a user can do the same. If factory-definition has moved the Mayor's
-prompt into the pack, its line on a restart deploy through a workstation is
-rewritten here too, with the test that reads it.
-
-Verify: `nix flake check`.
-
-Commit: subject `Send the city machine's restart deploy through its door, and tell users what the login reaches`.
-
-- [ ] **Step 1: write; run; commit.**
-
 ### Part 23: weforge-infra, the guidance on the door's line, and the bump
 
 Repository weforge-infra (as part 1). Built by the dispatched path after
@@ -3412,13 +2795,6 @@ Verify: `tests/run --quick`.
 Commit: subject `Write weforge-infra's guidance to the door's line`.
 
 - [ ] **Step 1: write; bump; run; commit.**
-
-### Delivery 23-1: the restart deploy (deploy)
-
-Labelled `deploy`. **Restarts this machine: yes**, through the door, as
-Delivery 17-2. Verify: the boot unit's record confirms part 23's merge, and
-`ssh -G mani` on this machine resolves to no tailnet name. The part closes
-with the merge.
 
 ### Part 24: the city, the Mayor's prompt on the door's line
 
@@ -3486,240 +2862,19 @@ Commit: subject `Open the credentials' rotation every ninety days`.
 
 - [ ] **Step 1: write; run; commit, push, open the patch with Task 24.1's.**
 
-### Part 25: pentaxis93-nix-config, what the machine is now
-
-Repository pentaxis93-nix-config (as part 2), branch `factory-machine-25`.
-The city's scope, `member:pentaxis93-nix-config`. A hand's, after part 20's
-close. Done when merged.
-
-**Requirements**
-
-1. The README and AGENTS.md say what the machine is now.
-
-#### Task 25.1: the README and AGENTS.md
-
-**Covers:** 1
-
-**Files:**
-- Modify: `README.md`, `AGENTS.md`
-
-**Brief:**
-
-The machine is `weforge`, WeForge's own, with one working account, the
-factory's, which keeps the name `pentaxis93` in this change (decision 10)
-and holds no root, no trust and no key into another machine; the accounts
-beside it are weforge-infra's; the operator's tools are in the workstation
-module; the consumer supplies the facts the README lists. Use the
-documentation skill.
-
-Verify: `tests/run --quick`.
-
-Commit: subject `Say what the factory's machine is now`.
-
-- [ ] **Step 1: write; run; commit, push, open the patch.**
-
----
-
-## Spec part 8: the cleaning and the proof run
-
-### Gate 26-1: the personal projects listed (a hand)
-
-After part 25's close. The spec's "The operator's personal projects". The
-repositories on this machine (`~/src`, the node's storage by `rad ls`) that
-are not WeForge's or the city's, sorted in three lists: WeForge's or the
-machine's (kept), the operator's personal projects, and those whose side is
-unclear, with the node's delegation of each (`rad inspect --delegates`) and
-whether Mani's and Oreb's nodes hold it (`rad sync --fetch` read from their
-seeding where public, otherwise the operator's word). A name is not the
-test, since some repositories without the `weforge` prefix are WeForge's.
-The list is written to `/var/mnt/scratch/factory-machine/personal-projects.md`
-and summarised on the part by count.
-
-Verify: the file and the counts on the part.
-
-### Gate 26-2: the list confirmed (the operator, carried by the Mayor)
-
-The Mayor carries the list, the unclear ones first, to the operator, who
-confirms which are personal. The Mayor records the confirmation on the part
-by count, and the file holds the names.
-
-Verify: the operator's confirmation on the part.
-
-### Gate 26-3: the projects leave, with their delegation (a hand)
-
-For each confirmed project: shown held on Mani's and Oreb's nodes; this
-machine's node adds both nodes as delegates (`rad id update --delegate
-<did>`, threshold unchanged), then removes itself as a delegate (a second
-update, once the others are delegates); then the node stops seeding it
-(`rad unseed`) and the checkout is removed by the factory's account. The
-cleaning is complete when this machine's node is a delegate of none of
-them; the hand records that by count.
-
-Verify: for each, `rad inspect --delegates` lists Mani's and Oreb's nodes
-and not this machine's.
-
-### Gate 26-4: the proof run (a hand)
-
-On the live machine, as the factory's account, each item of the spec's
-"Completion", tried, with its refusal or success, into
-`/var/mnt/scratch/factory-machine/proof-run.md` with times and no value:
-sudo, groups and Nix trust; every key in the home against `admin` on this
-machine, `metal-1`, `compute-1` and each guest; the check key and pool key
-(no shell, no other command, another client's files unreachable); the door
-key (no shell; a verb off the list, a person's verb and a commit not main
-refused); the controller's key and token and the App's key unreadable; the
-old controller key, from the copy kept in Delivery 13-4, logs in nowhere,
-then the copy destroyed (`shred -u`), and the old token refused by the
-secrets manager; a new session offered no connector; the tailnet client's
-refusals and a file through the outbox; the GitHub login and the
-fine-grained token gone (or the run waits on factory-identity, What the plan
-waits on); the node a delegate of no personal project; the two root checks
-passing; the dotfiles' forwarding off (the operator's `ssh -G` on a device,
-carried by the Mayor); the door's journal holding the refusal of Delivery
-12-2 before its signature and each request's label; `gc order list` in the
-city showing the rotation's order with its next fall; a deploy and a restart
-deploy through the door
-(Deliveries 17-2 and 23-1 cited, or a fresh plain deploy); the key refused
-on both devices (Tasks 20.3 and 20.5 cited); the machine answering as
-`weforge` on the tailnet as a tagged guest, its node's alias under the
-unchanged DID; weforge-infra's delegates three. Any item that fails stops
-the part and goes to the Mayor.
-
-Verify: every item recorded.
-
-### Part 26: weforge-infra, the proof run's record
-
-Repository weforge-infra (as part 1). Built by the dispatched path after
-Gate 26-4. Done when the record is merged; the Mayor then checks the
-change's completion against it.
-
-**Requirements**
-
-1. The proof run's record holds each completion item with its outcome and
-   the statements beside the claim, word for word.
-
-#### Task 26.1: the record
-
-**Covers:** 1
-
-**Files:**
-- Create: `docs/evidence/2026-11-factory-machine.md`
-
-**Brief:**
-
-From Gate 26-4's file and the parts' readings: each item of the spec's
-"Completion" with how it was tried, when, and its outcome; the route Gate
-11-1 recorded; the restart deploys' records; the claim; the six statements
-word for word from the spec, the fourth marked struck with the time of Task
-20.5, and, where Gate 12-1 failed, the seed check's second step named as a
-dependence. No address, value or private key's path.
-
-Verify: `tests/run --quick`.
-
-Commit: subject `Record the factory machine's proof run`.
-
-- [ ] **Step 1: write; run; commit.**
-
----
-
-## The beads
-
-This planning session makes, at the epic's priority (P2):
-
-- **Rig parts** with `gc weforge-method derive
-  docs/superpowers/plans/2026-11-18-factory-machine.md --part <n> --city
-  ~/cities/weforge`, in weforge-infra's scope for parts 1, 3, 10, 11, 12, 13,
-  14, 15, 17, 19, 23 and 26, in weforge-method's for parts 5 and 22, and in
-  weforge-commons' for parts 6 and 21; each an epic labelled
-  `factory-machine` and `member:<repository>`. The Mayor re-runs derive at
-  the sling, which reuses them.
-- **Gates and deliveries** by hand beneath their rig part in its scope, titled
-  as their headings, labelled `factory-machine` (deliveries that deploy also
-  `deploy`), chained: each gate blocked by the one before, the part's first
-  task blocked by its last gate, each delivery blocked by the part's last
-  task or the delivery before.
-- **The other parts** in the city's scope as children of the change's epic:
-  parts 2, 9, 16, 20 and 25 `member:pentaxis93-nix-config`; parts 4 and 18
-  `member:pentaxis93-dotfiles`; part 7 `member:weforge-command`; parts 8 and
-  24 `member:weforge`; each task a child carrying `factory-machine`, chained
-  in plan order.
-- No parent or blocking edge across scopes. The build's phase bead names the
-  parts; the deploy's phase bead names the deploy deliveries (1-1, 3-2, 11-1,
-  11-2, 12-1, 13-1, 15-2, 15-3, 17-2, 23-1).
-
-## The spec's completion, mapped
-
-| The spec's completion item | Where it is shown |
-| --- | --- |
-| sudo, groups, Nix trust | Delivery 17-3; Gate 26-4 |
-| No login as `admin` anywhere with the home's keys | Task 17.3's check; Gate 26-4 |
-| The check and pool keys bounded | Delivery 11-3; Gate 26-4 |
-| The door key bounded, refusals | Task 12.5's VM test; Gate 26-4 |
-| A signed path's change refused unsigned and run once signed; the label journalled | Task 12.12's and 12.13's VM tests; Deliveries 12-2, 13-2; Gate 26-4 |
-| The rotation stated with its interval, its task opened when due, its first run part 3's | Tasks 12.14, 24.2; Deliveries 12-3 to 15-4 |
-| The controller's credentials unreadable, the old key and token dead | Deliveries 13-4, 13-5, 15-3; Gate 26-4 |
-| No connector offered | Task 16.2; Delivery 17-3; Gate 26-4 |
-| The tailnet client refuses the account; the outbox delivers | Task 17.1; Delivery 17-3 |
-| The GitHub login and token gone | factory-identity's delivery; Gate 26-4 |
-| No delegation of a personal project | Gate 26-3 |
-| The journals hold no secret | Task 17.3; Gate 26-4 |
-| The devices' forwarding off | Part 4; Gate 26-4 |
-| A deploy and a restart deploy through the door | Deliveries 17-2, 23-1 |
-| The key refused on both devices | Tasks 20.3, 20.5 |
-| `weforge` on the tailnet, tagged; the node's alias | Deliveries 3-3, 3-4 |
-| weforge-infra's delegates three | Delivery 19-1 |
-| The record carries the statements word for word | Task 26.1 |
-
-## Left to the builder
-
-The spec's list: the names of the controller's account, the check account,
-the door's program and its unit; the read's bounds; the settle period's
-length; how the door waits on its lock; whether the health checks are
-renamed in place or made anew (Decision 7 proposes anew); and the wording of
-every refusal. Also the name of `formerName` and the mark, the file-sharing
-program's name, and the tests' helper names.
-
 ## Left to the Mayor
 
-- The sling of each part, in the order above, and the seams of every restart
-  of this machine.
-- The rename's window (decision 12), on the spec's two conditions.
-- Carrying each of the operator's signatures: Deliveries 12-2, 13-2 and
-  15-1, and Gate 15-1 (Decision 20), and any later main of weforge-infra that
-  changes a signed path, on the door's refusal.
-- Carrying each of the operator's acts: Gates 3-1 and 26-2; Deliveries 3-4,
-  10-1, 12-4, 12-6, 13-5, 14-1, 15-4, 17-1, 17-4; Tasks 4.3, 18.3, 20.2,
-  20.4; an act at Robot's console where the key rotation needs one (Task
-  13.1); and
-  the standing one, that the operator types no credential into a session on
-  this machine's account and forwards no agent to it; and, on each run of
-  the credentials' rotation, the new token, the App's new key where the App
-  exists, and the signatures its steps need.
-- The findings this change files (the spec's "Findings this change files"):
-  the account's name, for the change that builds the box's definition
-  (decision 10); and the users' statement on the agents' login, owed to the
-  release's site and install, in the install's change. The Mayor files both
-  in the city's scope when the plan merges.
-- The follow-ups this plan leaves (Decisions 12, 16 and 17): a coordinated
-  rotation of any passphrase, Borg key or Storage Box key the operator chose
-  to re-issue; weforge-method's messages under `src/` that name the machine,
-  for the pack's next change of programs; and the machine's name in
-  weforge-explorer's, gazette-works', gazette-craft's and weforge-docket's
-  current files, each for its repository.
-- No deploy between part 14's merge and part 15's, since the held secrets lag
-  the declaration until part 15 merges.
-- **A question for the operator** (Decision 20): read as the four paths they
-  named, the signature holds the declarations of who holds `admin`, who
-  decrypts, and what the door is and may do, but not the programs the door
-  runs with the controller's key, their build inputs, or this machine's own
-  definition, which most of weforge-infra's changes touch. The spec's first
-  statement now says so. The Mayor carries this to the operator, through the
-  liaison, before part 12 is slung: they may keep the narrow set, widen it
-  at the cost of a signature on most changes, or choose otherwise; a widening
-  re-pours Task 12.12's list and Decision 20, and adds a signature task
-  wherever the door first runs a change to the wider set.
+- The fate of each task made from the old plan, by the table in "The re-cut of
+  2026-12-22": a dropped or carried one is closed with that reason, and the
+  change that takes a carried one is named in it.
+- The hands for Parts 16, 18 and 20, and the way Part 19 is built. Part 19's
+  delegates can be made at once.
+- Two of the operator's acts: Tasks 18.3 and 20.2.
+- What waited on this change and now waits on another: a client's city, on the
+  place that holds the key. The GitHub adapter's drill, on the first private
+  city's rehearsal, and its App for the operator's city, on that city's move.
 
-## The review's round
+## The review's round of November
 
 One review on Opus, by a fresh reader given the spec, this plan, its
 charge, CONTRIBUTING's planning sections, the derive program, a plan of the
