@@ -488,7 +488,23 @@ session admits it so:
    `tailscale ip -6 <device>`.
 
 The key is admitted once weforge-infra deploys the merge, a deploy that
-restarts `weforge` and is the operator's to run.
+restarts `weforge` and is the operator's to run. Then prove it with the real
+key, since the VM test uses one of its own:
+
+1. On the device, the operator runs the task's own `ssh` command with `sh` as
+   its words. It is refused: it prints the words the task takes and ends with
+   status 2.
+2. A session on `weforge` runs `ssh -v -o BatchMode=yes -o ConnectTimeout=10
+   pentaxis93@<device> true`. It offers the server's own key and ends with
+   `Permission denied (publickey)`. A timeout proves only that the device was
+   not reached. If it logs in, do nothing more on the device and tell the
+   operator at once.
+3. A real delivery made after the deploy arrives. For the sealing, the archive
+   of that `seal` lies in `/var/lib/device-tasks/sealing/in`, its SHA-256 begins
+   with the 12 digits in its name, and it holds one `sitting-` folder. For the
+   second copy, `/var/lib/device-tasks/second-copy/in/held` is newer than the
+   deploy, and the next run of `weforge-second-node.service` finds the device
+   online and succeeds.
 
 ## Consumption by weforge-infra
 
