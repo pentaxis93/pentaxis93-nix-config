@@ -82,9 +82,13 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.radicle-node.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./radicle/stale-session-link.patch ];
+        patches = (old.patches or [ ]) ++ [
+          ./radicle/stale-session-link.patch
+          # The package's own suite: one test raced its peer's clone.
+          ./radicle/merge-test-waits-for-seed.patch
+        ];
       });
-      defaultText = lib.literalMD "`pkgs.radicle-node` with `radicle/stale-session-link.patch`";
+      defaultText = lib.literalMD "`pkgs.radicle-node` with the patches in `radicle/`";
       description = "The radicle-node of the account's node and of the system path.";
     };
     listen = lib.mkOption {
