@@ -1,0 +1,26 @@
+Record a session's link when the node dials and when a dialed session is
+established. Without it a persistent peer whose last session was inbound keeps
+Link::Inbound, Service::disconnected drops the disconnect of the node's own
+re-dial, and the peer stays listed as connected with nothing fetched until a
+restart. Made against radicle-node 1.10.3 (7e1cb406).
+
+--- a/crates/radicle-protocol/src/service.rs
++++ b/crates/radicle-protocol/src/service.rs
+@@ -1269,6 +1269,7 @@
+ 
+         if link.is_outbound() {
+             if let Some(peer) = self.sessions.get_mut(&remote) {
++                peer.link = link;
+                 peer.to_connected(self.clock);
+                 self.outbox.write_all(peer, msgs);
+             }
+--- a/crates/radicle-protocol/src/service/session.rs
++++ b/crates/radicle-protocol/src/service/session.rs
+@@ -245,6 +245,7 @@
+             "Can only transition to 'attempted' state from 'initial' state"
+         );
+         self.state = State::Attempted;
++        self.link = Link::Outbound;
+         self.attempts += 1;
+     }
+ 

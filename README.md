@@ -50,6 +50,13 @@ is what every host gets; everything else is a module a host imports by name.
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
 `podman`, and `local-paths`, so hosts receive those together.
 
+`radicle` runs the packaged `radicle-node` with one fix applied,
+`modules/radicle/stale-session-link.patch`: without it a node can drop a
+peer's disconnect, list the peer as connected and fetch nothing more until it
+restarts. `pentaxis93.radicle.package` names that build, which the node's unit
+and the system path take; the modules set no nixpkgs overlay, so a consumer's
+own `pkgs.radicle-node` is the unpatched release.
+
 `beads` installs the planning store's tools from the `weforge-method` input.
 The host, Gas City's supervisor, and the song release job all use the same
 `bd` 1.3.2 and Dolt 2.6.2. The pack builds `bd` with two upstream fixes that

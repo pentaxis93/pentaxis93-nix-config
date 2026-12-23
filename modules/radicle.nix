@@ -58,7 +58,7 @@ let
     pkgs.runCommand "radicle-config.json"
       {
         nativeBuildInputs = [
-          pkgs.radicle-node
+          cfg.package
           pkgs.openssh
         ];
       }
@@ -74,6 +74,19 @@ let
 in
 {
   options.pentaxis93.radicle = {
+    # radicle-node drops the disconnect of a re-dial that follows an inbound
+    # session, so the peer reads as connected and nothing more is fetched until
+    # the node restarts. An override and not a nixpkgs overlay: these modules
+    # set none, and a consumer whose package set is read-only cannot evaluate
+    # one. The patch goes once the packaged release has the fix.
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.radicle-node.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./radicle/stale-session-link.patch ];
+      });
+      defaultText = lib.literalMD "`pkgs.radicle-node` with `radicle/stale-session-link.patch`";
+      description = "The radicle-node of the account's node and of the system path.";
+    };
     listen = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       description = "Addresses on which the account's Radicle node listens.";
@@ -97,7 +110,7 @@ in
       ExecStartPre = "${pkgs.coreutils}/bin/install -D -m 0644 ${checkedConfig} %h/.radicle/config.json";
       ExecStart = lib.escapeShellArgs (
         [
-          "${pkgs.radicle-node}/bin/radicle-node"
+          "${cfg.package}/bin/radicle-node"
           "--force"
         ]
         ++ lib.concatMap (address: [
