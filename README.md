@@ -50,15 +50,13 @@ is what every host gets; everything else is a module a host imports by name.
 `common` imports `terminal`, `home`, `workspace`, `radicle`, `tmux`,
 `podman`, and `local-paths`, so hosts receive those together.
 
-`radicle` runs the packaged `radicle-node` with one fix applied,
-`modules/radicle/stale-session-link.patch`: without it a node can drop a
-peer's disconnect, list the peer as connected and fetch nothing more until it
-restarts. A second patch beside it changes a test only:
-`merge-test-waits-for-seed.patch` has one of the package's own tests wait for
-the peer it expects to sync with, which it otherwise races, so that a loaded
-builder does not fail the build. `pentaxis93.radicle.package` names that build,
-which the node's unit and the system path take; the modules set no nixpkgs
-overlay, so a consumer's own `pkgs.radicle-node` is the unpatched release.
+`radicle` runs the packaged `radicle-node` with the patches in
+`modules/radicle/`. Without `stale-session-link.patch` a node can list a lost
+peer as connected and fetch nothing more until it restarts. The other makes one
+of the package's own tests wait for its peer, a race that fails the build on a
+loaded builder. Each patch's head says when to drop it. A consumer that wants
+the patched build takes `pentaxis93.radicle.package`, since its own
+`pkgs.radicle-node` is the unpatched release.
 
 `beads` installs the planning store's tools from the `weforge-method` input.
 The host, Gas City's supervisor, and the song release job all use the same

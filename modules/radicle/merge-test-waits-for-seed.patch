@@ -1,20 +1,14 @@
-Let rad_patch_merge_unauthorized_branch wait for the peer it expects to sync
-with. The test connects Alice to Bob, who seeds her repository, and waits only
-until Bob has her route, which is when his clone starts. Its script then
-expects Alice's push to report "Synced with 1 seed(s)", which needs the clone
-finished and Bob's inventory back with Alice. Where the clone is the slower of
-the two, the push says "No seeds found" and the package build fails. The wait
-changes no assertion. Made against radicle-node 1.10.3 (7e1cb406).
+Drop once the packaged release's own test waits for the seed's route.
 
 --- a/crates/radicle-cli/tests/commands/patch.rs
 +++ b/crates/radicle-cli/tests/commands/patch.rs
-@@ -469,6 +469,9 @@ fn rad_patch_merge_unauthorized_branch() {
+@@ -468,7 +468,8 @@ fn rad_patch_merge_unauthorized_branch() {
+     let mut bob = bob.spawn();
  
      bob.handle.seed(acme, Scope::All).unwrap();
-     alice.connect(&bob).converge([&bob]);
-+    // The script expects Alice's first push to sync with Bob, so wait until
-+    // Bob has finished cloning and Alice knows that he seeds the repository.
-+    alice.routes_to(&[(acme, bob.id)]);
+-    alice.connect(&bob).converge([&bob]);
++    // Bob advertises the route once he has cloned, and Alice's first push syncs with him.
++    alice.connect(&bob).routes_to(&[(acme, bob.id)]);
  
      formula(
          &environment.tempdir(),

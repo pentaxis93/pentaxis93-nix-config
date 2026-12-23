@@ -1,8 +1,4 @@
-Record a session's link when the node dials and when a dialed session is
-established. Without it a persistent peer whose last session was inbound keeps
-Link::Inbound, Service::disconnected drops the disconnect of the node's own
-re-dial, and the peer stays listed as connected with nothing fetched until a
-restart. Made against radicle-node 1.10.3 (7e1cb406).
+Drop once the packaged radicle-node keeps a re-dialed session's link outbound.
 
 --- a/crates/radicle-protocol/src/service.rs
 +++ b/crates/radicle-protocol/src/service.rs

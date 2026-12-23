@@ -229,7 +229,6 @@ in
         ripgrep-all
       ])
       ++ [
-        # With the fix radicle.nix carries, so `rad` and the node are one build.
         config.pentaxis93.radicle.package
         clangCompilers
         playwrightCli

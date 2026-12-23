@@ -74,22 +74,16 @@ let
 in
 {
   options.pentaxis93.radicle = {
-    # radicle-node drops the disconnect of a re-dial that follows an inbound
-    # session, so the peer reads as connected and nothing more is fetched until
-    # the node restarts. An override and not a nixpkgs overlay: these modules
-    # set none, and a consumer whose package set is read-only cannot evaluate
-    # one. The patch goes once the packaged release has the fix.
     package = lib.mkOption {
       type = lib.types.package;
+      readOnly = true;
       default = pkgs.radicle-node.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./radicle/stale-session-link.patch
-          # The package's own suite: one test raced its peer's clone.
           ./radicle/merge-test-waits-for-seed.patch
         ];
       });
-      defaultText = lib.literalMD "`pkgs.radicle-node` with the patches in `radicle/`";
-      description = "The radicle-node of the account's node and of the system path.";
+      description = "The one radicle-node build, patched, for the node, the system path and other hosts' modules.";
     };
     listen = lib.mkOption {
       type = lib.types.listOf lib.types.str;
