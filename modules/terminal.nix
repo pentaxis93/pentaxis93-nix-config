@@ -204,7 +204,6 @@ in
         helix
         lf
         shellcheck
-        weechat
         gcc
         gnumake
         cmake

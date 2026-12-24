@@ -185,7 +185,6 @@
                 shellcheck ${./modules/terminal/agy-circle-model.sh} ${./modules/terminal/test-agy-circle-model.sh}
                 touch "$out"
               '';
-          agent-shortcuts = pkgs.callPackage ./modules/home/agent-shortcuts/package.nix { };
           sealing-program = pkgs.callPackage ./modules/device-tasks/sealing/package.nix { };
           gold-reference-import = pkgs.callPackage ./modules/gold-reference/import/package.nix { };
           beads-pins =

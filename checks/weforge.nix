@@ -196,7 +196,7 @@ pkgs.testers.runNixOSTest {
     weforge.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
-    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck weechat gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex agy"
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex agy"
     weforge.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
     weforge.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
     weforge.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")
@@ -283,23 +283,16 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("test -e /lib64/ld-linux-x86-64.so.2")
 
     # The editors' and tools' configurations in the operator's home.
-    for f in ["helix/config.toml", "helix/languages.toml", "lazygit/config.yml", "lf/lfrc", "lf/preview", "lf/cleaner", "lf/icons", "weechat/alias.conf", "weechat/irc.conf", "weechat/weechat.conf", "weechat/xfer.conf"]:
+    for f in ["helix/config.toml", "helix/languages.toml", "lazygit/config.yml", "lf/lfrc", "lf/preview", "lf/cleaner", "lf/icons"]:
         weforge.succeed(f"test -s /var/home/pentaxis93/.config/{f}")
     weforge.succeed("test -x /var/home/pentaxis93/.config/lf/preview")
     weforge.succeed("test -x /var/home/pentaxis93/.config/lf/cleaner")
     weforge.succeed("bash ${../tests/lf-cleaner.sh} /var/home/pentaxis93/.config/lf/cleaner")
-    weforge.succeed("grep -qx 'save_config_on_exit = off' /var/home/pentaxis93/.config/weechat/weechat.conf")
-    weforge.succeed("grep -qx 'auto_accept_files = off' /var/home/pentaxis93/.config/weechat/xfer.conf")
-    weforge.succeed("sed -n '/^[[]key_cursor[]]$/,/^[[]key_mouse[]]$/p' /var/home/pentaxis93/.config/weechat/weechat.conf | grep -qx 'meta-left = \"/cursor move area_left\"'")
-    weforge.fail("test -e /var/home/pentaxis93/.config/weechat/keys.conf")
     weforge.succeed("jq -e '.browser.launchOptions.channel == \"chromium\"' /var/home/pentaxis93/.playwright/cli.config.json")
     weforge.fail("grep -rqi chezmoi /var/home/pentaxis93/.config/lf/lfrc")
     weforge.succeed("su - pentaxis93 -c 'hx --health >/dev/null'")
 
-    # The agent shortcuts, Claude Code status line and writable Codex settings.
-    weforge.succeed("su - pentaxis93 -c 'command -v cl cx gm'")
-    weforge.succeed("su - pentaxis93 -c 'cl --help' | grep -q cl")
-    weforge.succeed("su - pentaxis93 -c 'gm --help' | grep -q gemini-3.1-pro")
+    # The Claude Code status line and writable Codex settings.
     weforge.succeed("echo '{\"model\":{\"display_name\":\"Opus\"}}' | su - pentaxis93 -c 'sh ~/.claude/statusline-command.sh' | grep -q Opus")
     weforge.succeed("su - pentaxis93 -c 'grep -qx \"check_for_update_on_startup = false\" ~/.codex/config.toml'")
     weforge.succeed("test ! -L /var/home/pentaxis93/.codex/config.toml")
@@ -538,8 +531,8 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'tmux has-session -t main'")
     weforge.succeed("su - pentaxis93 -c 'tmux show-environment -g PATH' | tr := '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     # With no attached client, run-shell output need not reach the CLI; observe a pane instead.
-    weforge.succeed(as_user("tmux new-window -d -t main " + shlex.quote("command -v cl > /tmp/tmux-seat-cl")))
-    weforge.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/cl /tmp/tmux-seat-cl")
+    weforge.succeed(as_user("tmux new-window -d -t main " + shlex.quote("command -v clip-copy > /tmp/tmux-seat-path")))
+    weforge.wait_until_succeeds("grep -qx /var/home/pentaxis93/.local/bin/clip-copy /tmp/tmux-seat-path")
     weforge.succeed("su - pentaxis93 -c 'tmux show -gv destroy-unattached' | grep -qx off")
     weforge.succeed("loginctl enable-linger admin && sleep 3 && ! pgrep -u admin -x tmux")
     tmux_pid = weforge.succeed(as_user("tmux display -p '#{pid}'")).strip()
