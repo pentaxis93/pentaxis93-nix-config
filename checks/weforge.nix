@@ -917,7 +917,9 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(f"su - pentaxis93 -c 'mkdir -p {later}'")
     reboot()
     weforge.wait_until_succeeds("systemctl is-failed --quiet pentaxis93-local-paths.service")
-    weforge.succeed(f"journalctl -b -u pentaxis93-local-paths.service | grep -F '{later}' | grep -qF '{earlier}'")
+    # Read until it is there: the clock set early in a boot can step back and
+    # have the journal rotate, and a read at that moment misses the line.
+    weforge.wait_until_succeeds(f"journalctl -b -u pentaxis93-local-paths.service | grep -F '{later}' | grep -qF '{earlier}'")
     weforge.succeed(f"! mountpoint -q {earlier} && ! mountpoint -q {later}")
     weforge.succeed(f"test ! -e {later}.held-locally && test ! -e $(dirname {local}{later})")
     weforge.succeed(f"grep -qx moved {local}{earlier}/moved && grep -qx marker {local}{earlier}/marker")
