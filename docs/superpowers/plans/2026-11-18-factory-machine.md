@@ -10,12 +10,11 @@ weforge-infra, the operator's dotfiles, weforge-commons, weforge-method, the
 **Spec:** `docs/superpowers/specs/2026-11-18-factory-machine-design.md`
 (pentaxis93-nix-config).
 
-**Re-cut on 2026-12-22.** The operator decided that Babbie goes away once their
-city runs on WeForge's hosting. "The re-cut of 2026-12-22" gives every task
-that was open its fate and governs wherever the rest of this file says
-otherwise. The goal, the architecture and the orders below it are those of
-2026-11-18 and are kept as the reason for what was built. The text of the parts
-that were dropped is in this file's history at `0925a16`.
+**Re-cut on 2026-12-22, amended on 2026-12-25.** Babbie is WeForge's hosting,
+and no second city is stood up (weforge-commons ADR 0057). "The re-cut of
+2026-12-22" says which tasks are this change's and governs wherever the rest of
+this file says otherwise. The goal, the architecture and the orders below it are
+those of 2026-11-18 and are kept as the reason for what was built.
 
 > **For agentic workers:** the parts in weforge-infra, weforge-method and
 > weforge-commons are rig parts, built by the dispatched path
@@ -60,97 +59,48 @@ managed settings; chezmoi with the dotfiles' zsh and Python tests; Gas City
 
 ## The re-cut of 2026-12-22
 
-On 2026-12-22 the operator decided three things. They have one place of work,
-their city, with all their projects in it. WeForge's hosting is built until it
-is great, and then their city runs on it, which replaces Babbie. And the key
-that administers WeForge's other machines does not go into the city: it moves
-to a small separate place that deploys approved changes. The reasons: a second
-machine beside the hosted city would serve nothing, and a session gone wrong in a
-city must not reach the other machines, a client's among them.
+On 2026-12-22 the operator decided that they have one place of work, their city,
+with all their projects in it, and that the key that administers WeForge's other
+machines does not go into it: it moves to a small separate place that deploys
+approved changes. A session gone wrong in a city must not reach the other
+machines, a client's among them.
 
-So Babbie does not become the factory's machine, and it is not renamed. This
-plan is cut to what is worth doing now, whatever becomes of Babbie. What serves
-the city's new home, or the place that holds the key, goes to the change that
-builds it. weforge-infra's design
-`docs/superpowers/specs/2026-12-22-city-home-design.md` says what both must hold
-("The operator's city moves, and Babbie ends"; "The place that holds the key").
+So this plan is cut to what is worth doing now, and it does not make Babbie the
+machine of 2026-11-18: the rename and the tag are not part of it. What serves the
+place that holds the key goes to the change that builds it.
 
 - **Now** means that the task stands here, waits on nothing of the rest, and is
   worked as its section now says.
-- **The place** means the change that builds the place holding the key. It is
-  designed after the private city's first job and stands before Babbie goes and
-  before any client's city. The operator's new home never holds the key, so it
-  stands before their city moves.
-- **The new home** means the change that moves the operator's city and ends
-  Babbie, or a part of `city-home` that already carries the task for every
-  hosted city.
-- **Dropped** means that nothing is to be built.
+- **The place** means the change that builds the place holding the key. It
+  stands before any client's city.
+- **Not here** means that the task is not part of this plan.
 
-A carried task leaves this change. Its text stays below, as a source for the
-design that takes it, and that design may do it otherwise. Where the text waits
-on a dropped task or names one as done, such as Babbie's restart through the door
-or the pack's text of Part 22, that condition is void, and the taker sets its own.
+A task that is not Now and has text below keeps it as a source, and a design that
+takes it may do it otherwise; the text of the other parts is in this file's
+history at `0925a16`. Where the text waits on a task that is not Now or names
+one as done, such as Babbie's restart through the door or the pack's text of
+Part 22, that condition is void, and the taker sets its own.
 
 ### Every open task and its fate
 
-| Task | Fate | Reason |
+| Fate | Tasks | Reason |
 | --- | --- | --- |
-| Gate 3-2, file sharing with a tagged device | The new home | The question outlives the rename: how a file passes between the operator's devices and a tagged machine |
-| Gate 3-3, Tasks 3.1 to 3.4, Deliveries 3-1 to 3-3, the rename and its window | Dropped | Babbie is not renamed |
-| Delivery 3-4, the tag | Dropped | It would tag a machine that goes away. The new home is tagged from its first day |
-| Tasks 4.1 to 4.3, the devices' settings | The new home | The devices need aliases with forwarding off, the node's address and the hubs' address of that home, and not of a renamed Babbie |
-| Tasks 5.1, 6.1, 7.1, 8.1, current texts name the machine `weforge` | Dropped | The machine keeps its name for as long as it lives |
-| Task 9.1, the old module output removed | Dropped | It is the other way round: weforge-infra goes on importing `nixosModules.babbie` |
-| Task 10.1, Deliveries 10-1 and 10-2, the earlier name removed | Dropped | There is no earlier name |
-| Gate 11-1, a whole check run through an untrusted connection | The new home | It proves the road by which that home's sessions build checks. Babbie's hold the controller's key, so another key beside it would bound nothing there |
-| Tasks 11.1 to 11.7, Deliveries 11-1 to 11-3, the check account and the pool account | The new home | The same. One case is apart: should a client's city come while Babbie still runs, this part is built for Babbie first, as `city-home`'s gate for that order says, since Babbie's checks, its cargo and its daemon use keys that must then be withdrawn |
-| Gate 12-1, the seed's check through the pool | The place | It decides whether one of the place's named acts is whole |
-| Gate 12-2, a device's tag reaches the storage | The place | It proves one carrier for the operator's approval. That approval is now a touch on a hardware token |
-| Tasks 12.1 to 12.7, the request, the named acts, the run, the read, the account, the patch and the callers | The place | They are the door, which is what the place is |
-| Tasks 12.8 and 12.9, the restart deploy | Dropped | change-path built it, for Babbie's sessions to use until Babbie ends. A place outside the city's machine is not stopped by that machine's restart, so it confirms without it |
-| Task 12.10, root's jobs over the account's paths | The new home | Through `city-home`'s Part 3, which writes the backup and the restore of every hosted city, the first private one included |
-| Tasks 12.11 to 12.14, the guides, the signed paths, the label, the next key and the rotation | The place | They describe and bound the door |
-| Delivery 12-1, the deploy that brings the door | The place | |
-| Delivery 12-2, the devices' keys placed and the first signature | The place | |
-| Deliveries 12-3 and 12-4, the new controller key and the new token | The place | Both are made where they are to live |
-| Deliveries 12-5 and 12-6, the secrets the old key can still read, and which are re-issued | The place | One list and one decision serve the controller's key and the workstations' old keys, and the controller's is the last to leave |
-| Task 13.1, the new key joins | The place | |
-| Task 13.2, a leaving recipient takes no data key | Dropped | operator-key's Part 1 delivered it: `ops/src/sops.rs` rotates the data key in the same call |
-| Task 13.3, a declared generation re-issues a secret | The place | It is how a re-issue is asked for once no session holds a key |
-| Deliveries 13-1 to 13-5, the deploys, the signature, the proof, the old files and the old token | The place | |
-| Task 14.1, Delivery 14-1, the old key leaves and the outside values | The place | |
-| Gate 15-1, Task 15.1, Deliveries 15-1 to 15-4, every secret re-encrypted | The place | |
-| Task 16.1, the sessions' commands as an untrusted Nix user | The new home | Its account is not trusted by Nix, and its sessions run the same commands |
-| Task 16.2, the managed setting proved | Now | The connectors are open to every session on Babbie today |
-| Task 16.3, the check of the claim's account | The new home | `city-home`'s Part 2 checks that claim for every hosted city's account |
-| Task 16.4, groups, sudo and trust | Dropped | Babbie's account keeps them until Babbie ends |
-| Task 16.5, the operator's tools move to the workstations | Dropped | The tools end with Babbie. The new home takes only what its design names |
-| Task 16.6, the connectors off | Now, on the operator's word | Decision 7 was made for a machine that served WeForge alone. The liaison asks whether it holds for the session the operator talks with. `city-home`'s Part 2 follows the same answer for their hosted cities |
-| Task 16.7, the tmpfiles rules under the home | The new home | Through `city-home`'s Part 3: a machine makes the city's directories as the city's account |
-| Task 17.1, the file-sharing units | The new home | With Gate 3-2 |
-| Task 17.2, the door's tools carry the secrets manager's CLI | The place | |
-| Task 17.3, its check (a), no secret in a journal | The place | The journals of units that handle a secret are searched where the secrets are |
-| Task 17.3, its check (b), no admitted key in the account's home | The new home | Through `city-home`'s Part 2, which reads every private key in a hosted city's home |
-| Task 17.4, the bump and the account's policy | Dropped | With 16.4 |
-| Delivery 17-1, the vault logged out | Dropped | It is already so. The vault's CLI on Babbie said `unauthenticated` on 2026-12-22 |
-| Delivery 17-2, the door's first restart deploy | Dropped | With 12.9 |
-| Delivery 17-3, the claim's account on the live machine | The new home | It is read there |
-| Delivery 17-4, the App | The new home | The App is not registered on a machine whose sessions have root. The operator's city gets its App in its new home |
-| Tasks 18.1 to 18.3, the workstations refresh themselves | Now | Since 2026-11-27 no session reaches the workstations, so each refresh is the operator's by hand, and it reads Babbie's checkout, which goes away |
-| Task 19.1, the guides | Now | With 18 |
-| Delivery 19-1, the workstations' nodes as delegates | Now | Babbie's node is still weforge-infra's only delegate |
-| Task 20.2, the key removed from the devices | Now | It opens the operator's devices while Babbie lives. Oreb's is off |
-| Task 20.3, the key's refusal | Now | It proves 20.2 |
-| Task 20.4, the temporary grant removed | The new home | Babbie is untagged, so the grant gives it nothing it lacks. It names Babbie's address, so it goes in the same sitting as Babbie's device |
-| Task 20.5, the network's refusal | The new home | An untagged device of the operator's is not refused by the network. The new home is tagged, and is |
-| Task 21.1, the record | The place | The rule that binds is now that no machine a city runs on holds the key to another, and which acts are a person's. Whoever builds the place records it |
-| Task 22.1, the delivery guide and the users' statement | Dropped | change-path rewrites that step for Babbie. The statement was for people who install the factory, which WeForge no longer offers. What a client is told of an agent's login belongs to the hosting's legal session |
-| Task 23.1, the guidance on the door's line | The place | |
-| Delivery 23-1, a restart deploy through the door | Dropped | With 12.9 |
-| Tasks 24.1 and 24.2, the Mayor's prompt and the rotation's order | The place | The second is one work with the change by which every credential lapses |
-| Task 25.1, what the machine is now | Dropped | It would describe a machine that is not to be |
-| Gates 26-1 to 26-3, the personal projects leave | Dropped | They are the operator's, and go with their city |
-| Gate 26-4 and Task 26.1, the proof run and its record | Dropped | One run for one machine has no subject left. Each item is proved by the change that carries it ("The completion, item by item") |
+| Now | 16.2 | The connectors are open to every session on Babbie today |
+| Now, on the operator's word | 16.6 | Decision 7 was made for a machine that served WeForge alone. The liaison asks whether it holds for the session the operator talks with |
+| Now | 18.1 to 18.3, 19.1, Delivery 19-1 | Since 2026-11-27 no session reaches the workstations, so each refresh is the operator's by hand, and it reads Babbie's checkout. Babbie's node is still weforge-infra's only delegate |
+| Now | 20.2, 20.3 | The key opens the operator's devices. Oreb's is off |
+| The place | Gates 12-1, 12-2 and 15-1; Tasks 12.1 to 12.7, 12.11 to 12.14, 13.1, 13.3, 14.1, 15.1, 17.2, 17.3's check (a), 21.1, 23.1, 24.1 and 24.2; Deliveries 12-1 to 12-6, 13-1 to 13-5, 14-1 and 15-1 to 15-4 | They are the door and the key's replacement, which the place is, or they describe and bound it |
+| Not here: done, or nothing to do | 12.8, 12.9, Deliveries 17-2 and 23-1 | change-path built the restart deploy. A place outside the city's machine is not stopped by that machine's restart |
+| Not here: done, or nothing to do | 13.2, Delivery 17-1, 22.1 | operator-key's Part 1 delivered the first. The vault was already logged out. change-path rewrites the delivery step, and the users' statement was for people who install the factory, which WeForge no longer offers |
+| Not here: done, or nothing to do | Gates 26-1 to 26-3 | The operator's projects stay in their city |
+| Not here, and not decided | Gate 3-2, 17.1 | File sharing with the operator's devices |
+| Not here, and not decided | Gate 3-3, 3.1 to 3.4, Deliveries 3-1 to 3-4, 4.1 to 4.3, 5.1, 6.1, 7.1, 8.1, 9.1, 10.1, Deliveries 10-1 and 10-2, 20.4, 20.5, 25.1 | The rename, the tag and the devices' settings |
+| Not here, and not decided | Gate 11-1, 11.1 to 11.7, Deliveries 11-1 to 11-3 | The workers' own build keys |
+| Not here, and not decided | 12.10, 16.1, 16.3 to 16.5, 16.7, 17.3's check (b), 17.4, Delivery 17-3, Gate 26-4, 26.1 | The account stripped of root, trust and the operator's own things, root's jobs over its paths and the proof run |
+| Not here | Delivery 17-4, the App | It is github-adapter's trial |
+
+Whether any task marked not decided is wanted on Babbie is not decided in this
+plan.
 
 ### The findings and follow-ups this change filed
 
@@ -158,14 +108,14 @@ or the pack's text of Part 22, that condition is void, and the taker sets its ow
 | --- | --- | --- |
 | Every session on Babbie can decrypt Babbie's secrets without escalating | The place | It ends when the old controller key leaves the recipients |
 | The rotation of any passphrase or backup key that is re-issued | The place | It follows Delivery 12-6's decision |
-| The working account's name, for the box's definition, filed twice | Dropped | light-install answers it: a hosted city's account is named for the city |
-| The machine's new name in four other repositories | Dropped | With the rename |
-| The pack's messages that name Babbie | Dropped | factory-definition's Task 6.2 takes every machine's name out of the programs' text |
+| The working account's name, for the box's definition, filed twice | Not here | light-install answers it: a hosted city's account is named for the city |
+| The machine's new name in four other repositories | Not here | With the rename |
+| The pack's messages that name Babbie | Not here | factory-definition's Task 6.2 takes every machine's name out of the programs' text |
 | The signed paths approved by a hardware token | The place | |
 | The controller's key removed altogether, each machine admitting one program instead | The place | Its design decides this first |
 | Every credential lapses and is renewed | After the place | It renews what the place holds, so it waits on the place and on no door of Babbie's |
 | Each guest's administrator login held to its host | The place | It is parked until operator-key's way back is proved, and is then read as part of that design |
-| Adding a bought book to the library's archive is the city's | Now | A line of this repository's README. Its condition, that it work once the account has no sudo, falls away on Babbie |
+| Adding a bought book to the library's archive is the city's | Now | A line of this repository's README. Its condition, that it work once the account has no sudo, is not part of this plan |
 
 ### Where this plan met operator-key's
 
@@ -190,43 +140,10 @@ settled here, and the design that takes the task reads it so.
 7. One list of what an old key can still read, and one decision, serve all
    three old keys (Deliveries 12-5 and 12-6).
 
-### The operator's acts, counted again
-
-The open plan asked twenty acts of the operator.
-
-| | Acts |
-| --- | --- |
-| Now, 2 | Babbie's key off Mani (20.2). The dotfiles applied on both devices (18.3), in the same sitting as operator-key's, where that is near |
-| Dropped, 4 | The tag (3-4), the old health checks (10-1), the vault (17-1), the list of projects (26-2) |
-| The place, 10 | A tag from a device (12-2, the gate). The signers placed, with the first approval (Delivery 12-2). The new token (12-4) and the old one revoked (13-5). What is re-issued (12-6), its outside values (14-1) and the old ones revoked (15-4). Three more approvals of a protected change (13-2, 15-1's gate and 15-1). Its design says how many sittings these are |
-| The new home, 4 | A file sent and received (3-2). The dotfiles applied (4.3). The App (17-4). The grant removed (20.4) |
-
-This table follows each act of the old plan. The acts that the move, the first
-city's end and Babbie's end bring of themselves are counted in `city-home`'s
-design ("What it costs").
-
 ### The completion, item by item
 
 This change is complete when Parts 16, 18, 19 and 20 are closed as they now
-stand. Each item of the design's "Completion" is proved here instead:
-
-| The design's item | Proved by |
-| --- | --- |
-| sudo, groups and Nix's trust refused to the account | `city-home`'s Part 2 for each hosted city, and the new home for the operator's |
-| No login as `admin` with a key in the home | The same, and the place, once the old key has left every machine |
-| The check key and the pool key open one service each | The new home |
-| The door key, the verbs, the signed paths, the label, the rotation, a deploy through the door, no secret in a journal | The place |
-| The controller's key and token unreadable, the old ones dead | The place |
-| The App's key unreadable | first-job-clear's 5.3 for the first private city, and the new home |
-| No connector offered | Part 16 for Babbie, and `city-home`'s Part 2 for each hosted city |
-| No control of the tailnet client, and a file through the outbox | The new home |
-| The old GitHub login and token gone | github-adapter's Task 5.2, with the move |
-| The node a delegate of no personal project | Dropped with the decision it came from |
-| Forwarding off for the city's machine | The new home |
-| The key refused on both devices | Part 20 |
-| The machine answers as `weforge` | Dropped |
-| weforge-infra's delegates are three | Part 19 |
-| The statements beside the claim | The place's record |
+stand.
 
 ### The order now
 
@@ -582,8 +499,8 @@ whole of the one before, except where a part below says what it waits on.
 ## The parts' text
 
 Parts 16, 18, 19 and 20 are this change's to do. Parts 1 and 2 are done.
-Everything else below is the text of a carried task, for the design that takes
-it. "The spec's part" headings keep the design's order.
+Everything else below is kept as a source for a design that takes it. "The
+spec's part" headings keep the design's order.
 
 ## Spec part 1: the rename
 
@@ -2224,7 +2141,7 @@ Verify: the operator's word on the part.
 
 Repository pentaxis93-nix-config (as part 2), branch `factory-machine-16`. The
 city's scope, `member:pentaxis93-nix-config`. A hand's, at any time. It is the
-spec's "The connectors" and decision 7, for as long as Babbie carries the city.
+spec's "The connectors" and decision 7.
 It changes no machine by itself. The next restart of Babbie that takes a later
 commit of this repository carries it. Done when a session started after that
 restart has been read.
@@ -2547,7 +2464,7 @@ city's scope, `member:pentaxis93-dotfiles`. A hand's, at any time.
 It is the spec's "The operator's host work and the workstations", its third
 paragraph. The refresh is the operator's by hand today and reads Babbie's
 checkout, as weforge-infra's bootstrap guide says. It has to read the
-workstation's own node before Babbie ends. operator-key's Part 4 changes the
+workstation's own node. operator-key's Part 4 changes the
 same mirror units, so whichever merges second rebases and keeps both. Done when
 merged, applied on both devices, and each device's first refresh read.
 
@@ -2682,8 +2599,8 @@ Repository pentaxis93-nix-config (as part 2). The city's scope,
 `member:pentaxis93-nix-config`. By decision 4 the key comes off the devices
 at once: the operator removes it, and this machine's aliases for the devices
 left with change key-off, which also holds them gone in the check. The
-network's half, the temporary grant and its refusal, went to the new home ("The
-re-cut of 2026-12-22"). Done when both devices' refusals are recorded.
+network's half, the temporary grant and its refusal, is not part of this part
+("The re-cut of 2026-12-22"). Done when both devices' refusals are recorded.
 
 **Requirements**
 
@@ -2879,14 +2796,13 @@ Commit: subject `Open the credentials' rotation every ninety days`.
 ## Left to the Mayor
 
 - The fate of each task made from the old plan, by the table in "The re-cut of
-  2026-12-22": a dropped or carried one is closed with that reason, and the
-  change that takes a carried one is named in it.
+  2026-12-22": each that is not Now is closed with its reason, and one that the
+  place takes names that change.
 - The hands for Parts 16, 18 and 20, and the way Part 19 is built. Part 19's
   delegates can be made at once.
 - Two of the operator's acts: Tasks 18.3 and 20.2.
 - What waited on this change and now waits on another: a client's city, on the
-  place that holds the key. The GitHub adapter's drill, on the first private
-  city's rehearsal, and its App for the operator's city, on that city's move.
+  place that holds the key.
 
 ## The review of the re-cut
 

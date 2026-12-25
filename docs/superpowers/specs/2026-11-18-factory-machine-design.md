@@ -18,37 +18,37 @@ read the finished design against its sources, and what it found is under
 
 ## Re-cut by the operator's decision (2026-12-22)
 
-On 2026-12-22 the operator decided that they have one place of work, their city,
-with all their projects in it, and that it runs on WeForge's hosting once that
-is great. That replaces Babbie, which goes away after the city has moved. The
-key that administers WeForge's other machines does not go into the city. It
-moves to a small separate place that deploys approved changes. The reasons:
-a second machine beside the hosted city would serve nothing, and a session gone wrong in a city must not reach the other machines,
-a client's among them.
+**Amended on 2026-12-25.** Babbie is WeForge's hosting, and no second city is
+stood up (weforge-commons ADR 0057).
 
-So this design no longer describes a machine that will exist. Its rule stands,
-that a city's workers hold only what the city needs, and so do most of its
-answers, for two other places: the machine that a hosted city runs on, and the
-place that holds the key. weforge-infra's
-`docs/superpowers/specs/2026-12-22-city-home-design.md` designs the first, and
-says what the second must hold and refuse. This change's plan gives each open
-task its fate ("The re-cut of 2026-12-22").
+On 2026-12-22 the operator decided that they have one place of work, their city,
+with all their projects in it, and that the key that administers WeForge's other
+machines does not go into it: it moves to a small separate place that deploys
+approved changes. A session gone wrong in a city must not reach the other
+machines, a client's among them.
+
+So this change does not make Babbie the machine this design describes: the rename
+and the tag are not part of it. The design's rule, that a city's workers hold only
+what the city needs, and its answers remain a source for the place that holds the
+key and for a hosted city. The plan says which tasks are still this change's
+("The re-cut of 2026-12-22"). What else of the design is wanted on Babbie is not
+decided here.
 
 What became of the decisions below:
 
 | Decision | Now |
 | --- | --- |
-| 1 and 2, no root, and no key that logs into another machine | Stand, for every hosted city. Babbie's account keeps both until Babbie ends |
+| 1 and 2, no root, and no key that logs into another machine | Stand, for every hosted city. Not done on Babbie's account by this change |
 | 3, Babbie becomes the factory's machine | Replaced |
 | 4, the machine's key comes off the operator's devices | Stands, and is done here |
-| 5 and 12, the name `weforge` and its window | Replaced. Babbie keeps its name |
+| 5 and 12, the name `weforge` and its window | Not part of this change |
 | 6, one city to a machine | Stands (weforge-commons ADR 0045) |
-| 7, the connectors are hidden | Stands, done here for Babbie and by `city-home` for each hosted city |
-| 8 and 14, the personal projects leave, with their delegation | Replaced: the operator's projects go with their city |
+| 7, the connectors are hidden | Stands, for every hosted city, and is done here for Babbie |
+| 8 and 14, the personal projects leave, with their delegation | Replaced: the operator's projects stay in their city |
 | 9, creating a guest is the operator's | Stands |
-| 10, the account keeps its name | Has no subject: a hosted city's account is named for the city |
-| 11 and 19, the whole change before the release, and its cost | Have no subject: the private city took the release's place on 2026-12-21 |
-| 13 and 18, the tag at the rename and the temporary grant | Fall with the rename. The city's new home is tagged from its first day |
+| 10, the account keeps its name | Stands |
+| 11 and 19, the whole change before the release, and its cost | Have no subject: the release was given up on 2026-12-21 |
+| 13 and 18, the tag at the rename and the temporary grant | Not part of this change |
 | 15, weforge-infra gains the workstations' nodes as delegates | Stands, and is done here |
 | 16, 17, 20 and 21, a second signature, the credentials replaced, the label and the rotation | Stand, for the place that holds the key |
 
