@@ -1,5 +1,5 @@
 # The WeForge pack's programs (weforge-forge, weforge-bridge,
-# weforge-merged-check, weforge-move-parts, weforge-hand, weforge-channel,
+# weforge-merged-check, weforge-hand, weforge-channel,
 # weforge-watchdog, weforge-stop, weforge-close, weforge-wake,
 # weforge-derive, weforge-evidence-check, weforge-capacity, weforge-pin,
 # weforge-policy, weforge-launch, weforge-own-pack, weforge-wait,

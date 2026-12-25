@@ -627,7 +627,7 @@ pkgs.testers.runNixOSTest {
     # No rule makes the city's earlier path again once the city has moved.
     weforge.succeed("test ! -e /var/home/pentaxis93/cities/weforge && test ! -e /var/mnt/worktrees/cities/weforge")
     # The WeForge pack's programs are on the system PATH, which the supervisor keeps.
-    weforge.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-move-parts weforge-merged-check weforge-city-move; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
+    weforge.succeed("su - pentaxis93 -c 'for t in weforge-forge weforge-bridge weforge-merged-check weforge-city-move; do command -v $t >/dev/null || { echo missing $t; exit 1; }; done'")
     weforge.succeed("su - pentaxis93 -c 'command -v weforge-pin'")
     weforge.succeed("su - pentaxis93 -c 'weforge-forge --help' | grep -q default-branch")
     # Unattended agents run in the unrestricted mode; no managed file forbids it.
