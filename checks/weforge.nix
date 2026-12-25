@@ -652,6 +652,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'podman load -i ${pkgs.dockerTools.examples.bash}'")
     weforge.succeed("su - pentaxis93 -c 'podman run --rm --network none localhost/bash:latest bash -c true'")
     weforge.succeed("su - pentaxis93 -c \"podman info --format '{{.Store.GraphRoot}}'\" | grep -Fqx /var/lib/pentaxis93-local/containers/pentaxis93")
+    weforge.succeed("su - pentaxis93 -c \"podman info --format '{{.Registries.search}}'\" | grep -Fqx '[docker.io quay.io]'")
     weforge.succeed("su - pentaxis93 -c 'docker --version'")
 
     # A declared directory lives on the local volume, bound over its own path
