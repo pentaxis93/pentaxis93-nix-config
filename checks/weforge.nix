@@ -156,6 +156,8 @@ pkgs.testers.runNixOSTest {
     weforge.wait_for_unit("home-manager-pentaxis93.service", timeout=60)
     weforge.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
     weforge.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
+    # A branch made from a remote main tracks nothing.
+    weforge.succeed("su - pentaxis93 -c 'cd $(mktemp -d) && git init -q r && git -C r commit -q --allow-empty -m x && git clone -q r c && git -C c switch -q -c other origin/main && ! git -C c config branch.other.merge'")
     weforge.succeed("su - pentaxis93 -c 'test \"$(git config --global beads.role)\" = maintainer'")
     weforge.succeed("su - pentaxis93 -c 'ssh -G weforge' | grep -qx 'user pentaxis93'")
     weforge.succeed("su - pentaxis93 -c 'ssh -G weforge' | grep -qx 'hostname weforge.tailee4ebe.ts.net'")

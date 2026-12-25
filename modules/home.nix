@@ -86,7 +86,14 @@ in
             };
             core.editor = "hx";
             init.defaultBranch = "main";
-            branch.sort = "-committerdate";
+            branch = {
+              sort = "-committerdate";
+              # Track only a remote branch of the same name. A branch made
+              # from a remote main would otherwise track it, and where
+              # push.default is upstream, as Radicle's tooling sets it, a
+              # push of that branch by name lands on main.
+              autoSetupMerge = "simple";
+            };
             pull.rebase = true;
             push = {
               autoSetupRemote = true;
