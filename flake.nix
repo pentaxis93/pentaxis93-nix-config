@@ -18,7 +18,7 @@
     # escapewheel.org's main at the commit song-release is built from; the
     # job moves only when this rev does.
     escapewheel-org = {
-      url = "git+https://seed.weforge.build/z3qzBQqJpzAQnQ1NRfUXxUT7eXNb6.git?ref=main&rev=8eccbd85d2706eeadf023f5ca443716f59a6bb55";
+      url = "git+https://seed.weforge.build/z3qzBQqJpzAQnQ1NRfUXxUT7eXNb6.git?ref=main&rev=b9ab977aabfff947375d517e058e70fe46cd91be";
       flake = false;
     };
   };
