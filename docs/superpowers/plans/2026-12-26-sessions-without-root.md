@@ -303,7 +303,9 @@ Verify: `tests/run --quick`, and `tests/run --check guest-babbie`.
 
 `bin/deploy --restart`, alone or with a restart that is due anyway. Then, as the
 account: `phone-file send` a small file, `phone-file take`, and an import. The
-last two succeed with nothing waiting, so nobody is asked to send anything.
+last two succeed with nothing waiting, so nobody is asked to send anything. The
+import runs while `incoming` is empty, since one that finds every kept file in
+the archive empties it.
 
 ### Part 29: weforge-method, the design desk's send
 
