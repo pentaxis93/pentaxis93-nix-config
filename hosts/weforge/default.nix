@@ -34,8 +34,7 @@ inputs:
     # (weforge-commons ADR 0039, change city-name). No rule names its earlier
     # path: the machine that has the city there keeps it, and a rule would
     # make it again at every boot after the move. On such a machine these
-    # rules make a skeleton at the new path, which weforge-city-move replaces
-    # when it moves the city.
+    # rules make a skeleton at the new path.
     "d /var/home/pentaxis93/cities 0755 pentaxis93 users -"
     "d /var/home/pentaxis93/src 0755 pentaxis93 users -"
     "d /var/mnt/worktrees/cities 0755 pentaxis93 users -"

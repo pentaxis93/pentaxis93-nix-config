@@ -140,8 +140,7 @@ records. gc creates the city itself in `~/cities/pentaxis93` when the
 operator runs `gc init` there. No rule names the city's earlier path,
 `~/cities/weforge`, since a rule would make it again at every boot after the
 city has moved; on a machine whose city is still there, the rules make a
-skeleton at the new path, which `weforge-city-move` replaces when it moves
-the city.
+skeleton at the new path.
 
 ## The library
 
