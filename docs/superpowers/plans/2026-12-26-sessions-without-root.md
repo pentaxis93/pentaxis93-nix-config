@@ -73,7 +73,7 @@ Read on 2026-12-26. The journal reached back to 2026-12-14.
 | Way | What uses it today | What becomes of it |
 | --- | --- | --- |
 | `sudo`, without a password, by the group `wheel` | The acts in the next table. No unit and no program of the city's | Goes (Task 32.1) |
-| Trust by the Nix daemon | Nothing found. Checks build in metal-1's store, the daemon's builder and caches are set machine-wide, and no command passes a setting that only a trusted user may | Goes (Task 32.1) |
+| Trust by the Nix daemon | Nothing found. Checks build in metal-1's store, the daemon's builder and caches are set machine-wide, and the settings that commands pass, `max-jobs` and an empty `builders`, are ones Nix takes from any account | Goes (Task 32.1) |
 | `admin` on Babbie admits the key that administers the machines, so a session can log in from Babbie to Babbie. The bead for this work did not name this way | `bin/ops verify`, which runs a network probe inside each guest: five logins in the fortnight | Goes (Part 33). `verify` probes from Babbie itself without logging in |
 | The group `kvm` | Nothing | It gives no root, and nothing else: the device is open to every account. The group goes with the others, for a plain rule |
 | By metal-1 | The city's deploys | `key-place`'s |
@@ -129,8 +129,6 @@ account out of `wheel` and `kvm` and out of the daemon's trust.
   and no error, so a command that needs one would show it only by its result.
 - With a link to `/etc` planted where a rule of systemd's expects a directory
   under the home, systemd refuses the path as unsafe and makes nothing there.
-- Under a unit that may gain no privilege, `sudo -n true` fails even for an
-  account in `wheel`.
 
 With the lines that assert those rights turned round, the rest of the check
 passes.
@@ -171,20 +169,15 @@ before the second deploy.
 weforge-infra's `register-policy` check holds that no account which can become
 root admits any key, "the seat apart". The seat is the sessions' account. Part
 33 takes the excuse out, so the check fails when the account is given `wheel`,
-a rule in `sudo` or the daemon's trust again, or when Babbie's `admin` admits a
-key that lies on Babbie. It is in `tests/run --quick`, which every change to
-weforge-infra passes before its merge, a bump of this repository among them.
+`sudo` for any command or the daemon's trust again, or when Babbie's `admin`
+admits a key that lies on Babbie. It is in `tests/run --quick`, which every
+change to weforge-infra passes before its merge, a bump of this repository among
+them.
 
-The rule reads the settings that name an account. A free line of text in
-`sudo`'s or Nix's configuration could grant the same unseen, so the VM test
-`guest-babbie` asks the running system: may this account use `sudo`, and does
-the daemon trust it.
-
-There is no such check on the live machine. It would run the system that these
-two have passed, and could only say the same. If one is ever wanted: the health
-check may gain no privilege, so `sudo -n true` fails there whatever the rules
-say, and would pass for ever. Root asking `sudo -l -U pentaxis93` is the
-question that answers.
+The register does not see `sudo` for one named command, nor a free line of text
+in `sudo`'s or Nix's configuration. The VM test `guest-babbie` does, since it
+asks the running system: may this account use `sudo` at all, and does the daemon
+trust it. It is in the full `tests/run`, which passes before every deploy.
 
 The check guards against a mistake, not against a session that means harm,
 which could change the check too. That is for the place that approves deploys,
@@ -196,9 +189,6 @@ in `key-place`.
   waits on the other. Its branch leaves `modules/common.nix` alone. Its VM
   check gains a login that ends in `sudo -n true`; whichever lands second turns
   that line round (Task 32.1).
-- **`stored-login`** adds SSH settings to the same account in weforge-infra and
-  a line in `os/guest/babbie/default.nix`. It uses no root. A conflict there is
-  one line.
 - **`key-place`** moves the key off Babbie. Then no key that lies with the
   sessions is left for `admin` to refuse, and Part 33's exception can go. Until
   then `keys/operators.json` calls that key administrator on every machine,
@@ -241,7 +231,8 @@ A command on the system's path, `phone-file`, with two forms:
   name. It exits 0 only if Taildrop's send did, and otherwise prints
   Taildrop's own message. A send that takes more than two minutes is stopped.
 - `phone-file take <directory>` puts the files waiting from the operator's
-  devices into that directory, and prints their names.
+  devices into that directory, and prints their names. With none waiting it
+  prints nothing and exits 0.
 
 It talks to a service of root's over a socket that only the account may open.
 The service calls Tailscale with a name and a stream, or with a private
@@ -268,13 +259,17 @@ account cannot open the socket.
 **Brief:**
 
 A service of root's runs `gold-reference-import` when the account opens its
-socket. It reads nothing from the caller and writes back what the program
-prints, its last line saying whether it succeeded. The program does not change.
-The README's "The import" gives the line a session types, and keeps the
-operator's `ssh admin@weforge sudo -n gold-reference-import`.
+socket. It reads nothing from the caller and writes back what the program prints
+and whether it succeeded. A command on the system's path,
+`gold-reference-import-ask`, takes no arguments, opens the socket, prints what
+comes and exits as the program did. It carries its own socket client, since the
+module puts none on the path. The program does not change. The README's "The
+import" gives a session this command, and keeps the operator's `ssh
+admin@weforge sudo -n gold-reference-import`.
 
-Verify: `tests/run --check weforge gold-reference-import`: the account starts an
-import in the VM and reads its outcome, and another account cannot.
+Verify: `tests/run --check weforge gold-reference-import`: the account runs the
+command in the VM and gets the import's outcome, once a success and once a
+failure, and another account cannot open the socket.
 
 - [ ] **Step 1: write the VM check's lines; see them fail.**
 - [ ] **Step 2: write the service and the README's lines; see them pass;
@@ -282,8 +277,8 @@ import in the VM and reads its outcome, and another account cannot.
 
 ### Part 28: weforge-infra, the services on Babbie
 
-It takes Part 27's commit and names the phone. Done when Babbie runs it and a
-file has gone each way.
+It takes Part 27's commit and names the phone. Done when Babbie runs it and
+Delivery 28-1's three commands have succeeded.
 
 **Waits on:** Part 27 merged
 
@@ -307,9 +302,8 @@ Verify: `tests/run --quick`, and `tests/run --check guest-babbie`.
 ### Delivery 28-1: Babbie restarted (a hand)
 
 `bin/deploy --restart`, alone or with a restart that is due anyway. Then, as the
-account: `phone-file send` a small file, `phone-file take` one that the liaison
-asks the operator to send when it suits them, and an import, which finds nothing
-new. The last two hold nothing up.
+account: `phone-file send` a small file, `phone-file take`, and an import. The
+last two succeed with nothing waiting, so nobody is asked to send anything.
 
 ### Part 29: weforge-method, the design desk's send
 
@@ -383,7 +377,8 @@ A hand's, with Part 30. Done when merged.
 city's `AGENTS.md`, which points to it, and the liaison's notes on taking a file
 are read, and follow where they name `sudo`.
 
-Verify: the two commands as the document gives them, run on Babbie.
+Verify: the two commands as the document gives them, run on Babbie, whether or
+not a file is waiting.
 
 ### Part 32: pentaxis93-nix-config, the account without root
 
@@ -401,8 +396,7 @@ A hand's. Done when merged.
 **Covers:** 1
 
 **Files:**
-- Modify: `modules/common.nix`, `checks/weforge.nix`, `README.md`,
-  `modules/library.nix`
+- Modify: `modules/common.nix`, `checks/weforge.nix`, `README.md`
 
 **Brief:**
 
@@ -411,10 +405,8 @@ account from `trusted-users`, and the line `security.sudo.wheelNeedsPassword`.
 weforge-infra sets that line for `admin` itself. In `checks/weforge.nix`, turn
 round each line that asserts these, and the login that ends in `sudo -n true` if
 the new release has landed. Ask `sudo` as root, `sudo -l -U pentaxis93`, and ask
-the daemon as the account, `nix store info --json`. The check also runs, as the
-account, `nix build` of a small derivation and `nix eval` of a small flake. The
-README and the library's comments say that no session can change the archives,
-without "until factory-machine's lockdown".
+the daemon as the account, `nix store info --json`. The README says that no
+session can change the archives, without "until factory-machine's lockdown".
 
 Verify: `tests/run`.
 
@@ -446,12 +438,13 @@ Done when Babbie runs it and the proof is recorded.
 **Files:**
 - Modify: `os/guest/babbie/default.nix`, `os/checks.nix` ("admin holds every
   operator key"), `os/register/checks.nix` (`adminOnlyAuthority`),
-  `os/register/checks-test.nix`, `ops/src/cmd/verify.rs`, `docs/keys.md`
+  `os/register/checks-test.nix`, `tests/city-ssh-admissions.nix`,
+  `ops/src/cmd/verify.rs`, `docs/keys.md`
 
 **Brief:**
 
 `os/lib/authority.nix` already lists the controllers. Babbie's `admin` admits
-the authority's lines without theirs. The two checks that hold every machine's
+the authority's lines without theirs. The three checks that hold every machine's
 `admin` to the authority's lines learn the one difference: on the register's
 seat, no controller. `os/mixin/admin.nix`, `os/lib/authority.nix` and
 `keys/operators.json` are protected and need no change.
@@ -475,14 +468,17 @@ and each is a violation.
 **Brief:**
 
 `noOtherPrivilegedAdmission` looks at every account but `admin`, the seat
-included, and takes a name that says so. `privileged` also counts an account in
-`podman` or `docker`, whose sockets are root's. The bump and the rule are one
+included; `jobsAreHeld` goes on excusing the seat. `privileged` also counts an
+account in `podman`, whose socket is root's. The bump and the rule are one
 commit, since the rule fails before the bump. The page's sentence that the
 account can become root goes by itself.
 
 `guest-babbie` asks requirement 4's two questions: of `sudo`, as root, with
-`sudo -l -U pentaxis93`; of the daemon, as the account. Beside them, the same two asked of
-`admin` must say yes.
+`sudo -l -U pentaxis93`, whose answer must be "is not allowed to run sudo"; of
+the daemon, as the account, whose answer must be `"trusted":false`. The test's
+own `sudo weforge-restore begin` as the account can no longer reach the guard it
+is there for, so root runs that line inside `user-1000.slice`, and the refusal it
+expects stays.
 
 Verify: `tests/run --quick`, and `tests/run --check guest-babbie restart-deploy`.
 The register's tests hold a seat in `wheel`, one that Nix trusts and one in
@@ -516,7 +512,7 @@ nothing else in it. Metal-1 confirms or rolls back.
 
 As the account on Babbie: `/run/wrappers/bin/sudo -n true` fails; `nix store
 info --json` does not say trusted; `ssh admin@localhost` with the controller's
-key is refused. Then the city's own round: a file to the phone, `tests/run --quick` in
-weforge-infra, `bin/ops verify`, a session started by the city, and the next
-restart deploy or its `--prepare`, which shows that step 2 of putting back
-works. The outputs go on the bead, and the change is closed with them.
+key is refused. Then the city's own round: a file to the phone, `tests/run
+--quick` in weforge-infra, `bin/ops verify`, a session started by the city, and
+the next restart deploy or its `--prepare`, which shows that step 2 of putting
+back works. The outputs go on the bead, and the change is closed with them.
