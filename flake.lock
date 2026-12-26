@@ -480,17 +480,17 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798279280,
-        "narHash": "sha256-iJJNcLk+1eoWNrxoppzSYe160TzTIIyyYjG3CIXGN3w=",
+        "lastModified": 1798302852,
+        "narHash": "sha256-OejxxM0i9Htvm3uIfp8n6GJpcq6rKNwmToN6NuIHmV4=",
         "ref": "main",
-        "rev": "a49d5168215983381f561f35b3bf667a9fadf049",
-        "revCount": 1602,
+        "rev": "e51473bdc5cf844248a9aa8031fbc11c6a8fdf27",
+        "revCount": 1609,
         "type": "git",
         "url": "https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git"
       },
       "original": {
         "ref": "main",
-        "rev": "a49d5168215983381f561f35b3bf667a9fadf049",
+        "rev": "e51473bdc5cf844248a9aa8031fbc11c6a8fdf27",
         "type": "git",
         "url": "https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git"
       }
