@@ -118,8 +118,9 @@ So none needs a change.
 
 ### What the trial showed
 
-On 2026-12-26 this repository's own VM check ran on the coming release, with the
-account out of `wheel` and `kvm` and out of the daemon's trust.
+On 2026-12-26 this repository's own VM check ran on NixOS 26.11, before that
+release reached main, with the account out of `wheel` and `kvm` and out of the
+daemon's trust.
 
 - `sudo` refuses the account, and says of it, asked by root, "is not allowed to
   run sudo". Its tries to restart a unit of root's, to start one, to mount, and
@@ -185,10 +186,10 @@ in `key-place`.
 
 ## What must agree
 
-- **`nix-config-level`** raises this repository to a new NixOS release. Neither
-  waits on the other. Its branch leaves `modules/common.nix` alone. Its VM
-  check gains a login that ends in `sudo -n true`; whichever lands second turns
-  that line round (Task 32.1).
+- **NixOS 26.11** is on main. It left the account's rights in
+  `modules/common.nix` as they were, and gave the VM check a login over SSH that
+  ends in `sudo -n true`, with a comment that the login reaches root. Task 32.1
+  turns both round.
 - **`key-place`** moves the key off Babbie. Then no key that lies with the
   sessions is left for `admin` to refuse, and Part 33's exception can go. Until
   then `keys/operators.json` calls that key administrator on every machine,
@@ -405,10 +406,11 @@ A hand's. Done when merged.
 In `modules/common.nix`, take `wheel` and `kvm` from the account's groups, the
 account from `trusted-users`, and the line `security.sudo.wheelNeedsPassword`.
 weforge-infra sets that line for `admin` itself. In `checks/weforge.nix`, turn
-round each line that asserts these, and the login that ends in `sudo -n true` if
-the new release has landed. Ask `sudo` as root, `sudo -l -U pentaxis93`, and ask
-the daemon as the account, `nix store info --json`. The README says that no
-session can change the archives, without "until factory-machine's lockdown".
+round each line that asserts these, among them the SSH login that ends in
+`sudo -n true`, and its comment. Ask `sudo` as root, `sudo -l -U pentaxis93`,
+and ask the daemon as the account, `nix store info --json`. The README says
+that no session can change the archives, without "until factory-machine's
+lockdown".
 
 Verify: `tests/run`.
 
