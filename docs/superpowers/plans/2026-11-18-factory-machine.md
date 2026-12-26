@@ -100,7 +100,9 @@ Part 22, that condition is void, and the taker sets its own.
 | Not here | Delivery 17-4, the App | It is github-adapter's trial |
 
 Whether any task marked not decided is wanted on Babbie is not decided in this
-plan.
+plan, with one exception: on 2026-12-26 it was decided that no session may become
+root on Babbie. `2026-12-26-sessions-without-root.md` is the plan for that, and
+says which of these tasks it replaces.
 
 ### The findings and follow-ups this change filed
 

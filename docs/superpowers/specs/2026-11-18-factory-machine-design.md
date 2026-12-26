@@ -31,14 +31,16 @@ So this change does not make Babbie the machine this design describes: the renam
 and the tag are not part of it. The design's rule, that a city's workers hold only
 what the city needs, and its answers remain a source for the place that holds the
 key and for a hosted city. The plan says which tasks are still this change's
-("The re-cut of 2026-12-22"). What else of the design is wanted on Babbie is not
-decided here.
+("The re-cut of 2026-12-22"). Decision 1, no root, is wanted on Babbie since
+2026-12-26, and has a plan of its own,
+`docs/superpowers/plans/2026-12-26-sessions-without-root.md`. What else of the
+design is wanted there is not decided here.
 
 What became of the decisions below:
 
 | Decision | Now |
 | --- | --- |
-| 1 and 2, no root, and no key that logs into another machine | Stand, for every hosted city. Not done on Babbie's account by this change |
+| 1 and 2, no root, and no key that logs into another machine | Stand, for every hosted city. On Babbie the first is done by the plan of 2026-12-26, and the second waits for the place that holds the key |
 | 3, Babbie becomes the factory's machine | Replaced |
 | 4, the machine's key comes off the operator's devices | Stands, and is done here |
 | 5 and 12, the name `weforge` and its window | Not part of this change |
