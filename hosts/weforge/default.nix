@@ -23,6 +23,14 @@ inputs:
     scratch = "/var/mnt/scratch";
     worktrees = "/var/mnt/worktrees";
   };
+
+  # No session on this host is offered the connectors of the operator's
+  # Claude account. Set for this host alone: the workstations' connectors
+  # are the operator's own. It stops Claude Code from loading them, and no
+  # more: a process that reads the account's sign-in can still ask the
+  # connector service itself.
+  pentaxis93.claudeCode.settings.disableClaudeAiConnectors = true;
+
   systemd.tmpfiles.rules = [
     "d /var/mnt/scratch 0755 pentaxis93 users -"
     "d /var/mnt/worktrees 0755 pentaxis93 users -"

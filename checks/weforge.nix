@@ -286,6 +286,8 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'gh --version'")
     weforge.succeed("jq -e 'type == \"object\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
     weforge.succeed("jq -e '.env.DISABLE_AUTOUPDATER == \"1\" and .statusLine.type == \"command\"' /etc/claude-code/managed-settings.d/pentaxis93.json")
+    # No session is offered the connectors of the operator's Claude account.
+    weforge.succeed("jq -se 'any(.[]; .disableClaudeAiConnectors == true)' /etc/claude-code/managed-settings.d/*.json")
     # A session's plugins and session-start hooks come from whatever starts it,
     # such as Gas City; the machine adds none.
     weforge.succeed("jq -se '[.[] | .enabledPlugins, .extraKnownMarketplaces, .hooks.SessionStart] | all(. == null)' /etc/claude-code/managed-settings.d/*.json")
