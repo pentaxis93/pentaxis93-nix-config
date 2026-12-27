@@ -25,12 +25,27 @@ inputs:
     worktrees = "/var/mnt/worktrees";
   };
 
-  # No session on this host is offered the connectors of the operator's
-  # Claude account. Set for this host alone: the workstations' connectors
-  # are the operator's own. It stops Claude Code from loading them, and no
-  # more: a process that reads the account's sign-in can still ask the
-  # connector service itself.
-  pentaxis93.claudeCode.settings.disableClaudeAiConnectors = true;
+  # No session on this host is offered the personal services of the
+  # operator's accounts. Set for this host alone: the workstations'
+  # connectors are their own. Claude Code loads no connector of its account,
+  # offers no tool for its scheduled tasks and asks before it sends to a
+  # session beyond this machine, though it still lists such sessions. This
+  # binds the harness, not the sign-in: a process that reads it can still
+  # reach the account. A deny names a tool, so after a new Claude Code
+  # version read a new session's tool list again.
+  pentaxis93.claudeCode.settings = {
+    disableClaudeAiConnectors = true;
+    permissions.deny = [ "RemoteTrigger" ];
+    isolatePeerMachines = true;
+  };
+  # Codex is signed in to an account of the operator's too. Its requirements
+  # file pins off that account's apps and remote plugins, against any config
+  # file or flag.
+  environment.etc."codex/requirements.toml".text = ''
+    [features]
+    apps = false
+    remote_plugin = false
+  '';
 
   systemd.tmpfiles.rules = [
     "d /var/mnt/scratch 0755 pentaxis93 users -"
