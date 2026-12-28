@@ -95,8 +95,11 @@ pkgs.testers.runNixOSTest {
     # nothing (change device-keys).
     weforge.copy_from_host("${./fixtures/device-tasks/device}", "/root/device-key")
     weforge.succeed("chmod 600 /root/device-key")
+    # A call is given no input but what its line adds. Left the test driver's
+    # own shell as its input, it now and then leaves the driver waiting for an
+    # answer that never comes.
     call = (
-        "ssh -T -F /dev/null -i /root/device-key -o IdentitiesOnly=yes"
+        "</dev/null ssh -T -F /dev/null -i /root/device-key -o IdentitiesOnly=yes"
         " -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
     )
     box = "/var/lib/device-tasks/sealing"
@@ -235,7 +238,7 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("cat ${./fixtures/device-tasks/device.pub} >> /etc/ssh/authorized_keys.d/pentaxis93")
     login = f"{call} pentaxis93@127.0.0.1"
     asked = "[[ -o login ]] && echo $PATH | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin && sudo -n true"
-    weforge.succeed(f"echo {shlex.quote(asked)} | {login}")
+    weforge.succeed(f"{login} <<< {shlex.quote(asked)}")
     weforge.succeed(f"{login} 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     weforge.succeed("su - pentaxis93 -c 'git config user.name' | grep -q .")
     weforge.succeed("su - pentaxis93 -c 'test \"$(git config pull.rebase)\" = true'")
