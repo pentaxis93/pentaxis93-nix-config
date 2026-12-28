@@ -66,17 +66,6 @@ bindkey $'\e[1;3D' backward-word
 bindkey $'\e[1;3C' forward-word
 
 # ---------------------------------------------------------------------------
-# Auto-lock Bitwarden on shell exit
-# ---------------------------------------------------------------------------
-__bw_auto_lock_on_exit() {
-    if [ -n "${BW_SESSION:-}" ]; then
-        bw lock 2>/dev/null
-        unset BW_SESSION
-    fi
-}
-trap __bw_auto_lock_on_exit EXIT
-
-# ---------------------------------------------------------------------------
 # Host badge
 # Every shell names its host in a Kanagawa badge (oldWhite on waveBlue2), so
 # shells on different machines in one terminal are told apart.

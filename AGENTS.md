@@ -27,8 +27,8 @@ uploads the Escape Wheel's songs, built from the `escapewheel-org` input at its
 pinned commit) itself. Modules use the consumer's
 packages and set no `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays` or
 `microvm.*` options; they import no sops-nix or microvm.nix modules. The
-consumer permits `radicle-node-1.10.3` (insecure) and `bws` (unfree) in its
-own `nixpkgs.config`, as `checks/fixture.nix` does for the checks.
+consumer permits `radicle-node-1.10.3` (insecure) in its own
+`nixpkgs.config`, as `checks/fixture.nix` does for the checks.
 
 Checks: `tests/run` runs `toplevel`, `weforge` (VM), `agent-scripts`,
 `agy-circle-model` (the agy wrapper's model for the circle's project),

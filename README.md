@@ -575,9 +575,9 @@ The consumer's `nixpkgs` must be NixOS 26.11: the modules use options that
 The modules use the importing system's `pkgs`. They set no
 `nixpkgs.pkgs`, `nixpkgs.config`, `nixpkgs.overlays`, or `microvm.*` options
 and import no sops-nix or microvm.nix modules. The consumer must permit
-the insecure package `radicle-node-1.10.3` and the unfree package `bws` in
-its own `nixpkgs.config`; [checks/fixture.nix](checks/fixture.nix) shows
-both permissions for this flake's checks.
+the insecure package `radicle-node-1.10.3` in its own `nixpkgs.config`;
+[checks/fixture.nix](checks/fixture.nix) shows that permission for this
+flake's checks.
 
 The consumer admits the node's listen port through its firewall wherever
 it exposes the node.

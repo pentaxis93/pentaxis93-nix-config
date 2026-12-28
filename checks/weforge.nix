@@ -269,12 +269,9 @@ pkgs.testers.runNixOSTest {
     weforge.succeed("su - pentaxis93 -c 'ssh -G oreb' | grep -qx 'hostname oreb'")
     weforge.succeed("su - pentaxis93 -c 'echo $PATH' | tr : '\\n' | grep -qx /var/home/pentaxis93/.local/bin")
     weforge.succeed("su - pentaxis93 -c 'test \"$EDITOR\" = hx && command -v \"$EDITOR\"'")
-    weforge.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w bw-unlock\"' | grep -q function")
     weforge.succeed("su - pentaxis93 -c 'zsh -ic \"whence -w compdef\"' | grep -qx 'compdef: function'")
     weforge.succeed("su - pentaxis93 -c 'zsh -ic \"alias lg\"' | grep -q lazygit")
     weforge.succeed("su - pentaxis93 -c 'zsh -ic \"print -r -- \\$PROMPT\"' | grep -q '^%K{#2d4f67}%F{#c8c093} %m %f%k '")
-    # The focused helper regression uses only a local bw stub, never a real vault.
-    weforge.succeed("su - pentaxis93 -c 'zsh -f ${../tests/bitwarden.zsh} /var/home/pentaxis93/.config/zsh/functions'")
     # machinectl shell kept its PTY open after the remote command exited in this VM.
     # su preserves command status and avoids terminal CRLF in the manager environment.
     def as_user(command):
@@ -284,7 +281,7 @@ pkgs.testers.runNixOSTest {
     weforge.fail("su - pentaxis93 -c 'zsh -ic \"whence -w claude\"' | grep -q function")
 
     # The terminal environment, pinned harnesses and managed settings.
-    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less bw bws rad radicle-node tmux podman-compose rga direnv claude codex agy"
+    tools = "rg fd fzf jq bat lsd zoxide tree curl git gh ssh rsync lazygit hx lf shellcheck gcc make cmake pkg-config clang gdb lldb node npm bun pandoc 7zz atool unzip zip file less rad radicle-node tmux podman-compose rga direnv claude codex agy"
     weforge.succeed(f"su - pentaxis93 -c 'for t in {tools}; do command -v $t >/dev/null || {{ echo missing $t; exit 1; }}; done'")
     weforge.fail("su - pentaxis93 -c 'command -v python3 || command -v uv'")
     weforge.fail("su - pentaxis93 -c 'command -v cargo || command -v rustc || command -v rustup'")

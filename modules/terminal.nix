@@ -227,8 +227,6 @@ in
         file
         less
         procps
-        bitwarden-cli
-        bws
         tmux
         podman-compose
         ripgrep-all

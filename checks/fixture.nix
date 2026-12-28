@@ -38,5 +38,4 @@
     keyless.program = "${pkgs.coreutils}/bin/true";
   };
   nixpkgs.config.permittedInsecurePackages = [ "radicle-node-1.10.3" ];
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "bws";
 }
