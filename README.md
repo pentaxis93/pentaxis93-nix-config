@@ -23,7 +23,8 @@ Propose a change, or report a problem, with a patch or an issue on Radicle.
 `hosts/<name>` holds a machine's own facts and its imports. `modules/common.nix`
 is what every host gets; everything else is a module a host imports by name.
 `weforge` imports `common`, `server`, `builder`, `beads`, `gascity`, `library`,
-`gold-reference`, `weforge-method`, `device-tasks`, and `song-release` itself.
+`gold-reference`, `weforge-method`, `device-tasks`, `phone-file`, and
+`song-release` itself.
 
 | Path | Responsibility |
 | --- | --- |
@@ -34,6 +35,7 @@ is what every host gets; everything else is a module a host imports by name.
 | `modules/workspace.nix`, `modules/workspace/` | Method workspace configuration and Claude Code worktree hooks |
 | `modules/radicle.nix`, `modules/tmux.nix`, `modules/podman.nix` | The account's node, tmux service, and container environment |
 | `modules/local-paths.nix`, `modules/local-paths.sh` | Directories held on the local filesystem and bound over their own paths |
+| `modules/phone-file.nix`, `modules/phone-file/` | Files to and from the operator's phone, by a service of root's |
 | `modules/server.nix` | Headless defaults |
 | `modules/builder.nix` | Nix daemon settings and remote build delegation |
 | `modules/beads.nix` | The planning store's tools, the city's hub, and the rigs' hubs directory |
@@ -312,6 +314,33 @@ already holds, which the import refuses as present and different, is
 root's, by hand: remove the old file from `/var/lib/gold-reference/text`
 or `/var/lib/gold-reference/originals`, then run the import.
 
+## Files to and from the phone
+
+The account sends files to the operator's phone, and takes the files sent
+from their devices, without root:
+
+```sh
+phone-file send <name> < file
+phone-file take <directory>
+```
+
+`send` gives its standard input to the phone under `<name>`. It exits 0 only
+if Taildrop's send did, and otherwise prints Taildrop's own message; a send
+that takes more than two minutes is stopped. A name is refused if it is
+empty or over 255 characters, starts with a dash, or holds a slash or a control
+character.
+
+`take` puts the files waiting in Tailscale's inbox into `<directory>` and
+prints their names; with none waiting it prints nothing. A file already
+there under the same name is kept, renamed to `<name>.~1~`. A file leaves
+the inbox as the service takes it, so if the connection breaks during a take,
+send the file again from the device, which still has it. A take that fails
+part way still delivers what it took.
+
+Both ask a service of root's over `/run/phone-file.sock`, which only the
+account may open. The service sends to `pentaxis93.phone` and no other
+device, and opens no path that the caller names.
+
 ## Device tasks
 
 Two of the operator's recurring tasks need one of their devices. The
@@ -554,6 +583,7 @@ The consumer supplies the following options, which have no defaults:
 
 | Option | Meaning |
 | --- | --- |
+| `pentaxis93.phone` | The operator's phone, by the name or address Tailscale knows it by |
 | `pentaxis93.local` | Mount point of a local, non-virtiofs filesystem for writable upper layers, including container storage and Nix build directories |
 | `pentaxis93.radicle.listen` | Addresses on which the account's Radicle node listens |
 | `pentaxis93.radicle.externalAddresses` | Addresses the node advertises to peers |
@@ -691,7 +721,7 @@ The flake exports fifteen checks under `checks.x86_64-linux`:
 | Check | What it verifies |
 | --- | --- |
 | `toplevel` | Builds the fixture's NixOS system closure |
-| `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration, and device tasks with fixtures, calling the VM's own sshd with a test key |
+| `weforge` | Boots a VM and exercises the account, tools, services, workspace, containers, builder configuration, device tasks, and phone files with fixtures, calling the VM's own sshd with a test key |
 | `agent-scripts` | Claude Code status line behavior, plus status line shell linting |
 | `agy-circle-model` | The agy wrapper's script: a start naming the project `sigil-workings` and no model, effort, or settings takes the circle's model, and no other start changes |
 | `beads-pins` | The host installs the pack's `bd` and Dolt builds and both report the pinned versions |

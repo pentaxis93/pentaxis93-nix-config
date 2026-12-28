@@ -18,6 +18,7 @@ for its host name, Radicle alias and login aliases, kept until weforge-infra
 imports the new one. The host `weforge` imports `common`, `server`, `builder`, `beads`,
 `gascity`, `library`, `gold-reference` (the operator's second reference
 collection: its archive, mounts, PDF tools, import and readers' copy),
+`phone-file` (files to and from the operator's phone),
 `weforge-method` (the WeForge pack's programs and its
 carried `gc` build, `gc-unwrapped`, from the `weforge-method` input) and
 `device-tasks` (each device task's account, key line and exchange directory,
@@ -52,8 +53,9 @@ Delivery: Radicle patches to main. A change is done once its patch is merged
 to main; weforge-infra deploys it by bumping its input.
 
 Nothing private is committed here. The consumer supplies `pentaxis93.local`
-for local writable storage, `pentaxis93.radicle.listen` and
-`pentaxis93.radicle.externalAddresses` for node addresses, and
+for local writable storage, `pentaxis93.phone` for the operator's phone,
+`pentaxis93.radicle.listen` and `pentaxis93.radicle.externalAddresses` for
+node addresses, and
 `pentaxis93.builder.{enable,hostName,sshUser,publicHostKey,keyFile}` for build
 delegation and SSH access; these options have no defaults. For the devices'
 tasks it supplies `pentaxis93.deviceTasks.<task>.from`, the device's

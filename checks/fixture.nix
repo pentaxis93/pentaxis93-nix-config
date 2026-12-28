@@ -3,6 +3,7 @@
   pentaxis93.local = "/var/lib/pentaxis93-local";
   pentaxis93.radicle.listen = [ "192.0.2.10:8776" ];
   pentaxis93.radicle.externalAddresses = [ ];
+  pentaxis93.phone = "phone.invalid";
   pentaxis93.builder = {
     enable = true;
     hostName = "builder.invalid";

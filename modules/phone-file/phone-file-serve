@@ -1,0 +1,44 @@
+# One connection to phone-file's socket, on standard input and output, as
+# root; `phone-file` says what each side sends. The caller gives a name and
+# a stream, never a path.
+
+status=0
+message=$(mktemp)
+# Each read is bounded, so that no caller grows root's memory.
+IFS= read -r -d '' -n 8 verb
+case $verb in
+    send)
+        IFS= read -r -d '' -n 256 name
+        # A name that reaches the bound was cut short, the rest of it unread.
+        [ "${#name}" -lt 256 ] || name=
+        case $name in
+            "" | -* | */* | *[[:cntrl:]]*)
+                echo "phone-file: the name is refused: it is empty or over 255 characters, starts with a dash, or holds a slash or a control character" >"$message"
+                status=2
+                ;;
+            *)
+                timeout 120 tailscale file cp --name="$name" - "$PHONE:" >"$message" 2>&1 || status=$?
+                if [ "$status" -eq 124 ]; then
+                    echo "phone-file: the send was stopped after two minutes" >>"$message"
+                fi
+                ;;
+        esac
+        ;;
+    take)
+        files=$(mktemp -d)
+        tailscale file get "$files" >"$message" 2>&1 || status=$?
+        ;;
+    *) exit 2 ;;
+esac
+
+printf '%s %s\n' "$status" "$(stat -c %s "$message")"
+cat "$message"
+# Take what a send left unread, after answering: closing on unread bytes
+# resets the connection, which can lose an answer not yet read.
+if [ "$verb" = send ]; then
+    timeout 10 cat >/dev/null || true
+fi
+# What left the inbox is delivered, whether or not all of it did.
+if [ "$verb" = take ]; then
+    find "$files" -mindepth 1 -maxdepth 1 -printf '%P\0' | tar -c -f - -C "$files" --null -T -
+fi

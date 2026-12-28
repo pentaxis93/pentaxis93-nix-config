@@ -1,0 +1,53 @@
+# phone-file send <name>       sends standard input to the phone as <name>
+# phone-file take <directory>  takes the files waiting from the operator's
+#                              devices into <directory> and names them
+#
+# The request is the word, and for a send the name, each ended by a NUL,
+# then the file's bytes. The service answers with a line of status and
+# length, a message of that length and, for a take, an archive of the files.
+
+usage() {
+    echo "usage: phone-file send <name> | phone-file take <directory>" >&2
+    exit 2
+}
+
+# The answer's status and its message.
+answer() {
+    if ! IFS=' ' read -r status length; then
+        echo "phone-file: the service gave no answer" >&2
+        exit 1
+    fi
+    head -c "$length" >&2
+}
+
+[ "$#" -eq 2 ] || usage
+case $1 in
+    send)
+        { printf 'send\0%s\0' "$2"; cat; } | nc -N -U @socket@ | {
+            answer
+            exit "$status"
+        }
+        ;;
+    take)
+        # mktemp takes an empty directory to mean /tmp.
+        [ -n "$2" ] || usage
+        # Made before anything leaves Tailscale's inbox, which keeps no second
+        # copy of what it has given out: a directory that cannot take the
+        # files is so refused first.
+        new=$(mktemp -d -p "$2" .phone-file.XXXXXX) || exit 2
+        # Files a failed take leaves here stay.
+        trap 'rmdir -- "$new" 2>/dev/null || true' EXIT
+        printf 'take\0' | nc -N -U @socket@ | {
+            answer
+            tar -x -f - -C "$new"
+            shopt -s nullglob dotglob
+            for file in "$new"/*; do
+                # A file already there under the same name is kept, renamed.
+                mv --backup=numbered -t "$2" -- "$file"
+                printf '%s\n' "${file##*/}"
+            done
+            exit "$status"
+        }
+        ;;
+    *) usage ;;
+esac

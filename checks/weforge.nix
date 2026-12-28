@@ -8,6 +8,28 @@ pkgs.testers.runNixOSTest {
       self.nixosModules.weforge
       ./fixture.nix
     ];
+    # A stand-in for Tailscale, which records each call: a send's bytes are
+    # kept under its name, and the inbox is a directory.
+    services.tailscale.package = pkgs.writeShellScriptBin "tailscale" ''
+      at=/var/lib/tailscale-stand-in
+      printf '%s\n' "$*" >> $at/calls
+      case "$1 $2" in
+        "file cp")
+          name=''${3#--name=}
+          case $name in
+            fails) echo "stand-in: the phone is away" >&2; exit 1 ;;
+            stalls) exec sleep 600 ;;
+          esac
+          cat > "$at/sent/$name" ;;
+        "file get")
+          shopt -s nullglob
+          for f in $at/inbox/*; do
+            if [ "''${f##*/}" = stuck ]; then echo "stand-in: one file is stuck" >&2; exit 1; fi
+            mv "$f" "$3/"
+          done ;;
+        *) exit 2 ;;
+      esac
+    '';
     virtualisation.memorySize = 6144;
     virtualisation.diskSize = 12288;
     users.users.admin = {
@@ -140,6 +162,58 @@ pkgs.testers.runNixOSTest {
     # A task with no key admits nobody.
     weforge.fail("grep -qsv '^[[:space:]]*$' /etc/ssh/authorized_keys.d/keyless")
     assert status(f"{call} keyless@127.0.0.1 due") == 255
+
+    # Files to and from the phone, by root's service, with no sudo.
+    stand_in = "/var/lib/tailscale-stand-in"
+    weforge.succeed(f"mkdir -p {stand_in}/sent {stand_in}/inbox && : > {stand_in}/calls")
+    def calls():
+        return weforge.succeed(f"cat {stand_in}/calls").splitlines()
+    def phone(command):
+        return weforge.execute("su - pentaxis93 -c " + shlex.quote(command + " 2>&1"), timeout=dt.timedelta(seconds=180))
+    weforge.succeed("test \"$(stat -c '%U %a' /run/phone-file.sock)\" = 'pentaxis93 600'")
+    weforge.succeed("head -c 5000000 /dev/urandom > /tmp/to-phone")
+    assert phone("phone-file send 'a song.mp3' < /tmp/to-phone") == (0, "")
+    weforge.succeed(f"cmp /tmp/to-phone '{stand_in}/sent/a song.mp3'")
+    assert calls() == ["file cp --name=a song.mp3 - phone.invalid:"], calls()
+    # A send that Tailscale refuses before reading it still gives its message.
+    assert phone("phone-file send fails < /tmp/to-phone") == (1, "stand-in: the phone is away\n")
+    called = calls()
+    for name in ['""', "a/b", "-x", "--verbose", "$'two\\nlines'", "$'bell\\a'", "$'\\u0085'", "n" * 256]:
+        code, out = phone(f"zsh -c {shlex.quote(f'echo x | phone-file send {name}')}")
+        assert code == 2 and "refused" in out, (name, code, out)
+    assert calls() == called, calls()
+    code, out = phone("echo x | phone-file send stalls")
+    assert code == 124 and "two minutes" in out, (code, out)
+
+    # A take with none waiting says nothing. Two files are delivered, the
+    # account's own, and one already there is kept beside them.
+    weforge.succeed("su - pentaxis93 -c 'mkdir /tmp/from-phone'")
+    assert phone("phone-file take /tmp/from-phone") == (0, "")
+    weforge.succeed("test -z \"$(ls -A /tmp/from-phone)\"")
+    weforge.succeed("su - pentaxis93 -c 'echo earlier > /tmp/from-phone/note.txt'")
+    weforge.succeed(f"echo later > {stand_in}/inbox/note.txt && echo two > '{stand_in}/inbox/-two é.txt'")
+    code, out = phone("phone-file take /tmp/from-phone")
+    assert code == 0 and sorted(out.splitlines()) == ["-two é.txt", "note.txt"], (code, out)
+    weforge.succeed("su - pentaxis93 -c 'grep -qx later /tmp/from-phone/note.txt && grep -qx earlier /tmp/from-phone/note.txt.~1~ && grep -qx two \"/tmp/from-phone/-two é.txt\"'")
+    weforge.succeed("test \"$(stat -c '%U %a' /tmp/from-phone)\" = 'pentaxis93 755'")
+    weforge.succeed("test \"$(stat -c %U /tmp/from-phone/note.txt)\" = pentaxis93")
+    weforge.succeed("test \"$(ls -A /tmp/from-phone | wc -l)\" -eq 3")
+    # A take that fails part way still delivers what left the inbox.
+    weforge.succeed(f"echo first > {stand_in}/inbox/first && echo s > {stand_in}/inbox/stuck")
+    code, out = phone("phone-file take /tmp/from-phone")
+    assert code == 1 and sorted(out.splitlines()) == ["first", "stand-in: one file is stuck"], (code, out)
+    weforge.succeed("grep -qx first /tmp/from-phone/first")
+    weforge.succeed(f"rm {stand_in}/inbox/stuck")
+    # A directory that cannot take the files is refused before any leaves
+    # the inbox, and another account cannot open the socket.
+    called = calls()
+    weforge.succeed(f"echo kept > {stand_in}/inbox/kept && su - pentaxis93 -c 'mkdir -m 0600 /tmp/unenterable'")
+    for refused in ["/tmp/no-such-directory", "/tmp/unenterable", '""']:
+        assert phone(f"phone-file take {refused}")[0] == 2
+    weforge.fail("su - admin -c 'echo x | phone-file send x'")
+    weforge.fail("su - admin -c 'phone-file take /tmp'")
+    assert calls() == called, calls()
+    weforge.fail("systemctl list-units --failed --plain --no-legend | grep phone-file")
 
     # OpenSSH releases differ in option-name capitalization in -T output.
     weforge.succeed("sshd -T | grep -qix 'passwordauthentication no'")

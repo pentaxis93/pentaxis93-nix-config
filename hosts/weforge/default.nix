@@ -16,6 +16,7 @@ inputs:
     ../../modules/gold-reference.nix
     (lib.modules.importApply ../../modules/weforge-method.nix inputs)
     ../../modules/device-tasks.nix
+    ../../modules/phone-file.nix
     (lib.modules.importApply ../../modules/song-release.nix inputs)
   ];
 
