@@ -2667,22 +2667,19 @@ The spec's part 7, its first sentences. The record in the repository's
 form: `# 34. The factory's workers hold only what the factory needs`,
 `Date:`, `## Status` Proposed, amending ADR 0015 (where a worker runs with
 its machine's keys) and ADR 0019 (where the factory works with the person's
-keys, as ADR 0033 already amends it); `## Context` (the survey's five ways,
-the operator's decisions 1 to 3 and 11, the release proven on this
-machine); `## Decision` (the rule; the claim; the six statements, which
-hold on WeForge's own machine and of which the fourth is struck once the
-key is off the devices; the acts that are a person's: creating, destroying,
-restoring, installing, resetting, rescuing, any free command, and the
-device's signature on the few signed paths, which amends ADR 0015 where no
-person stands between a merge and its effect;
+keys, as ADR 0033 already amends it); `## Context` (the survey's five ways
+and the operator's decisions 1 to 3); `## Decision` (the rule; the claim;
+the six statements, which hold on WeForge's own machine and of which the
+fourth is struck once the key is off the devices; the acts that are a
+person's: creating, destroying, restoring, installing, resetting, rescuing,
+any free command, and the device's signature on the few signed paths, which
+amends ADR 0015 where no person stands between a merge and its effect;
 everything else the loop needs asked through a door of fixed verbs where a
 machine has one); `## Consequences` (the light install's account and the
-box's definition apply the rule; the users' statement on the agents' login
-in the pack's README and, owed, on the release's site and install; the
-door's price, statement 1). The amendment notes on 0015 and 0019 follow
-their existing form for 0033's. The number is the next on main: 0034 on
-2026-11-18; the builder takes the next free number at its time and the
-record's links follow it.
+box's definition apply the rule; the door's price, statement 1). The
+amendment notes on 0015 and 0019 follow their existing form for 0033's. The
+number is the next on main: 0034 on 2026-11-18; the builder takes the next
+free number at its time and the record's links follow it.
 
 Verify: `cargo test`.
 

@@ -89,8 +89,7 @@ to the WeForge pack's carried build, `gc-unwrapped` from the `weforge-method`
 input. The pack builds Gas City with the upstream fixes no release carries yet
 and records each in its ledger, so the machine runs that one build rather
 than a second copy of its patches, which would drift from the first; `gc
-version` reports that build's version. The pack's wrapped `gc` is not the
-machine's, because it sets the factory's own supervisor unit. `gascity`
+version` reports that build's version. `gascity`
 declares the tools gc requires beside it: tmux, jq, git, `flock`, `pgrep`,
 and `lsof`. gc's machine-wide supervisor runs as the account's user unit
 `gascity`, whose log is in `journalctl --user -u gascity`. The unit is not named

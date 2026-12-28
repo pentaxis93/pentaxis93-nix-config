@@ -6,7 +6,7 @@ amended by the operator on 2026-11-18 (about 20:55 UTC), with their approval;
 the plan follows on it without a separate approval of theirs. Slug:
 `factory-machine`. Home: pentaxis93-nix-config, with parts in weforge-infra,
 the operator's dotfiles, weforge-commons, weforge-method and the weforge
-city. It is a gate of the factory release.
+city.
 
 The design was made in an envoy brainstorm on 2026-11-18: the liaison sat in
 the operator's chair, answered where the operator's decisions answered,
@@ -20,6 +20,10 @@ read the finished design against its sources, and what it found is under
 
 **Amended on 2026-12-25.** Babbie is WeForge's hosting, and no second city is
 stood up (weforge-commons ADR 0057).
+
+**Amended on 2026-12-28.** Releases of the factory that others install are no
+longer planned (weforge-commons ADR 0059), so what the sections below owe to a
+release, or say of an adopter, has no subject.
 
 On 2026-12-22 the operator decided that they have one place of work, their city,
 with all their projects in it, and that the key that administers WeForge's other
