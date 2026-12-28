@@ -239,18 +239,21 @@ allow-list, so this node must stay one of its delegates.
 
 Files enter the archive only by `gold-reference-import`, which root runs.
 After the inventory that names an arrival's files is reviewed and merged into
-the repository's `main`, the city runs it once, on this machine, as root:
+the repository's `main`, the city runs it once, on this machine, without
+root:
 
 ```sh
-/run/wrappers/bin/sudo -n gold-reference-import
+gold-reference-import-ask
 ```
+
+The command opens a socket that only the account may, and a service of
+root's runs the import. The service reads nothing from the caller; the
+command prints what the import printed and exits as it did.
 
 Who runs it is the city's, by the operator's answer of 2 December 2026. The
 guards are the program's own: it takes only files whose digests are on the
-reviewed `main`, and it replaces nothing. In a
-session the `sudo` on the path is a store copy without its setuid bit, so
-the line names the wrapper. From one of the operator's devices the same
-command is `ssh admin@weforge sudo -n gold-reference-import`.
+reviewed `main`, and it replaces nothing. From one of the operator's devices
+the command is `ssh admin@weforge sudo -n gold-reference-import`.
 
 It takes no arguments. It reads `inventory.json` from `main` in this node's
 storage and takes every file the inventory marks as kept: the original from

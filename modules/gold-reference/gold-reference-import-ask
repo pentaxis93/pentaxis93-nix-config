@@ -1,0 +1,16 @@
+# Asks root's service to run the import, prints what the import printed and
+# exits as it did. The service answers with a line of status, then the
+# output; nothing is sent to it.
+
+if [ "$#" -ne 0 ]; then
+    echo "gold-reference-import-ask: it takes no arguments" >&2
+    exit 2
+fi
+nc -d -U @socket@ | {
+    if ! IFS= read -r status; then
+        echo "gold-reference-import-ask: the service gave no answer" >&2
+        exit 1
+    fi
+    cat
+    exit "$status"
+}

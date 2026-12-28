@@ -613,6 +613,22 @@ pkgs.testers.runNixOSTest {
     # Only root runs it.
     assert status("su - pentaxis93 -c gold-reference-import") == 2
 
+    # The account asks for it, and gets its outcome: a success and a failure.
+    weforge.succeed("test \"$(stat -c '%U %a' /run/gold-reference-import.sock)\" = 'pentaxis93 600'")
+    def ask():
+        return weforge.execute("su - pentaxis93 -c 'gold-reference-import-ask 2>&1'", timeout=dt.timedelta(seconds=120))
+    commit = publish(entries)
+    code, out = ask()
+    assert code == 0, out
+    assert out.splitlines() == [f"inventory: {commit}", "unchanged: 0001 Fixture.pdf", "unchanged: 0001 Fixture.txt", "done: incoming emptied"], out
+    # Asked while a run would succeed, so that a refusal is the socket's.
+    weforge.fail("su - admin -c gold-reference-import-ask")
+    assert status("su - pentaxis93 -c 'gold-reference-import-ask extra'") == 2
+    publish(entries + [kept_entry("0002 Wrong.pdf", "0" * 64, size(f"{download}/Books/0002 Wrong.pdf"))])
+    code, out = ask()
+    assert code == 1 and "failed: 0002 Wrong.pdf digest" in out.splitlines(), out
+    weforge.fail("systemctl list-units --failed --plain --no-legend | grep gold-reference-import")
+
     # The seat starts at boot with the login environment and survives a pane's death.
     weforge.wait_until_succeeds(as_user("systemctl --user is-active tmux"), timeout=dt.timedelta(seconds=60))
     weforge.succeed(as_user("systemctl --user show tmux -p OOMPolicy") + " | grep -qx OOMPolicy=continue")
