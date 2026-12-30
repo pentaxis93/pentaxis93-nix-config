@@ -12,7 +12,7 @@
     # that its move moves no other harness; see modules/terminal.nix.
     llm-agents-codex.url = "github:numtide/llm-agents.nix/2bc8d3a15ef31587a65e7e3804a087eac103b169";
     weforge-method = {
-      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=f91be1961439cc488b3466efa2f0c3664be91662";
+      url = "git+https://seed.weforge.build/z2LuffJQq988nTwt4xePkdaD8kpYE.git?ref=main&rev=33751c70d76943442a80819247c2b9e0a7addff7";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # escapewheel.org's main at the commit song-release is built from; the
@@ -201,7 +201,7 @@
               bd=$(${beads.bd}/bin/bd version)
               dolt=$(${beads.dolt}/bin/dolt version)
               [[ "$bd" == "bd version 1.3.2 "* ]] || { echo "bd reports: $bd"; exit 1; }
-              [[ "$dolt" == "dolt version 2.6.2"* ]] || { echo "dolt reports: $dolt"; exit 1; }
+              [[ "$dolt" == "dolt version 2.8.5"* ]] || { echo "dolt reports: $dolt"; exit 1; }
               touch "$out"
             '';
           # The system's gc is the pack's carried build, whose patches the
