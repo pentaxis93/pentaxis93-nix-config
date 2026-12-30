@@ -62,7 +62,7 @@ the patched build takes `pentaxis93.radicle.package`, since its own
 
 `beads` installs the planning store's tools from the `weforge-method` input.
 The host, Gas City's supervisor, and the song release job all use the same
-`bd` 1.3.2 and Dolt 2.6.2. The pack builds `bd` with two upstream fixes that
+`bd` and Dolt versions from that input. The pack builds `bd` with upstream fixes that
 reduce schema queries when a store opens. The store format stays compatible
 with the other machines that sync it, as weforge-commons ADR 0012 requires.
 `bd version` identifies the patches in the build field.
