@@ -926,9 +926,12 @@ pkgs.testers.runNixOSTest {
     weforge.succeed(as_user("systemctl --user is-active song-release.timer"))
     weforge.wait_until_succeeds(as_user("systemctl --user show -P NextElapseUSecRealtime song-release.timer") + " | grep -Eq '^[A-Z][a-z]{2} [0-9]{4}-'")
     weforge.fail("test -e /var/home/pentaxis93/.config/song-release/config.toml")
+    weforge.succeed("su - pentaxis93 -c 'mkdir -p ~/.local/state/song-release'")
     weforge.succeed(as_user("systemctl --user start song-release.service"))
     weforge.succeed(as_user("systemctl --user show -P ConditionResult song-release.service") + " | grep -qx no")
     weforge.fail(as_user("systemctl --user is-failed --quiet song-release.service"))
+    # A run that was skipped leaves no mark of one, though its folder is there.
+    weforge.fail("test -e /var/home/pentaxis93/.local/state/song-release/last-run")
     # A bare invocation prints its usage and ends with status 2; it is never a run.
     assert weforge.execute("su - pentaxis93 -c 'song-release > /dev/null 2>&1'", timeout=dt.timedelta(seconds=60))[0] == 2
 

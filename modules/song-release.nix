@@ -46,6 +46,12 @@ in
         Type = "oneshot";
         ExecStart = "${lib.getExe package} run";
         TimeoutStartSec = "1h";
+        # Touched after each run that came to its end, so that the city's
+        # watcher can say when the job no longer runs: a unit that cannot start
+        # or a timer that is off mails nobody. A run that stops on a fault comes
+        # to its end too, and mails the Mayor itself. The leading "-" keeps a
+        # mark that cannot be touched from failing the unit.
+        ExecStartPost = "-${pkgs.coreutils}/bin/touch %h/.local/state/song-release/last-run";
         # Each run removes its take's folder at its start and its end; a run
         # that is killed cannot, so the unit removes it however the run ends.
         # The removal takes the run's own lock first, so that a run which
