@@ -28,14 +28,21 @@ inputs:
   # No session on this host is offered the personal services of the
   # operator's accounts. Set for this host alone: the workstations'
   # connectors are their own. Claude Code loads no connector of its account,
-  # offers no tool for its scheduled tasks and asks before it sends to a
-  # session beyond this machine, though it still lists such sessions. This
-  # binds the harness, not the sign-in: a process that reads it can still
-  # reach the account. A deny names a tool, so after a new Claude Code
-  # version read a new session's tool list again.
+  # offers no tool for its scheduled tasks or published pages, and
+  # asks before it sends to a session beyond this machine, though it still
+  # lists such sessions. This binds the harness, not the sign-in: a process
+  # that reads it can still reach the account. A deny names a tool, so after
+  # a new Claude Code version read a new session's tool list again. The
+  # documented enableArtifact = false stays unset: it also takes a session's
+  # scratchpad.
   pentaxis93.claudeCode.settings = {
     disableClaudeAiConnectors = true;
-    permissions.deny = [ "RemoteTrigger" ];
+    deniedMcpServers = [ { serverName = "claude-artifacts"; } ];
+    permissions.deny = [
+      "RemoteTrigger"
+      "mcp__claude-artifacts"
+      "Artifact"
+    ];
     isolatePeerMachines = true;
   };
   # Codex is signed in to an account of the operator's too. Its requirements

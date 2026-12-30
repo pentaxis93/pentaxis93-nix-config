@@ -363,7 +363,7 @@ pkgs.testers.runNixOSTest {
     # No session is offered the accounts' personal services. Claude Code
     # merges the drop-ins in order, so the merged object is read; Codex is
     # asked against the flag that would turn each feature back on.
-    weforge.succeed("jq -se 'reduce .[] as $f ({}; . * $f) | .disableClaudeAiConnectors == true and .isolatePeerMachines == true and any(.permissions.deny[]; . == \"RemoteTrigger\")' /etc/claude-code/managed-settings.d/*.json")
+    weforge.succeed("jq -se 'reduce .[] as $f ({}; . * $f) | .disableClaudeAiConnectors == true and .isolatePeerMachines == true and any(.deniedMcpServers[]; .serverName == \"claude-artifacts\") and ([\"RemoteTrigger\", \"mcp__claude-artifacts\", \"Artifact\"] - .permissions.deny) == []' /etc/claude-code/managed-settings.d/*.json")
     for feature in ["apps", "remote_plugin"]:
         weforge.succeed(f"su - pentaxis93 -c 'codex --enable {feature} features list' | grep -qE '^{feature} .* false$'")
     # A session's plugins and session-start hooks come from whatever starts it,
